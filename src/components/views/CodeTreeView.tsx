@@ -8,12 +8,13 @@
  * width; the tree is given a smaller share than the editor.
  *
  * Each tree row pairs a Seti file icon (the icon set VSCode's Seti theme uses,
- * rasterized to PNG by `src/icons.ts`) with the file name. The icon is painted
+ * rasterized to PNG by `src/utils/icons`) with the file name. The icon is painted
  * with OpenTUI's image pipeline; `protocol="auto"` lets the renderer pick the
  * best protocol the terminal supports (sixel where available, falling back to
  * block characters elsewhere).
  */
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
+import { palette } from "../../theme";
 
 /** One row of the sample file tree. */
 type TreeEntry = {
@@ -99,7 +100,7 @@ function TreeRow({ entry }: { entry: TreeEntry }) {
         flexShrink={0}
       />
       <text
-        fg={entry.isDirectory ? "#565f89" : "#c0caf5"}
+        fg={entry.isDirectory ? palette.muted : palette.text}
         flexGrow={1}
         wrapMode="none"
         truncate
@@ -117,17 +118,17 @@ export function CodeTreeView() {
       height="100%"
       flexDirection="row"
       gap={1}
-      backgroundColor="#1a1b26"
+      backgroundColor={palette.background}
     >
       {/* Left: file tree indicator */}
       <box
         border
         borderStyle="rounded"
-        borderColor="#565f89"
+        borderColor={palette.muted}
         title=" file tree "
-        titleColor="#565f89"
+        titleColor={palette.muted}
         titleAlignment="center"
-        backgroundColor="#16161e"
+        backgroundColor={palette.panel}
         flexDirection="column"
         paddingX={1}
         paddingY={0}
@@ -143,18 +144,18 @@ export function CodeTreeView() {
       <box
         border
         borderStyle="rounded"
-        borderColor="#7aa2f7"
+        borderColor={palette.accent}
         title=" code editor "
-        titleColor="#7aa2f7"
+        titleColor={palette.accent}
         titleAlignment="center"
-        backgroundColor="#16161e"
+        backgroundColor={palette.panel}
         flexDirection="column"
         paddingX={1}
         paddingY={0}
         flexGrow={1}
       >
-        <text fg="#565f89">// select a file to start editing</text>
-        <text fg="#565f89">// </text>
+        <text fg={palette.muted}>// select a file to start editing</text>
+        <text fg={palette.muted}>// </text>
       </box>
     </box>
   );

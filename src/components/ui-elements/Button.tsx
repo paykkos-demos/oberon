@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { palette } from "../../theme";
 
 export interface ButtonProps {
   /** Text shown inside the button. */
@@ -8,8 +9,8 @@ export interface ButtonProps {
   /**
    * Whether this button currently holds keyboard focus. The parent decides focus
    * (OpenTUI's `useKeyboard` is global, so the parent routes Enter/Space here via
-   * onActivate). A focused button is drawn with an accent border; a hovered one
-   * gets a raised background.
+   * onActivate). A focused button is drawn with a highlight border; a hovered one
+   * gets a raised surface.
    */
   focused?: boolean;
 }
@@ -24,20 +25,20 @@ export interface ButtonProps {
  * component only renders state and reacts to clicks.
  *
  * The three visual states are deliberately distinct:
- *  - idle:     muted border, flat dark background
- *  - focused:  accent border, slightly raised background
- *  - hovered:  accent border, brightest raised background (always visible on hover)
+ *  - idle:     dim border, flat panel background, dim label
+ *  - focused:  highlight border, raised surface, bright label
+ *  - hovered:  dim border, brightest raised surface, bright label
  */
 export function Button({ label, onActivate, focused = false }: ButtonProps) {
   const [hovered, setHovered] = useState(false);
 
-  const borderColor = focused ? "#ff9e64" : "#3b4261";
+  const borderColor = focused ? palette.highlight : palette.borderDim;
   const backgroundColor = hovered
-    ? "#2a2f45"
+    ? palette.surfaceHover
     : focused
-      ? "#1f2335"
-      : "#16161e";
-  const fg = focused || hovered ? "#c0caf5" : "#a9b1d6";
+      ? palette.surfaceFocus
+      : palette.panel;
+  const fg = focused || hovered ? palette.text : palette.textDim;
 
   return (
     <box

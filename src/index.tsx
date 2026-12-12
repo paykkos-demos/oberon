@@ -2,6 +2,7 @@
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { App } from "./App";
+import { palette } from "./theme";
 
 /**
  * Oberon — a tiny OpenTUI + React terminal app.
@@ -19,7 +20,7 @@ async function main() {
     // Let Ctrl+C unwind through the renderer so the terminal is restored.
     exitOnCtrlC: true,
     // Terminal background behind the panel.
-    backgroundColor: "#1a1b26",
+    backgroundColor: palette.background,
   });
 
   const root = createRoot(renderer);

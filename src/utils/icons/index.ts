@@ -21,15 +21,25 @@ export { iconPng } from "./rasterize";
 /**
  * The icon for a file as PNG bytes, ready to pass to `<image source={...} />`.
  * Returns `undefined` only if the icon set is missing or the SVG fails to render.
+ *
+ * The glyph is composited onto the given background, which defaults to the panel
+ * background so the icon blends into the panel it sits on.
  */
-export function iconSourceForFile(filePath: string, size = 32): Uint8Array | undefined {
-  return iconPng(iconNameForFile(filePath), size);
+export function iconSourceForFile(
+  filePath: string,
+  size = 32,
+  background?: string,
+): Uint8Array | undefined {
+  return iconPng(iconNameForFile(filePath), size, background);
 }
 
 /**
  * The icon for a directory as PNG bytes. Seti ships a single "folder" icon (there
  * is no open/closed variant), so every directory resolves to the same glyph.
  */
-export function iconSourceForDirectory(size = 32): Uint8Array | undefined {
-  return iconPng("folder", size);
+export function iconSourceForDirectory(
+  size = 32,
+  background?: string,
+): Uint8Array | undefined {
+  return iconPng("folder", size, background);
 }
