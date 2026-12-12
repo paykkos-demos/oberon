@@ -1,0 +1,26 @@
+{
+  "name": "oberon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A Bun/OpenTUI terminal application that renders a centered hello world panel on the alternate screen buffer.",
+  "module": "src/index.tsx",
+  "bin": {
+    "oberon": "src/index.tsx"
+  },
+  "scripts": {
+    "start": "bun run src/index.tsx",
+    "dev": "bun --watch src/index.tsx",
+    "typecheck": "bun x tsc --noEmit"
+  },
+  "dependencies": {
+    "@opentui/core": "^0.9.17",
+    "@opentui/react": "^0.9.17",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}
