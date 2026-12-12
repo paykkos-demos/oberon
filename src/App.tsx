@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useKeyboard } from "@opentui/react";
-import { WelcomeView } from "./components/WelcomeView";
-import { CodeTreeView } from "./components/CodeTreeView";
+import { WelcomeView } from "./components/views/WelcomeView";
+import { CodeTreeView } from "./components/views/CodeTreeView";
 
 interface AppProps {
   /** Called when the user asks to quit (q / Escape / Ctrl+C). */

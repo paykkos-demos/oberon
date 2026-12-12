@@ -13,7 +13,7 @@
  * best protocol the terminal supports (sixel where available, falling back to
  * block characters elsewhere).
  */
-import { iconSourceForDirectory, iconSourceForFile } from "../icons";
+import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
 
 /** One row of the sample file tree. */
 type TreeEntry = {
