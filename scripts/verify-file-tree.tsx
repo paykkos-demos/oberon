@@ -165,6 +165,12 @@ async function main() {
       folderFg !== MUTED && fileFg !== MUTED,
     );
 
+    // Hidden entries are listed alongside regular ones: the hidden ".git" folder
+    // renders with a trailing slash, in the same primary text color as every
+    // other name.
+    expect("hidden folder name '.git/' fg", fgOf(frame, ".git/"), TEXT);
+    assertTrue("hidden folder '.git/' is listed", hasText(frame, ".git/"));
+
     // The collapsed folder shows the ▸ indicator. The indicator glyph and the
     // file's blank indicator cell both render in the primary text color.
     expect("collapsed indicator '▸' fg", fgOf(frame, "▸"), TEXT);
@@ -172,8 +178,10 @@ async function main() {
     assertTrue("collapsed folder does not show '▾'", !hasText(frame, "▾"));
 
     // A file row has no indicator glyph: its indicator cell is a blank (space),
-    // read positionally so the ambiguity of "any space" does not apply.
-    const fileIndicator = spanAt(frame, 1, 2);
+    // read positionally so the ambiguity of "any space" does not apply. The
+    // first file row is ".gitignore" (row 2), since the hidden ".git" folder
+    // now occupies row 1.
+    const fileIndicator = spanAt(frame, 2, 2);
     assertTrue(
       "file indicator cell is blank (space)",
       fileIndicator !== null && fileIndicator.text.trim() === "",
@@ -186,9 +194,9 @@ async function main() {
   }
 
   // ── Toggle: double-click the "src" row to open it ─────────────────────────
-  // The "src/" name sits on row 5 (the 5th visible row, under the title row);
-  // col 10 lands on its name.
-  await mouse.doubleClick(10, 5);
+  // The "src/" name sits on row 6 (the 6th visible row, under the title row and
+  // the two hidden entries ".git" and ".gitignore"); col 10 lands on its name.
+  await mouse.doubleClick(10, 6);
   renderer.clearSelection();
 
   console.log("\n=== state 2: 'src' opened by double-click ===");
@@ -212,7 +220,7 @@ async function main() {
   }
 
   // ── Toggle back: double-click the "src" row again to collapse it ──────────
-  await mouse.doubleClick(10, 5);
+  await mouse.doubleClick(10, 6);
   renderer.clearSelection();
 
   console.log("\n=== state 3: 'src' collapsed again ===");
@@ -239,10 +247,10 @@ async function main() {
 
   // ── Single-click on the indicator: one click is a whole toggle ─────────────
   // The "src/" row's indicator cell sits at col 2 (panel border col 0, then
-  // paddingX 1), on row 5. A click there toggles on its own — the indicator's
+  // paddingX 1), on row 6. A click there toggles on its own — the indicator's
   // handler stops the event before it can reach the row's double-click timer,
   // so no pair of clicks is needed.
-  await mouse.click(2, 5);
+  await mouse.click(2, 6);
   renderer.clearSelection();
 
   console.log(
@@ -263,10 +271,10 @@ async function main() {
   }
 
   // ── Single-click on the indicator: a nested folder toggles too ─────────────
-  // The "components/" row sits on row 7, its indicator cell at col 4 (depth-1
+  // The "components/" row sits on row 8, its indicator cell at col 4 (depth-1
   // indent 2, on top of the panel's own border and padding). A single click on
   // the nested indicator opens that folder, listing its own children.
-  await mouse.click(4, 7);
+  await mouse.click(4, 8);
   renderer.clearSelection();
 
   console.log(
@@ -291,7 +299,7 @@ async function main() {
   // is open, so a single click on its name must NOT collapse it: the single-click
   // target is the indicator cell alone, and a name click only arms the row's
   // double-click timer.
-  await mouse.click(12, 7);
+  await mouse.click(12, 8);
   renderer.clearSelection();
 
   console.log(
@@ -313,7 +321,7 @@ async function main() {
   // ── Single-click on the indicator: toggles back ────────────────────────────
   // Clicking the nested indicator again collapses the folder and hides its
   // children.
-  await mouse.click(4, 7);
+  await mouse.click(4, 8);
   renderer.clearSelection();
 
   console.log(
