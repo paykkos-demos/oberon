@@ -34,6 +34,16 @@ export function iconSourceForFile(
 }
 
 /**
+ * The fraction of the icon slot the folder glyph fills. Seti's folder glyph spans
+ * nearly its whole canvas, while file glyphs sit inset within theirs, so at the
+ * same pixel size the folder icon reads visually larger. Drawing the folder glyph
+ * at 90% — padding its canvas so the glyph shrinks 10% inside the fixed-size
+ * slot — keeps folder and file icons visually balanced without changing the row
+ * geometry.
+ */
+const DIRECTORY_GLYPH_SCALE = 0.9;
+
+/**
  * The icon for a directory as PNG bytes. Seti ships a single "folder" icon (there
  * is no open/closed variant), so every directory resolves to the same glyph.
  */
@@ -41,5 +51,5 @@ export function iconSourceForDirectory(
   size = 32,
   background?: string,
 ): Uint8Array | undefined {
-  return iconPng("folder", size, background);
+  return iconPng("folder", size, background, DIRECTORY_GLYPH_SCALE);
 }
