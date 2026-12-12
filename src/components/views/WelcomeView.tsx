@@ -1,4 +1,5 @@
 import { Button } from "../ui-elements/Button";
+import { palette } from "../../theme";
 
 export interface WelcomeViewProps {
   /** Called when the user activates the Continue button (Enter/Space/click). */
@@ -21,25 +22,25 @@ export function WelcomeView({ onContinue }: WelcomeViewProps) {
       height="100%"
       alignItems="center"
       justifyContent="center"
-      backgroundColor="#1a1b26"
+      backgroundColor={palette.background}
     >
       <box
         border
         borderStyle="rounded"
-        borderColor="#7aa2f7"
+        borderColor={palette.accent}
         title=" oberon "
-        titleColor="#7aa2f7"
+        titleColor={palette.accent}
         titleAlignment="center"
-        backgroundColor="#16161e"
+        backgroundColor={palette.panel}
         flexDirection="column"
         alignItems="center"
         gap={1}
         paddingX={3}
         paddingY={1}
       >
-        <ascii-font text="Hello, World!" font="grid" color="#7aa2f7" />
+        <ascii-font text="Hello, World!" font="grid" color={palette.accent} />
         <Button label="Continue" onActivate={onContinue} focused={true} />
-        <text fg="#565f89" textAlign="center">
+        <text fg={palette.muted} textAlign="center">
           press q or Ctrl+C to quit
         </text>
       </box>
