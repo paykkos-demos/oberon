@@ -2,13 +2,16 @@
  * File-tree color & toggle verification harness.
  *
  * Renders CodeTreeView directly (bypassing the welcome screen), drives the
- * folder open/close state with synthetic double-clicks, and asserts the
- * rendered colors of the tree's rows in each state:
+ * folder open/close state with synthetic clicks and double-clicks, and asserts
+ * the rendered colors of the tree's rows in each state:
  *
  *   - folder and file names render in the SAME primary text color (palette.text)
  *   - the open/close indicator glyph (▸ closed / ▾ open) renders in palette.text
- *   - a double-click on a folder row toggles it: the indicator flips and the
- *     folder's children appear / disappear
+ *   - a single click on the indicator toggles the folder: the indicator flips
+ *     and the folder's children appear / disappear
+ *   - a double-click on a folder row toggles it too
+ *   - a single click on the row's name area does NOT toggle: the single-click
+ *     target is the indicator cell alone
  *
  * Two subtleties make this harness non-trivial, and both are handled here:
  *
@@ -232,6 +235,101 @@ async function main() {
 
     // Names still render in the primary text color.
     expect("folder name 'src/' fg (collapsed)", fgOf(frame, "src/"), TEXT);
+  }
+
+  // ── Single-click on the indicator: one click is a whole toggle ─────────────
+  // The "src/" row's indicator cell sits at col 2 (panel border col 0, then
+  // paddingX 1), on row 5. A click there toggles on its own — the indicator's
+  // handler stops the event before it can reach the row's double-click timer,
+  // so no pair of clicks is needed.
+  await mouse.click(2, 5);
+  renderer.clearSelection();
+
+  console.log(
+    "\n=== state 4: 'src' opened by a single click on its indicator ===",
+  );
+  {
+    const frame = await stableCapture(capture);
+
+    assertTrue(
+      "single click on the indicator opens the folder",
+      hasText(frame, "App.tsx"),
+    );
+    assertTrue(
+      "opened folder lists child folder 'components/'",
+      hasText(frame, "components/"),
+    );
+    expect("open indicator '▾' fg", fgOf(frame, "▾"), TEXT);
+  }
+
+  // ── Single-click on the indicator: a nested folder toggles too ─────────────
+  // The "components/" row sits on row 7, its indicator cell at col 4 (depth-1
+  // indent 2, on top of the panel's own border and padding). A single click on
+  // the nested indicator opens that folder, listing its own children.
+  await mouse.click(4, 7);
+  renderer.clearSelection();
+
+  console.log(
+    "\n=== state 5: nested 'components' opened by a single click on its indicator ===",
+  );
+  {
+    const frame = await stableCapture(capture);
+
+    assertTrue(
+      "single click on the nested indicator opens the folder",
+      hasText(frame, "ui-elements/"),
+    );
+    assertTrue(
+      "opened nested folder lists child folder 'views/'",
+      hasText(frame, "views/"),
+    );
+  }
+
+  // ── Single-click on the name area: no toggle ───────────────────────────────
+  // The "components/" name starts at col 9 (depth-1 indent 2 + indicator 1 +
+  // gap 1 + icon 2 + gap 1) and spans cols 9-19; col 12 lands on it. The folder
+  // is open, so a single click on its name must NOT collapse it: the single-click
+  // target is the indicator cell alone, and a name click only arms the row's
+  // double-click timer.
+  await mouse.click(12, 7);
+  renderer.clearSelection();
+
+  console.log(
+    "\n=== state 6: single click on the name area does not toggle ===",
+  );
+  {
+    const frame = await stableCapture(capture);
+
+    assertTrue(
+      "name click leaves the folder open",
+      hasText(frame, "ui-elements/"),
+    );
+    assertTrue(
+      "name click does not collapse the folder",
+      hasText(frame, "views/"),
+    );
+  }
+
+  // ── Single-click on the indicator: toggles back ────────────────────────────
+  // Clicking the nested indicator again collapses the folder and hides its
+  // children.
+  await mouse.click(4, 7);
+  renderer.clearSelection();
+
+  console.log(
+    "\n=== state 7: nested 'components' collapsed by a single click on its indicator ===",
+  );
+  {
+    const frame = await stableCapture(capture);
+
+    assertTrue(
+      "single click on the indicator collapses the folder",
+      !hasText(frame, "ui-elements/"),
+    );
+    assertTrue(
+      "collapsed nested folder hides child folder 'views/'",
+      !hasText(frame, "views/"),
+    );
   }
 
   await dispose();
