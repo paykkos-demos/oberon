@@ -9,10 +9,11 @@
  * block characters elsewhere).
  *
  * Folders carry an open/close indicator (`▸` closed, `▾` open) ahead of their
- * icon. The panel owns which folders are open: double-clicking a folder row
- * toggles it, and a row is listed only while every one of its ancestor
- * directories is open. Folder and file names render in the same primary text
- * color — the tree does not dim directories.
+ * icon. The panel owns which folders are open: a single click on the indicator
+ * toggles the folder, and a double-click anywhere on the folder row toggles it
+ * too. A row is listed only while every one of its ancestor directories is
+ * open. Folder and file names render in the same primary text color — the tree
+ * does not dim directories.
  *
  * The panel has two visual states, decided by the parent via the `focused`
  * prop:
@@ -139,7 +140,21 @@ function TreeRow({
       gap={1}
       onMouseUp={handleClick}
     >
-      <text fg={palette.text} width={INDICATOR_WIDTH} flexShrink={0}>
+      {/*
+        The indicator is its own single-click target: one click on it toggles the
+        folder, without needing the second click of a pair. The event is stopped
+        here so it never reaches the row's double-click timer above — a click on
+        the indicator is a whole action, not the first half of a pair.
+      */}
+      <text
+        fg={palette.text}
+        width={INDICATOR_WIDTH}
+        flexShrink={0}
+        onMouseUp={(e) => {
+          onToggle(entry.path);
+          e.stopPropagation();
+        }}
+      >
         {entry.isDirectory ? (open ? "▾" : "▸") : " "}
       </text>
       <image
@@ -161,8 +176,9 @@ function TreeRow({
  * The file-tree panel: a bordered, titled pane listing the given entries.
  *
  * The panel owns the open/close state. A row is listed only while every one of
- * its ancestor directories is open, so collapsing a folder hides its subtree;
- * double-clicking a folder row toggles it.
+ * its ancestor directories is open, so collapsing a folder hides its subtree.
+ * A folder toggles either from a single click on its indicator or from a
+ * double-click anywhere on its row.
  */
 export function FileTreePanel({
   entries,
