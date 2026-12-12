@@ -1,4 +1,4 @@
-import { iconSourceForFile, iconSourceForDirectory } from "../src/icons";
+import { iconSourceForFile, iconSourceForDirectory } from "../src/utils/icons";
 
 /**
  * Verifies the icon pipeline end-to-end: each Seti icon rasterizes to a valid

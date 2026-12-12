@@ -1,4 +1,4 @@
-import { Button } from "./Button";
+import { Button } from "../ui-elements/Button";
 
 export interface WelcomeViewProps {
   /** Called when the user activates the Continue button (Enter/Space/click). */
