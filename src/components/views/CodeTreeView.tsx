@@ -23,6 +23,7 @@ import { palette } from "../../theme";
  * not a functional file browser, so the list is kept static for now.
  */
 const TREE_ENTRIES: TreeEntry[] = [
+  { name: ".git", path: ".git", isDirectory: true, depth: 0 },
   { name: ".gitignore", path: ".gitignore", isDirectory: false, depth: 0 },
   { name: "package.json", path: "package.json", isDirectory: false, depth: 0 },
   { name: "README.md", path: "README.md", isDirectory: false, depth: 0 },
