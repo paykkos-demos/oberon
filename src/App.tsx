@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useKeyboard } from "@opentui/react";
-import { HelloPanel } from "./components/HelloPanel";
+import { WelcomeView } from "./components/WelcomeView";
+import { CodeTreeView } from "./components/CodeTreeView";
 
 interface AppProps {
   /** Called when the user asks to quit (q / Escape / Ctrl+C). */
@@ -7,10 +9,18 @@ interface AppProps {
 }
 
 /**
- * Root component. It fills the terminal, centers the hello-world panel, and
- * wires up the keys that quit the app.
+ * Root component. It owns the top-level view state and the global key handling,
+ * then renders the active view.
+ *
+ * OpenTUI has no per-node focus manager, so keyboard handling is done here with a
+ * single global handler: q / Escape / Ctrl+C always quit, and each view decides
+ * what its remaining keys mean (the "Continue" button on the welcome view).
  */
+export type View = "welcome" | "code-tree";
+
 export function App({ onExit }: AppProps) {
+  const [view, setView] = useState<View>("welcome");
+
   useKeyboard((key) => {
     const isQuit =
       key.name === "q" ||
@@ -19,18 +29,22 @@ export function App({ onExit }: AppProps) {
 
     if (isQuit) {
       onExit();
+      return;
+    }
+
+    // On the welcome screen, Enter/Space activates the focused "Continue"
+    // control and navigates into the code-tree view.
+    if (view === "welcome") {
+      const isActivate = key.name === "return" || key.name === "space";
+      if (isActivate) {
+        setView("code-tree");
+      }
     }
   });
 
-  return (
-    <box
-      width="100%"
-      height="100%"
-      alignItems="center"
-      justifyContent="center"
-      backgroundColor="#1a1b26"
-    >
-      <HelloPanel />
-    </box>
-  );
+  if (view === "code-tree") {
+    return <CodeTreeView />;
+  }
+
+  return <WelcomeView onContinue={() => setView("code-tree")} />;
 }
