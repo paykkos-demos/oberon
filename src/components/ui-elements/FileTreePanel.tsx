@@ -3,10 +3,16 @@
  * icon + name rows.
  *
  * Each row pairs a Seti file icon (the icon set VSCode's Seti theme uses,
- * rasterized to PNG by `src/utils/icons`) with the file name. The icon is
- * painted with OpenTUI's image pipeline; `protocol="auto"` lets the renderer
- * pick the best protocol the terminal supports (sixel where available, falling
- * back to block characters elsewhere).
+ * rasterized to PNG by `src/utils/icons`) with the name. The icon is painted
+ * with OpenTUI's image pipeline; `protocol="auto"` lets the renderer pick the
+ * best protocol the terminal supports (sixel where available, falling back to
+ * block characters elsewhere).
+ *
+ * Folders carry an open/close indicator (`▸` closed, `▾` open) ahead of their
+ * icon. The panel owns which folders are open: double-clicking a folder row
+ * toggles it, and a row is listed only while every one of its ancestor
+ * directories is open. Folder and file names render in the same primary text
+ * color — the tree does not dim directories.
  *
  * The panel has two visual states, decided by the parent via the `focused`
  * prop:
@@ -16,6 +22,7 @@
  * Like `Button`, the panel only renders state; the parent owns focus and
  * decides what a click means. The panel reports a click via `onSelect`.
  */
+import { useRef, useState } from "react";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
 import { palette } from "../../theme";
 
@@ -58,23 +65,83 @@ const ICON_WIDTH = 2;
 const ICON_HEIGHT = 1;
 
 /**
- * One tree row: the file's icon beside its name, indented by the entry's
- * nesting level.
+ * The open/close indicator column. A fixed one-cell gutter keeps every folder's
+ * icon aligned; file rows show a blank gutter in its place.
+ */
+const INDICATOR_WIDTH = 1;
+
+/**
+ * The window (in milliseconds) within which two clicks on the same folder count
+ * as a double-click. OpenTUI exposes no click count on its mouse events, so the
+ * panel measures the gap between clicks itself.
+ */
+const DOUBLE_CLICK_MS = 400;
+
+/**
+ * The ancestor directory paths of a path: every prefix directory, outermost
+ * first. "src/components/Button.tsx" → ["src", "src/components"].
+ */
+function ancestorDirs(path: string): string[] {
+  const segments = path.split("/");
+  segments.pop(); // drop the entry's own name; only directories can be open
+  const dirs: string[] = [];
+  let prefix = "";
+  for (const segment of segments) {
+    prefix = prefix ? `${prefix}/${segment}` : segment;
+    dirs.push(prefix);
+  }
+  return dirs;
+}
+
+/**
+ * One tree row: the open/close indicator, the entry's icon beside its name,
+ * indented by the entry's nesting level.
  *
  * The icon is composited onto the panel's own background so the glyph blends
  * into the panel whether it is focused or not — otherwise a focused panel's
  * icons would sit on a square of the unfocused (darker) panel color.
  */
-function TreeRow({ entry, background }: { entry: TreeEntry; background: string }) {
+function TreeRow({
+  entry,
+  background,
+  open,
+  onToggle,
+}: {
+  entry: TreeEntry;
+  background: string;
+  open: boolean;
+  onToggle: (path: string) => void;
+}) {
   const source = entry.isDirectory
     ? iconSourceForDirectory(32, background)
     : iconSourceForFile(entry.path, 32, background);
+
+  // OpenTUI has no native double-click, so the row measures the gap between its
+  // own clicks. A click that lands inside the window of the previous one is the
+  // second half of a pair and toggles the folder; the pair is consumed on
+  // completion, so a further rapid click has to begin a new pair rather than
+  // firing a second toggle.
+  const lastClick = useRef(0);
+  const handleClick = () => {
+    const now = Date.now();
+    if (now - lastClick.current < DOUBLE_CLICK_MS) {
+      onToggle(entry.path);
+      lastClick.current = 0;
+    } else {
+      lastClick.current = now;
+    }
+  };
+
   return (
     <box
       flexDirection="row"
       paddingLeft={entry.depth * 2}
       gap={1}
+      onMouseUp={handleClick}
     >
+      <text fg={palette.text} width={INDICATOR_WIDTH} flexShrink={0}>
+        {entry.isDirectory ? (open ? "▾" : "▸") : " "}
+      </text>
       <image
         source={source}
         protocol="auto"
@@ -83,12 +150,7 @@ function TreeRow({ entry, background }: { entry: TreeEntry; background: string }
         height={ICON_HEIGHT}
         flexShrink={0}
       />
-      <text
-        fg={entry.isDirectory ? palette.muted : palette.text}
-        flexGrow={1}
-        wrapMode="none"
-        truncate
-      >
+      <text fg={palette.text} flexGrow={1} wrapMode="none" truncate>
         {entry.isDirectory ? `${entry.name}/` : entry.name}
       </text>
     </box>
@@ -97,6 +159,10 @@ function TreeRow({ entry, background }: { entry: TreeEntry; background: string }
 
 /**
  * The file-tree panel: a bordered, titled pane listing the given entries.
+ *
+ * The panel owns the open/close state. A row is listed only while every one of
+ * its ancestor directories is open, so collapsing a folder hides its subtree;
+ * double-clicking a folder row toggles it.
  */
 export function FileTreePanel({
   entries,
@@ -104,6 +170,24 @@ export function FileTreePanel({
   focused,
   onSelect,
 }: FileTreePanelProps) {
+  const [openPaths, setOpenPaths] = useState<Set<string>>(new Set());
+
+  const toggleFolder = (path: string) => {
+    setOpenPaths((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) {
+        next.delete(path);
+      } else {
+        next.add(path);
+      }
+      return next;
+    });
+  };
+
+  const visibleEntries = entries.filter((entry) =>
+    ancestorDirs(entry.path).every((dir) => openPaths.has(dir)),
+  );
+
   const borderColor = focused ? palette.highlight : palette.borderDim;
   const titleColor = focused ? palette.text : palette.textDim;
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
@@ -124,8 +208,14 @@ export function FileTreePanel({
       width={width}
       onMouseUp={onSelect}
     >
-      {entries.map((entry) => (
-        <TreeRow key={entry.path} entry={entry} background={backgroundColor} />
+      {visibleEntries.map((entry) => (
+        <TreeRow
+          key={entry.path}
+          entry={entry}
+          background={backgroundColor}
+          open={openPaths.has(entry.path)}
+          onToggle={toggleFolder}
+        />
       ))}
     </box>
   );
