@@ -1,10 +1,16 @@
-import { iconSourceForFile, iconSourceForDirectory } from "../src/utils/icons";
+import {
+  iconPng,
+  iconSourceForFile,
+  iconSourceForDirectory,
+} from "../src/utils/icons";
 
 /**
  * Verifies the icon pipeline end-to-end: each Seti icon rasterizes to a valid
  * PNG (with the right magic bytes), distinct extensions map to distinct icon
- * bytes, and the per-(icon, size) cache returns a stable reference so `<image>`'s
- * reference equality on `set source` skips re-decoding on re-render.
+ * bytes, the per-(icon, size, background, scale) cache returns a stable
+ * reference so `<image>`'s reference equality on `set source` skips re-decoding
+ * on re-render, and the directory source pads its canvas so the folder glyph
+ * renders 10% smaller inside the fixed-size icon slot.
  */
 async function main() {
   // 1. The icon module returns valid PNG bytes for the sample files.
@@ -65,12 +71,53 @@ async function main() {
   );
   console.log(`${memoized ? "PASS" : "FAIL"}  memoization returns identical reference`);
 
+  // 4. The directory source shrinks the folder glyph inside a fixed slot: the
+  // canvas stays a 32x32 PNG (read from the IHDR header), and the padded folder
+  // rendering differs from the unpadded baseline, so the scale is really applied.
+  const dirBytes = iconSourceForDirectory();
+  const dirSize = dirBytes ? pngSize(dirBytes) : null;
+  const canvasFixed =
+    dirSize !== null && dirSize.width === 32 && dirSize.height === 32;
+  if (!canvasFixed) allValid = false;
+  console.log(
+    `${canvasFixed ? "PASS" : "FAIL"}  folder icon canvas is 32x32 (the slot's size is fixed)`,
+  );
+
+  const unpadded = iconPng("folder", 32);
+  const scaleApplied =
+    dirBytes !== undefined &&
+    unpadded !== undefined &&
+    !bytesEqual(dirBytes, unpadded);
+  if (!scaleApplied) allValid = false;
+  console.log(
+    `${scaleApplied ? "PASS" : "FAIL"}  padded folder render differs from the unpadded baseline`,
+  );
+
   console.log(
     allValid
       ? "\nAll icon-pipeline checks passed."
       : "\nIcon failure.",
   );
   process.exit(allValid ? 0 : 1);
+}
+
+/**
+ * The pixel dimensions of a PNG, read from its IHDR header. A PNG starts with
+ * an 8-byte signature, then chunks; the first chunk is IHDR: a 4-byte length,
+ * the "IHDR" type, then the data — width and height as big-endian uint32s.
+ */
+function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes.length < 24) return null;
+  const type = String.fromCharCode(
+    bytes[12],
+    bytes[13],
+    bytes[14],
+    bytes[15],
+  );
+  if (type !== "IHDR") return null;
+  const be32 = (o: number) =>
+    (((bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3]) >>> 0);
+  return { width: be32(16), height: be32(20) };
 }
 
 /** Compare two byte buffers for equality. */

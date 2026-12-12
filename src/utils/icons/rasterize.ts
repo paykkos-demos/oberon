@@ -3,9 +3,10 @@
  * package and renders it to a PNG of the requested width via
  * `@resvg/resvg-js`.
  *
- * Rasterized PNGs are memoized per (icon, size, background) so a re-render
- * reuses the same bytes instead of re-running the rasterizer — which also lets
- * OpenTUI's `<image>` skip re-decoding, since `set source` compares by reference.
+ * Rasterized PNGs are memoized per (icon, size, background, scale) so a
+ * re-render reuses the same bytes instead of re-running the rasterizer — which
+ * also lets OpenTUI's `<image>` skip re-decoding, since `set source` compares
+ * by reference.
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -21,8 +22,36 @@ function setiIconsDir(): string {
   return join(dirname(pkgJson), "icons");
 }
 
-// Memoized rasterized PNGs, keyed by "<icon>:<size>:<background>".
+// Memoized rasterized PNGs, keyed by "<icon>:<size>:<background>:<scale>".
 const pngCache = new Map<string, Uint8Array>();
+
+/**
+ * Expand an SVG's viewBox so its content occupies `fill` of the rendered canvas,
+ * centered, the extra space becoming padding. Seti SVGs ship without width/height
+ * attributes and the rasterizer fixes the output size with `fitTo`, so widening
+ * the viewBox is the only way to render the glyph smaller inside the same pixel
+ * box: the canvas grows to native/`fill` on each side and the glyph keeps its
+ * native size, occupying `fill` of it instead of all of it.
+ */
+function expandViewBox(svg: string, fill: number): string {
+  const match = /viewBox="([^"]*)"/.exec(svg);
+  if (!match || !(fill > 0)) return svg;
+  const parts = match[1].trim().split(/[\s,]+/).map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) return svg;
+  const [minX, minY, width, height] = parts;
+  if (width <= 0 || height <= 0) return svg;
+  const padX = (width * (1 / fill - 1)) / 2;
+  const padY = (height * (1 / fill - 1)) / 2;
+  const expanded = [
+    minX - padX,
+    minY - padY,
+    width + 2 * padX,
+    height + 2 * padY,
+  ]
+    .map((n) => n.toFixed(4))
+    .join(" ");
+  return svg.replace(/viewBox="[^"]*"/, `viewBox="${expanded}"`);
+}
 
 /**
  * Rasterize a Seti icon's SVG to a PNG of the requested width (height follows the
@@ -31,13 +60,18 @@ const pngCache = new Map<string, Uint8Array>();
  *
  * The background defaults to the panel background, so the glyph blends into the
  * panel it sits on rather than sitting on an opaque or transparent box.
+ *
+ * `glyphScale` shrinks the glyph inside that fixed-size canvas: at 0.9 the glyph
+ * spans 90% of the output and the remaining 10% is padding, so the icon renders
+ * visually smaller without changing the size of the slot it sits in.
  */
 export function iconPng(
   iconName: string,
   size: number,
   background: string = iconBackground,
+  glyphScale = 1,
 ): Uint8Array | undefined {
-  const cacheKey = `${iconName}:${size}:${background}`;
+  const cacheKey = `${iconName}:${size}:${background}:${glyphScale}`;
   const cached = pngCache.get(cacheKey);
   if (cached) return cached;
 
@@ -49,7 +83,7 @@ export function iconPng(
   }
 
   try {
-    const png = new Resvg(svg, {
+    const png = new Resvg(expandViewBox(svg, glyphScale), {
       fitTo: { mode: "width", value: size },
       background,
     }).render().asPng();
