@@ -137,6 +137,7 @@ function TreeRow({
     <box
       flexDirection="row"
       paddingLeft={entry.depth * 2}
+      gap={1}
       onMouseUp={handleClick}
     >
       {/*
