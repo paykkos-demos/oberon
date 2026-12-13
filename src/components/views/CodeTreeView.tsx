@@ -99,6 +99,61 @@ const TREE_ENTRIES: TreeEntry[] = [
  */
 const TREE_PANEL_WIDTH = 32;
 
+/**
+ * The language the editor sample is written in. It selects the tree-sitter grammar
+ * the `<code>` element parses the buffer with.
+ */
+const SAMPLE_FILETYPE = "typescript";
+
+/**
+ * The editor's static sample: a small TypeScript module owned by the view and
+ * passed down as a prop, the same way the tree's entries are. It is a stand-in
+ * for a real file — the panel is an indicator, not a functional editor — but it
+ * exercises the full token set (keywords, strings, numbers, comments, types,
+ * calls, members) so the highlighting has something representative to show.
+ */
+const SAMPLE_CODE = `import { rgba, type Rgb } from "./color";
+
+/** A token, in the sense of a lexical unit of a syntax. */
+interface Token {
+  readonly kind: "keyword" | "string" | "number" | "punctuation";
+  readonly value: string;
+}
+
+const KEYWORDS = new Set(["const", "let", "return", "if", "else"]);
+
+export function tokenize(source: string): Token[] {
+  const tokens: Token[] = [];
+
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+
+    if (char === "\\"") {
+      tokens.push({ kind: "string", value: char });
+      continue;
+    }
+
+    if (/\\d/.test(char)) {
+      tokens.push({ kind: "number", value: char });
+      continue;
+    }
+
+    if (KEYWORDS.has(char)) {
+      tokens.push({ kind: "keyword", value: char });
+    }
+  }
+
+  return tokens;
+}
+
+// A quick demo of the palette the tokenizer paints with.
+export const preview = {
+  keyword: "#bb9af7",
+  string: "#9ece6a",
+  number: "#f78c6c",
+};
+`;
+
 /** Which panel currently holds focus. */
 type PanelId = "tree" | "editor";
 
@@ -131,6 +186,8 @@ export function CodeTreeView() {
       {/* Right: code editor indicator */}
       <CodeEditorPanel
         focused={focused === "editor"}
+        content={SAMPLE_CODE}
+        filetype={SAMPLE_FILETYPE}
         onSelect={() => setFocused("editor")}
       />
     </box>
