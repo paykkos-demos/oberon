@@ -294,8 +294,8 @@ async function main() {
   }
 
   // ── Single-click on the name area: no toggle ───────────────────────────────
-  // The "components/" name starts at col 7 (depth-1 indent 2 + indicator 1 +
-  // icon 2) and spans cols 7-17; col 12 lands on it. The folder
+  // The "components/" name starts at col 9 (depth-1 indent 2 + indicator 1 +
+  // gap 1 + icon 2 + gap 1) and spans cols 9-19; col 12 lands on it. The folder
   // is open, so a single click on its name must NOT collapse it: the single-click
   // target is the indicator cell alone, and a name click only arms the row's
   // double-click timer.
