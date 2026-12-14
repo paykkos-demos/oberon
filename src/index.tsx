@@ -9,7 +9,7 @@ import { palette } from "./theme";
  *
  * The renderer is created with `screenMode: "alternate-screen"`, so every frame
  * is painted into the terminal's alternate screen buffer. When the app shuts
- * down (quit key, Ctrl+C, or a termination signal) OpenTUI writes the restore
+ * down (the quit key, or a termination signal) OpenTUI writes the restore
  * sequence that leaves the alternate buffer, which brings back the previous
  * terminal state — the main screen and its scrollback — exactly as it was.
  */
@@ -17,8 +17,10 @@ async function main() {
   const renderer = await createCliRenderer({
     // Paint into the alternate screen buffer; restored automatically on exit.
     screenMode: "alternate-screen",
-    // Let Ctrl+C unwind through the renderer so the terminal is restored.
-    exitOnCtrlC: true,
+    // The editor is a real textarea now, so Ctrl+C must reach it (and the
+    // terminal) as a copy shortcut rather than tearing the app down. Quitting is
+    // the app's own Ctrl+Q binding.
+    exitOnCtrlC: false,
     // Terminal background behind the panel.
     backgroundColor: palette.background,
   });

@@ -22,7 +22,7 @@ bun run dev     # with --watch
 bun run typecheck
 ```
 
-Press `q`, `Esc`, or `Ctrl+C` to quit.
+Press `Ctrl+Q` to quit.
 
 ## How it works
 
