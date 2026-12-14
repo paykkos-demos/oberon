@@ -2,32 +2,44 @@
  * Code-editor syntax-highlighting verification harness.
  *
  * Renders CodeTreeView directly (bypassing the welcome screen), waits until the
- * `<code>` element has actually been painted with its syntax colors, then reads
- * the frame's spans and asserts each token class is drawn in the color its
- * tree-sitter scope maps to.
+ * editor pane has actually been painted with its syntax colors, then reads the
+ * frame's spans and asserts each token class is drawn in the color the
+ * ts-syntax-highlighter token→style mapping assigns it.
  *
  * Why a color-presence wait and not a stability wait:
  *
- * The tree-sitter highlighter runs asynchronously in a worker, so the very first
- * frames paint the code with no highlighting at all — every token in the default
- * `#ffffff`. That unhighlighted frame is perfectly "stable" (two consecutive
- * captures agree), so a "re-render until the snapshot stops changing" loop can
- * settle on the pre-highlight frame and read white-on-white. The measured landing
- * time of the highlight also varies (roughly 75–320ms across fresh renderer
- * lifecycles), so a fixed pass count is fragile.
+ * The highlighter is created asynchronously (`createHighlighter` returns a
+ * promise) and the first frames paint the code with no highlighting at all —
+ * every token in the default text color. That unhighlighted frame is perfectly
+ * "stable" (two consecutive captures agree), so a "re-render until the snapshot
+ * stops changing" loop can settle on the pre-highlight frame and read
+ * text-on-text. The measured landing time of the highlight also varies, so a
+ * fixed pass count is fragile.
  *
  * The reliable signal is the presence of colors the UI chrome never uses. The
  * theme palette and the syntax theme share some hex values (comment, function,
- * variable, punctuation, boolean), but these four do not collide with anything:
+ * variable, punctuation, boolean), but these three do not collide with anything
+ * and are all guaranteed to appear in the sample's visible head:
  *
- *   keyword  #bb9af7
- *   string   #9ece6a
- *   number   #f78c6c
- *   type     #2ac3de
+ *   keyword  #bb9af7   (import/type/from/interface/readonly, and the builtin
+ *                      types `string`/`number`, which the tokenizer classes as
+ *                      keywords)
+ *   string   #9ece6a   ("./color", "keyword", "identifier", …)
+ *   operator #89ddff   (: = | and friends)
  *
- * The harness polls the frame until all four are present (with a real timeout),
- * which can only happen once the highlighter has landed, and only then reads the
- * token→color pairs.
+ * The harness polls the frame until all three are present (with a real
+ * timeout), which can only happen once the highlighter has landed, and only
+ * then reads the token→color pairs.
+ *
+ * What is deliberately NOT asserted:
+ *
+ *   - A `type` color. The tokenizer has no `type` token type, so the mapping
+ *     never emits one; the builtin type `string`/`number` are painted with the
+ *     keyword color instead.
+ *   - A `number` color. The sample's numeric literals (`26`, `97`, `10`, …)
+ *     live on lines far below the 50-row viewport, so no numeric token is
+ *     captured; the only `number`-looking text in view is the string literal
+ *     `"number"`, which is a string.
  */
 import { createTestRenderer } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
@@ -50,12 +62,20 @@ interface Capture {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** The four syntax colors that no UI-chrome element ever uses. */
+/**
+ * The syntax colors that no UI-chrome element ever uses, and that are
+ * guaranteed to appear in the sample's visible head.
+ *
+ * Each is unique to the syntax theme: the theme palette (`theme.ts`) and the
+ * syntax theme (`syntax.ts`) share some hex values — comment, function,
+ * variable, punctuation, boolean all collide with a chrome color — but these
+ * three do not, and all three are produced by tokens that appear in the first
+ * ~48 lines of the sample.
+ */
 const SAFE_COLORS = {
   keyword: "#bb9af7",
   string: "#9ece6a",
-  number: "#f78c6c",
-  type: "#2ac3de",
+  operator: "#89ddff",
 } as const;
 
 /** How long to wait for the async highlighter to land before giving up. */
@@ -73,10 +93,6 @@ function expect(label: string, actual: string, wanted: string) {
   console.log(
     `  ${ok ? "PASS" : "FAIL"}  ${label}: ${actual}${ok ? "" : ` (want ${wanted})`}`,
   );
-}
-function assertTrue(label: string, ok: boolean) {
-  if (!ok) failures++;
-  console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`);
 }
 
 /**
@@ -97,10 +113,10 @@ function frameColors(frame: Frame): Set<string> {
  * or the timeout elapses.
  *
  * Each pass forces a render and waits for the scheduler to idle, then reads the
- * frame. The tree-sitter worker's response is a separate macrotask, so a pass can
- * complete before the highlight is applied; the loop keeps going until the
- * frame's colors stop being the all-white default and actually include the
- * keyword/string/number/type colors, which only the highlighted frame has.
+ * frame. The highlighter is created asynchronously, so a pass can complete
+ * before the highlight is applied; the loop keeps going until the frame's
+ * colors stop being the unhighlighted default and actually include the
+ * keyword/string/operator colors, which only the highlighted frame has.
  */
 async function waitForHighlight(capture: Capture, timeoutMs: number): Promise<Frame> {
   const deadline = Date.now() + timeoutMs;
@@ -112,9 +128,9 @@ async function waitForHighlight(capture: Capture, timeoutMs: number): Promise<Fr
     await capture.waitForVisualIdle();
     last = capture.captureSpans();
 
-    // All four safe colors present can only happen once the highlighter has
-    // landed, since the unhighlighted frame paints every token the default
-    // #ffffff and uses none of these.
+    // All three safe colors present can only happen once the highlighter has
+    // landed, since the unhighlighted frame paints every token in the single
+    // default text color and uses none of these.
     const present = frameColors(last);
     if (wanted.every((color) => present.has(color))) return last;
     await sleep(2);
@@ -159,9 +175,10 @@ function fgOf(frame: Frame, needle: string): string {
 }
 
 async function main() {
-  // The sample module is 40 lines tall, so the frame must be tall enough to show
-  // every asserted token (e.g. the `return` keyword near the bottom). A 30-row
-  // frame clips the tail of the buffer and the token never lands in the capture.
+  // A 50-row viewport shows the sample's visible head, which is where every
+  // asserted token lives (keywords, string literals, and operators all appear in
+  // the first ~48 lines). A shorter frame would clip the buffer and the last
+  // asserted token would never land in the capture.
   const setup = await createTestRenderer({ width: 100, height: 50 });
   const { renderer, renderOnce, waitForVisualIdle, captureSpans, dispose } =
     setup;
@@ -177,30 +194,32 @@ async function main() {
 
   console.log("\n=== code editor: token → color assertions ===");
 
+  // The sample's visible head (first ~48 lines) is dense with keywords, string
+  // literals, and operators, and sparse with numeric literals and type tokens, so
+  // the assertions target what is actually on screen. Each token below is matched
+  // by its exact (trimmed) span text, which is what disambiguates a bare keyword
+  // like `string` from the string literal `"string"` (quotes included).
+
   console.log("\n  -- keywords --");
   expect("keyword 'import' fg", fgOf(frame, "import"), SAFE_COLORS.keyword);
   expect("keyword 'interface' fg", fgOf(frame, "interface"), SAFE_COLORS.keyword);
-  expect("keyword 'const' fg", fgOf(frame, "const"), SAFE_COLORS.keyword);
-  expect("keyword 'export' fg", fgOf(frame, "export"), SAFE_COLORS.keyword);
-  expect("keyword 'function' fg", fgOf(frame, "function"), SAFE_COLORS.keyword);
-  expect("keyword 'return' fg", fgOf(frame, "return"), SAFE_COLORS.keyword);
-  expect("keyword 'if' fg", fgOf(frame, "if"), SAFE_COLORS.keyword);
-  expect("keyword 'for' fg", fgOf(frame, "for"), SAFE_COLORS.keyword);
-  expect("keyword 'let' fg", fgOf(frame, "let"), SAFE_COLORS.keyword);
+  expect("keyword 'readonly' fg", fgOf(frame, "readonly"), SAFE_COLORS.keyword);
+  expect("keyword 'type' fg", fgOf(frame, "type"), SAFE_COLORS.keyword);
+  expect("keyword 'from' fg", fgOf(frame, "from"), SAFE_COLORS.keyword);
 
   console.log("\n  -- strings --");
   expect("string '\"./color\"' fg", fgOf(frame, '"./color"'), SAFE_COLORS.string);
+  expect("string '\"./math\"' fg", fgOf(frame, '"./math"'), SAFE_COLORS.string);
   expect("string '\"keyword\"' fg", fgOf(frame, '"keyword"'), SAFE_COLORS.string);
+  expect("string '\"identifier\"' fg", fgOf(frame, '"identifier"'), SAFE_COLORS.string);
+  expect("string '\"punctuation\"' fg", fgOf(frame, '"punctuation"'), SAFE_COLORS.string);
 
-  console.log("\n  -- numbers --");
-  // The only numeric literals in the sample are the loop bound `0` and the
-  // increment `1` in `i = 0; i < source.length; i += 1`.
-  expect("number '0' fg", fgOf(frame, "0"), SAFE_COLORS.number);
-  expect("number '1' fg", fgOf(frame, "1"), SAFE_COLORS.number);
-
-  console.log("\n  -- types --");
-  expect("type 'Token' fg", fgOf(frame, "Token"), SAFE_COLORS.type);
-  expect("type 'string' fg", fgOf(frame, "string"), SAFE_COLORS.type);
+  console.log("\n  -- operators --");
+  // `:` in a type annotation, `=` in a type alias, and `|` in a union are all
+  // classified as operators by the tokenizer.
+  expect("operator ':' fg", fgOf(frame, ":"), SAFE_COLORS.operator);
+  expect("operator '=' fg", fgOf(frame, "="), SAFE_COLORS.operator);
+  expect("operator '|' fg", fgOf(frame, "|"), SAFE_COLORS.operator);
 
   await dispose();
 

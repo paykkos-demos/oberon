@@ -4,7 +4,7 @@ import { WelcomeView } from "./components/views/WelcomeView";
 import { CodeTreeView } from "./components/views/CodeTreeView";
 
 interface AppProps {
-  /** Called when the user asks to quit (q / Escape / Ctrl+C). */
+  /** Called when the user asks to quit (Ctrl+Q). */
   onExit: () => void;
 }
 
@@ -13,8 +13,10 @@ interface AppProps {
  * then renders the active view.
  *
  * OpenTUI has no per-node focus manager, so keyboard handling is done here with a
- * single global handler: q / Escape / Ctrl+C always quit, and each view decides
- * what its remaining keys mean (the "Continue" button on the welcome view).
+ * single global handler: Ctrl+Q always quits. Every other key — including the
+ * letters and Escape that used to quit — is left free for the focused panel, so
+ * the code editor can treat them as ordinary input. Each view decides what its
+ * remaining keys mean (the "Continue" button on the welcome view).
  */
 export type View = "welcome" | "code-tree";
 
@@ -22,10 +24,10 @@ export function App({ onExit }: AppProps) {
   const [view, setView] = useState<View>("welcome");
 
   useKeyboard((key) => {
-    const isQuit =
-      key.name === "q" ||
-      key.name === "escape" ||
-      (key.name === "c" && key.ctrl);
+    // Ctrl+Q is the one global quit binding. A bare `q`/`Escape`/`Ctrl+C` is
+    // deliberately not one: those keys belong to the focused panel (the editor
+    // types them, the terminal copies with them).
+    const isQuit = key.name === "q" && key.ctrl;
 
     if (isQuit) {
       onExit();

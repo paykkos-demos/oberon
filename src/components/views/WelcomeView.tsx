@@ -41,7 +41,7 @@ export function WelcomeView({ onContinue }: WelcomeViewProps) {
         <ascii-font text="Hello, World!" font="grid" color={palette.accent} />
         <Button label="Continue" onActivate={onContinue} focused={true} />
         <text fg={palette.muted} textAlign="center">
-          press q or Ctrl+C to quit
+          press Ctrl+Q to quit
         </text>
       </box>
     </box>

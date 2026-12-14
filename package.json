@@ -18,7 +18,8 @@
     "@opentui/react": "^0.9.17",
     "@resvg/resvg-js": "^2.6.2",
     "react": "^19.2.0",
-    "seti-ui": "^1.11.0"
+    "seti-ui": "^1.11.0",
+    "ts-syntax-highlighter": "^0.2.22"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
