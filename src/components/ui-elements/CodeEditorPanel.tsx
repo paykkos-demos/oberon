@@ -29,6 +29,7 @@ import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
 import { tokenStyleId } from "../../token-style";
+import { ScrollArea } from "./ScrollArea";
 
 /**
  * How long the buffer must stay quiet before it is re-tokenized. Re-painting the
@@ -199,16 +200,18 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
       flexGrow={1}
       onMouseUp={onSelect}
     >
-      <textarea
-        ref={textareaRef}
-        focused={focused}
-        initialValue={content}
-        syntaxStyle={syntaxStyle}
-        textColor={textColor}
-        backgroundColor={backgroundColor}
-        flexShrink={1}
-        minHeight={0}
-      />
+      <ScrollArea vertical horizontal>
+        <textarea
+          ref={textareaRef}
+          focused={focused}
+          initialValue={content}
+          syntaxStyle={syntaxStyle}
+          textColor={textColor}
+          backgroundColor={backgroundColor}
+          flexShrink={1}
+          minHeight={0}
+        />
+      </ScrollArea>
     </box>
   );
 }
