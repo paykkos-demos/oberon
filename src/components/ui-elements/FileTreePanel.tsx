@@ -26,6 +26,7 @@
 import { useRef, useState } from "react";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
 import { palette } from "../../theme";
+import { ScrollArea } from "./ScrollArea";
 
 /** One row of the file tree. */
 export interface TreeEntry {
@@ -224,15 +225,17 @@ export function FileTreePanel({
       width={width}
       onMouseUp={onSelect}
     >
-      {visibleEntries.map((entry) => (
-        <TreeRow
-          key={entry.path}
-          entry={entry}
-          background={backgroundColor}
-          open={openPaths.has(entry.path)}
-          onToggle={toggleFolder}
-        />
-      ))}
+      <ScrollArea vertical horizontal>
+        {visibleEntries.map((entry) => (
+          <TreeRow
+            key={entry.path}
+            entry={entry}
+            background={backgroundColor}
+            open={openPaths.has(entry.path)}
+            onToggle={toggleFolder}
+          />
+        ))}
+      </ScrollArea>
     </box>
   );
 }
