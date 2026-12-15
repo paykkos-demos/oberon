@@ -21,7 +21,8 @@
  *  - unfocused: dim border, flat panel background, dim title
  *
  * Like `Button`, the panel only renders state; the parent owns focus and
- * decides what a click means. The panel reports a click via `onSelect`.
+ * decides what a mouse interaction means. The panel reports any mouse
+ * interaction — press, release, or wheel — via `onSelect`.
  */
 import { useRef, useState } from "react";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
@@ -107,11 +108,13 @@ function TreeRow({
   background,
   open,
   onToggle,
+  onSelect,
 }: {
   entry: TreeEntry;
   background: string;
   open: boolean;
   onToggle: (path: string) => void;
+  onSelect: () => void;
 }) {
   const source = entry.isDirectory
     ? iconSourceForDirectory(32, background)
@@ -144,13 +147,16 @@ function TreeRow({
         The indicator is its own single-click target: one click on it toggles the
         folder, without needing the second click of a pair. The event is stopped
         here so it never reaches the row's double-click timer above — a click on
-        the indicator is a whole action, not the first half of a pair.
+        the indicator is a whole action, not the first half of a pair. Stopping
+        the event also keeps it from bubbling to the panel's focus handler, so the
+        indicator reports the selection itself before halting propagation.
       */}
       <text
         fg={palette.text}
         width={INDICATOR_WIDTH}
         flexShrink={0}
         onMouseUp={(e) => {
+          onSelect();
           onToggle(entry.path);
           e.stopPropagation();
         }}
@@ -222,7 +228,9 @@ export function FileTreePanel({
       paddingY={0}
       flexShrink={0}
       width={width}
+      onMouseDown={onSelect}
       onMouseUp={onSelect}
+      onMouseScroll={onSelect}
     >
       {visibleEntries.map((entry) => (
         <TreeRow
@@ -231,6 +239,7 @@ export function FileTreePanel({
           background={backgroundColor}
           open={openPaths.has(entry.path)}
           onToggle={toggleFolder}
+          onSelect={onSelect}
         />
       ))}
     </box>

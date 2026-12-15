@@ -20,7 +20,8 @@
  *  - unfocused: dim border, flat panel background, dim title and text
  *
  * Like `Button`, the panel only renders state; the parent owns focus and
- * decides what a click means. The panel reports a click via `onSelect`.
+ * decides what a mouse interaction means. The panel reports any mouse
+ * interaction — press, release, or wheel — via `onSelect`.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRenderer, useAnimationTick } from "@opentui/react";
@@ -274,16 +275,20 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   // track's length, times the maximum scroll offset. The mouse event's coordinates are
   // absolute terminal cells, so the track's own origin is subtracted to get a position
   // along the track — the same convention the native ScrollBox uses.
+  //
+  // The track halts propagation so the click never reaches the panel's focus handler,
+  // so it reports the selection itself before stopping the event.
   const onTrackPointer = useCallback(
     (axis: "x" | "y", event: MouseEvent) => {
       const track = event.currentTarget;
       if (!track) return;
+      onSelect();
       const along = axis === "y" ? event.y - track.y : event.x - track.x;
       const length = axis === "y" ? track.height : track.width;
       jumpTo(axis, along, length);
       event.stopPropagation();
     },
-    [jumpTo],
+    [jumpTo, onSelect],
   );
 
   return (
@@ -297,7 +302,9 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
       backgroundColor={backgroundColor}
       flexDirection="column"
       flexGrow={1}
+      onMouseDown={onSelect}
       onMouseUp={onSelect}
+      onMouseScroll={onSelect}
     >
       <box flexDirection="row" flexGrow={1} minHeight={0}>
         {/*
