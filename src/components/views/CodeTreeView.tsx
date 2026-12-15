@@ -11,10 +11,12 @@
  * clicking a panel gives it focus. Each panel reports a click via its
  * `onSelect` callback, and the view decides which panel that selects.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useOnResize } from "@opentui/react";
 import { CodeEditorPanel } from "../ui-elements/CodeEditorPanel";
 import { FileTreePanel, type TreeEntry } from "../ui-elements/FileTreePanel";
 import { palette } from "../../theme";
+import { bumpRepaint } from "../../utils/repaint";
 
 /**
  * The tree's contents: a static snapshot of the project's real shape — the
@@ -98,6 +100,15 @@ const TREE_ENTRIES: TreeEntry[] = [
  * (plus its icon and indent) without truncation.
  */
 const TREE_PANEL_WIDTH = 32;
+
+/**
+ * The window (in milliseconds) of quiet after a terminal resize during which the
+ * view waits before forcing the icons to repaint. OpenTUI already debounces the
+ * raw resize events internally, and this adds a short settle window on top so the
+ * rasterizer runs once per settled resize rather than once per intermediate size
+ * of a drag.
+ */
+const RESIZE_SETTLE_MS = 100;
 
 /**
  * The language the editor sample is written in. It selects the tree-sitter grammar
@@ -624,6 +635,36 @@ type PanelId = "tree" | "editor";
  */
 export function CodeTreeView() {
   const [focused, setFocused] = useState<PanelId>("tree");
+  const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // A terminal resize re-lays-out and repaints, but it never reconfigures the
+  // image renderables, so on terminals that do not re-emit image data across a
+  // full repaint (iTerm2) the icons stay unpainted. A plain re-render cannot fix
+  // this either: the reconciler only calls the `source` setter on a *different*
+  // reference, and the icon PNGs are memoized by reference. To force the icons to
+  // repaint without unmounting anything, a debounced resize bumps the repaint
+  // token, which invalidates the icon cache and hands `<image>` a fresh source
+  // reference; the reconciler's reference-equality check sees the change and the
+  // `source` setter reconfigures (re-decodes / re-uploads) the image. Every
+  // piece of panel state survives, because nothing is ever torn down.
+  useOnResize(() => {
+    if (settleRef.current !== null) {
+      clearTimeout(settleRef.current);
+    }
+    settleRef.current = setTimeout(() => {
+      settleRef.current = null;
+      bumpRepaint();
+    }, RESIZE_SETTLE_MS);
+  });
+
+  // Cancel the pending settle timer when the view unmounts.
+  useEffect(() => {
+    return () => {
+      if (settleRef.current !== null) {
+        clearTimeout(settleRef.current);
+      }
+    };
+  }, []);
 
   return (
     <box

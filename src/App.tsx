@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useKeyboard, useOnResize } from "@opentui/react";
+import { useState } from "react";
+import { useKeyboard } from "@opentui/react";
 import { WelcomeView } from "./components/views/WelcomeView";
 import { CodeTreeView } from "./components/views/CodeTreeView";
 
@@ -17,56 +17,28 @@ interface AppProps {
  * letters and Escape that used to quit — is left free for the focused panel, so
  * the code editor can treat them as ordinary input. Each view decides what its
  * remaining keys mean (the "Continue" button on the welcome view).
+ *
+ * ## A terminal resize must never destroy panel state
+ *
+ * OpenTUI owns terminal resize end to end, and it already does the right thing:
+ * when the terminal changes size the renderer re-lays-out the whole renderable
+ * tree (every `<box>`, `<text>`, `<textarea>` and `<image>` is told its new
+ * geometry and its frame buffer is resized) and then repaints. None of that
+ * touches React, so every piece of component state — a scrolled editor, an
+ * edited buffer, an open folder in the tree, which panel has focus — survives a
+ * resize untouched.
+ *
+ * That is the contract this file upholds: **a resize re-lays-out and repaints,
+ * it never re-mounts.** The view is rendered directly from the `view` state with
+ * no resize-driven key, so nothing is ever torn down and rebuilt behind the
+ * user's back. (An earlier revision tried to "fix" resize by remounting the
+ * view on a debounced resize epoch; that threw away all panel state and was
+ * reverted — the library's native resize path needs no help.)
  */
 export type View = "welcome" | "code-tree";
 
-/**
- * How long the terminal must stay quiet before a resize is treated as settled.
- *
- * A resize re-lays-out every renderable, but the image renderables OpenTUI hands
- * the icon pipeline are configured once with the terminal's cell geometry and are
- * not re-set when the terminal changes under them — so after a resize the icons
- * render against stale dimensions and look broken. Re-rendering alone does not
- * fix this: the rasterized PNGs are memoized by reference, so a re-render hands
- * the <image> element the same bytes and OpenTUI's setter skips the reconfigure.
- * The only way to force the renderables to be rebuilt is to remount the view,
- * which this component does by bumping an epoch used as the view's React key.
- */
-const RESIZE_DEBOUNCE_MS = 150;
-
 export function App({ onExit }: AppProps) {
   const [view, setView] = useState<View>("welcome");
-
-  // Bumped once each time a resize settles. It is used as the key on the
-  // rendered view, so every settle tears the whole view down and rebuilds it,
-  // recreating the image renderables against the terminal's new geometry.
-  const [resizeEpoch, setResizeEpoch] = useState(0);
-  const resizeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Debounce the terminal's resize events. Each event re-arms the timer, so the
-  // epoch is only bumped once the terminal has been quiet for RESIZE_DEBOUNCE_MS
-  // — a burst of resizes (dragging a window edge) collapses into a single
-  // rebuild rather than one per event.
-  const handleResize = useCallback(() => {
-    if (resizeTimer.current !== null) {
-      clearTimeout(resizeTimer.current);
-    }
-    resizeTimer.current = setTimeout(() => {
-      resizeTimer.current = null;
-      setResizeEpoch((epoch) => epoch + 1);
-    }, RESIZE_DEBOUNCE_MS);
-  }, []);
-
-  useOnResize(handleResize);
-
-  // Cancel any pending rebuild timer if the app tears down mid-debounce.
-  useEffect(() => {
-    return () => {
-      if (resizeTimer.current !== null) {
-        clearTimeout(resizeTimer.current);
-      }
-    };
-  }, []);
 
   useKeyboard((key) => {
     // Ctrl+Q is the one global quit binding. A bare `q`/`Escape`/`Ctrl+C` is
@@ -89,14 +61,9 @@ export function App({ onExit }: AppProps) {
     }
   });
 
-  // The epoch is part of the key, so a settled resize rebuilds the whole view
-  // from scratch instead of reusing renderables that were configured against the
-  // terminal's old geometry.
-  const viewKey = `${view}:${resizeEpoch}`;
-
   if (view === "code-tree") {
-    return <CodeTreeView key={viewKey} />;
+    return <CodeTreeView />;
   }
 
-  return <WelcomeView key={viewKey} onContinue={() => setView("code-tree")} />;
+  return <WelcomeView onContinue={() => setView("code-tree")} />;
 }

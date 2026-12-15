@@ -3,16 +3,19 @@
  * package and renders it to a PNG of the requested width via
  * `@resvg/resvg-js`.
  *
- * Rasterized PNGs are memoized per (icon, size, background, scale) so a
- * re-render reuses the same bytes instead of re-running the rasterizer — which
- * also lets OpenTUI's `<image>` skip re-decoding, since `set source` compares
- * by reference.
+ * Rasterized PNGs are memoized per (icon, size, background, scale, repaint
+ * token) so a re-render reuses the same bytes instead of re-running the
+ * rasterizer. The repaint token is folded into the key: when it bumps (on a
+ * debounced resize) the key changes, the memo misses, and a fresh
+ * `Uint8Array` is produced — a new reference that forces OpenTUI's `source`
+ * setter to reconfigure the image and repaint it.
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { iconBackground } from "../../theme";
+import { getRepaintToken } from "../repaint";
 
 const require = createRequire(import.meta.url);
 
@@ -71,7 +74,7 @@ export function iconPng(
   background: string = iconBackground,
   glyphScale = 1,
 ): Uint8Array | undefined {
-  const cacheKey = `${iconName}:${size}:${background}:${glyphScale}`;
+  const cacheKey = `${iconName}:${size}:${background}:${glyphScale}#${getRepaintToken()}`;
   const cached = pngCache.get(cacheKey);
   if (cached) return cached;
 

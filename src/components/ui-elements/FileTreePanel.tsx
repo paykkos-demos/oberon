@@ -26,6 +26,7 @@
  */
 import { useRef, useState } from "react";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
+import { useRepaintToken } from "../../utils/repaint";
 import { palette } from "../../theme";
 
 /** One row of the file tree. */
@@ -116,6 +117,13 @@ function TreeRow({
   onToggle: (path: string) => void;
   onSelect: () => void;
 }) {
+  // Subscribe to the repaint token so this row re-renders after a settled resize.
+  // The token is folded into the icon cache key, so the recomputation below misses
+  // the memo and produces a fresh PNG reference — which is what makes the
+  // `<image>` below reconfigure and repaint. Nothing unmounts, so the panel state
+  // (open folders, scroll, focus) survives.
+  useRepaintToken();
+
   const source = entry.isDirectory
     ? iconSourceForDirectory(32, background)
     : iconSourceForFile(entry.path, 32, background);
