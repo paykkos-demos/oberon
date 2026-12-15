@@ -40,6 +40,22 @@ view is composed of two panels. Read this before touching them.
 ### File tree (`src/components/ui-elements/FileTreePanel.tsx`)
 - Same focus-state pattern: `focused` prop in, `onSelect` out.
 
+### Terminal resize — a resize must never destroy panel state
+- **A terminal resize re-lays-out and repaints; it never re-mounts.** OpenTUI
+  owns resize end to end: on a size change the renderer re-lays-out the whole
+  renderable tree (every `<box>`, `<text>`, `<textarea>` and `<image>` is told
+  its new geometry and its frame buffer is resized) and repaints. None of that
+  touches React, so all component state — a scrolled editor, an edited buffer, an
+  open folder in the tree, which panel has focus — survives a resize untouched.
+- Do **not** subscribe to resize in order to rebuild or remount views, and do
+  not key a view off a resize counter. That is what an earlier revision did and
+  it threw away all panel state; it was reverted. `src/App.tsx` renders the
+  active view straight from the `view` state with no resize-driven key, and that
+  is the pattern to keep.
+- The library's native resize path needs no help from app code: the renderables
+  re-read the terminal geometry on every render pass, so icons, text and scroll
+  position all adapt to the new size on their own.
+
 ### Shared modules
 - `src/theme.ts` — the `palette` (Tokyo Night), single source of truth for all
   panel colors.
