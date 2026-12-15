@@ -22,9 +22,9 @@
  * Like `Button`, the panel only renders state; the parent owns focus and
  * decides what a click means. The panel reports a click via `onSelect`.
  */
-import { useCallback, useEffect, useRef } from "react";
-import { useRenderer } from "@opentui/react";
-import { SyntaxStyle, type TextareaRenderable } from "@opentui/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRenderer, useAnimationTick } from "@opentui/react";
+import { SyntaxStyle, type TextareaRenderable, type MouseEvent } from "@opentui/core";
 import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
@@ -36,6 +36,31 @@ import { tokenStyleId } from "../../token-style";
  * means the tokenizer runs once per burst of typing, not once per character.
  */
 const DEBOUNCE_MS = 150;
+
+/**
+ * How often the scroll indicators re-read the textarea's viewport. The textarea is a
+ * native renderable with no "scrolled" event, so the only way to keep the drawn
+ * track and thumb in step with it is to poll. A tick faster than the eye can follow
+ * keeps the thumb from lagging a frame behind a wheel or key scroll.
+ */
+const SCROLL_POLL_FPS = 30;
+
+/**
+ * The scroll geometry the indicators are drawn from, sampled from the textarea on
+ * each tick. The textarea stays the single source of truth: nothing here is cached or
+ * mirrored, it is read fresh every time the indicators need to paint.
+ */
+interface ScrollSample {
+  /** Current scroll offsets, in rows / columns. */
+  offsetX: number;
+  offsetY: number;
+  /** Size of the visible window, in columns / rows. */
+  width: number;
+  height: number;
+  /** Total content size, in columns / rows. */
+  totalCols: number;
+  totalLines: number;
+}
 
 export interface CodeEditorPanelProps {
   /**
@@ -89,6 +114,56 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   const titleColor = focused ? palette.text : palette.textDim;
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
   const textColor = focused ? palette.text : palette.textDim;
+
+  // ── Scroll indicators ─────────────────────────────────────────────────────
+  // The indicators are drawn from the textarea's live scroll state. The textarea is
+  // a native renderable with no "scrolled" event, so the panel polls its viewport on
+  // a shared animation tick and keeps the drawn track and thumb in step with it.
+  const [scroll, setScroll] = useState<ScrollSample>({
+    offsetX: 0,
+    offsetY: 0,
+    width: 0,
+    height: 0,
+    totalCols: 0,
+    totalLines: 0,
+  });
+
+  useAnimationTick(SCROLL_POLL_FPS, () => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const view = textarea.editorView;
+    const vp = view.getViewport();
+    setScroll({
+      offsetX: vp.offsetX,
+      offsetY: vp.offsetY,
+      width: vp.width,
+      height: vp.height,
+      totalCols: view.getLogicalLineInfo().lineWidthColsMax,
+      totalLines: view.getTotalVirtualLineCount(),
+    });
+  });
+
+  // Map a point on a track (in cells, from the track's leading edge) to the scroll
+  // offset it stands for, then move the textarea there without disturbing its size.
+  // The mouse event's coordinates are absolute terminal cells, so the track's own
+  // origin is subtracted to get a position along the track.
+  const jumpTo = useCallback(
+    (axis: "x" | "y", along: number, length: number) => {
+      const textarea = textareaRef.current;
+      if (!textarea || length <= 0) return;
+      const view = textarea.editorView;
+      const vp = view.getViewport();
+      const ratio = Math.max(0, Math.min(1, along / length));
+      if (axis === "y") {
+        const max = Math.max(0, scroll.totalLines - vp.height);
+        view.setViewport(vp.offsetX, Math.round(ratio * max), vp.width, vp.height, false);
+      } else {
+        const max = Math.max(0, scroll.totalCols - vp.width);
+        view.setViewport(Math.round(ratio * max), vp.offsetY, vp.width, vp.height, false);
+      }
+    },
+    [scroll],
+  );
 
   // Resolve a style name to the numeric id the native buffer paints with. The
   // style table is registered on the syntax style; an unknown name falls back to
@@ -184,9 +259,36 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
     };
   }, [syntaxStyle]);
 
+  // ── Track / thumb geometry ────────────────────────────────────────────────
+  // The track is the whole 1-cell strip; the thumb is the visible fraction of it.
+  // Both axes are laid out the same way: a dim track box whose children are three
+  // flex segments whose grow weights are the line (or column) counts above, within
+  // and below the visible window. Because the weights sum to the total, the
+  // distribution is exact and no parallel scroll state is kept — every number is read
+  // from the textarea on the tick above.
+  const trackColor = palette.muted;
+  const thumbColor = palette.accent;
+
+  // A click anywhere on a track (not on the thumb) jumps the scroll to that point:
+  // the target offset is the pointer's position along the track, as a fraction of the
+  // track's length, times the maximum scroll offset. The mouse event's coordinates are
+  // absolute terminal cells, so the track's own origin is subtracted to get a position
+  // along the track — the same convention the native ScrollBox uses.
+  const onTrackPointer = useCallback(
+    (axis: "x" | "y", event: MouseEvent) => {
+      const track = event.currentTarget;
+      if (!track) return;
+      const along = axis === "y" ? event.y - track.y : event.x - track.x;
+      const length = axis === "y" ? track.height : track.width;
+      jumpTo(axis, along, length);
+      event.stopPropagation();
+    },
+    [jumpTo],
+  );
+
   return (
     <box
-      border
+      border={["top", "left"]}
       borderStyle="rounded"
       borderColor={borderColor}
       title=" code editor "
@@ -194,22 +296,74 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
       titleAlignment="center"
       backgroundColor={backgroundColor}
       flexDirection="column"
-      paddingX={1}
-      paddingY={0}
       flexGrow={1}
       onMouseUp={onSelect}
     >
-      <textarea
-        ref={textareaRef}
-        focused={focused}
-        initialValue={content}
-        syntaxStyle={syntaxStyle}
-        textColor={textColor}
-        backgroundColor={backgroundColor}
-        wrapMode="none"
-        flexShrink={1}
-        minHeight={0}
-      />
+      <box flexDirection="row" flexGrow={1} minHeight={0}>
+        {/*
+          The text wrapper carries the padding, not the frame: the frame's edges must
+          stay occupied by the tracks, so the padding sits one level in, around the
+          buffer alone.
+        */}
+        <box
+          flexDirection="column"
+          flexGrow={1}
+          flexShrink={1}
+          flexBasis={0}
+          minHeight={0}
+          paddingX={1}
+        >
+          <textarea
+            ref={textareaRef}
+            focused={focused}
+            initialValue={content}
+            syntaxStyle={syntaxStyle}
+            textColor={textColor}
+            backgroundColor={backgroundColor}
+            wrapMode="none"
+            flexGrow={1}
+            flexShrink={1}
+            flexBasis={0}
+            minHeight={0}
+          />
+        </box>
+        {/* Vertical track: the right edge. A dim 1-cell column with a bright thumb. */}
+        <box
+          flexDirection="column"
+          width={1}
+          flexShrink={0}
+          backgroundColor={trackColor}
+          onMouseUp={(e) => onTrackPointer("y", e)}
+          onMouseDown={(e) => onTrackPointer("y", e)}
+        >
+          <box flexGrow={scroll.offsetY} flexShrink={0} />
+          <box
+            flexGrow={Math.max(0, scroll.height)}
+            flexShrink={0}
+            minHeight={scroll.height > 0 ? 1 : 0}
+            backgroundColor={thumbColor}
+          />
+          <box flexGrow={Math.max(0, scroll.totalLines - scroll.offsetY - scroll.height)} flexShrink={0} />
+        </box>
+      </box>
+      {/* Horizontal track: the bottom edge. A dim 1-cell row with a bright thumb. */}
+      <box
+        flexDirection="row"
+        height={1}
+        flexShrink={0}
+        backgroundColor={trackColor}
+        onMouseUp={(e) => onTrackPointer("x", e)}
+        onMouseDown={(e) => onTrackPointer("x", e)}
+      >
+        <box flexGrow={scroll.offsetX} flexShrink={0} />
+        <box
+          flexGrow={Math.max(0, scroll.width)}
+          flexShrink={0}
+          minWidth={scroll.width > 0 ? 1 : 0}
+          backgroundColor={thumbColor}
+        />
+        <box flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)} flexShrink={0} />
+      </box>
     </box>
   );
 }
