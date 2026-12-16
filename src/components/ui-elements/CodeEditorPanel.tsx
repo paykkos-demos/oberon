@@ -267,8 +267,15 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   // and below the visible window. Because the weights sum to the total, the
   // distribution is exact and no parallel scroll state is kept — every number is read
   // from the textarea on the tick above.
+  //
+  // The three tones follow the panel's focus state, the same way the border and title
+  // do: focused, the track and thumb are the two bright tones (muted track, accent
+  // thumb) and the arrows take the accent; unfocused, all three collapse to the flat
+  // muted tone so the whole strip recedes. The track is always muted — it is the
+  // "empty rail" the thumb slides along, in both states.
   const trackColor = palette.muted;
-  const thumbColor = palette.accent;
+  const thumbColor = focused ? palette.accent : palette.muted;
+  const arrowColor = focused ? palette.accent : palette.muted;
 
   // A click anywhere on a track (not on the thumb) jumps the scroll to that point:
   // the target offset is the pointer's position along the track, as a fraction of the
@@ -289,6 +296,41 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
       event.stopPropagation();
     },
     [jumpTo, onSelect],
+  );
+
+  // An arrow button nudges the scroll by exactly one line (or one column) in its
+  // direction. The offset is read fresh from the native view — never from the cached
+  // `scroll` sample, which lags a tick behind a click — then clamped to the same
+  // [0, total - visible] range the track thumb is bounded by, so an arrow press at the
+  // edge is a no-op rather than an overshoot.
+  const nudge = useCallback((axis: "x" | "y", delta: number) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const view = textarea.editorView;
+    const vp = view.getViewport();
+    if (axis === "y") {
+      const max = Math.max(0, view.getTotalVirtualLineCount() - vp.height);
+      const next = Math.max(0, Math.min(max, vp.offsetY + delta));
+      if (next !== vp.offsetY) view.setViewport(vp.offsetX, next, vp.width, vp.height, false);
+    } else {
+      const max = Math.max(0, view.getLogicalLineInfo().lineWidthColsMax - vp.width);
+      const next = Math.max(0, Math.min(max, vp.offsetX + delta));
+      if (next !== vp.offsetX) view.setViewport(next, vp.offsetY, vp.width, vp.height, false);
+    }
+  }, []);
+
+  // An arrow press reports the selection (so the parent knows the panel was clicked)
+  // and halts propagation, exactly like a track press: the arrow is a whole action, so
+  // the event must never bubble up to the panel's focus handler or reach the thumb's
+  // drag handler. The arrow is a fixed 1-cell target at the very end of its strip, so
+  // it can never overlap the thumb, which lives between the two arrows.
+  const onArrow = useCallback(
+    (axis: "x" | "y", delta: number, event: MouseEvent) => {
+      onSelect();
+      nudge(axis, delta);
+      event.stopPropagation();
+    },
+    [nudge, onSelect],
   );
 
   return (
@@ -334,7 +376,10 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
             minHeight={0}
           />
         </box>
-        {/* Vertical track: the right edge. A dim 1-cell column with a bright thumb. */}
+        {/* Vertical track: the right edge. A dim 1-cell column with a bright thumb,
+          bookended by fixed 1-cell arrow buttons. The arrows are their own hit targets
+          at the very top and bottom of the strip; the three flex segments (above,
+          thumb, below) live between them, so an arrow can never overlap the thumb. */}
         <box
           flexDirection="column"
           width={1}
@@ -343,6 +388,15 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
           onMouseUp={(e) => onTrackPointer("y", e)}
           onMouseDown={(e) => onTrackPointer("y", e)}
         >
+          <text
+            fg={arrowColor}
+            height={1}
+            flexShrink={0}
+            onMouseUp={(e) => onArrow("y", -1, e)}
+            onMouseDown={(e) => onArrow("y", -1, e)}
+          >
+            ▲
+          </text>
           <box flexGrow={scroll.offsetY} flexShrink={0} />
           <box
             flexGrow={Math.max(0, scroll.height)}
@@ -351,9 +405,19 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
             backgroundColor={thumbColor}
           />
           <box flexGrow={Math.max(0, scroll.totalLines - scroll.offsetY - scroll.height)} flexShrink={0} />
+          <text
+            fg={arrowColor}
+            height={1}
+            flexShrink={0}
+            onMouseUp={(e) => onArrow("y", 1, e)}
+            onMouseDown={(e) => onArrow("y", 1, e)}
+          >
+            ▼
+          </text>
         </box>
       </box>
-      {/* Horizontal track: the bottom edge. A dim 1-cell row with a bright thumb. */}
+      {/* Horizontal track: the bottom edge. A dim 1-cell row with a bright thumb,
+        bookended by fixed 1-cell arrow buttons at its very left and right. */}
       <box
         flexDirection="row"
         height={1}
@@ -362,6 +426,15 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
         onMouseUp={(e) => onTrackPointer("x", e)}
         onMouseDown={(e) => onTrackPointer("x", e)}
       >
+        <text
+          fg={arrowColor}
+          width={1}
+          flexShrink={0}
+          onMouseUp={(e) => onArrow("x", -1, e)}
+          onMouseDown={(e) => onArrow("x", -1, e)}
+        >
+          ◀
+        </text>
         <box flexGrow={scroll.offsetX} flexShrink={0} />
         <box
           flexGrow={Math.max(0, scroll.width)}
@@ -370,6 +443,15 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
           backgroundColor={thumbColor}
         />
         <box flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)} flexShrink={0} />
+        <text
+          fg={arrowColor}
+          width={1}
+          flexShrink={0}
+          onMouseUp={(e) => onArrow("x", 1, e)}
+          onMouseDown={(e) => onArrow("x", 1, e)}
+        >
+          ▶
+        </text>
       </box>
     </box>
   );
