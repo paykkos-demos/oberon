@@ -144,27 +144,32 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
     });
   });
 
-  // Map a point on a track (in cells, from the track's leading edge) to the scroll
-  // offset it stands for, then move the textarea there without disturbing its size.
-  // The mouse event's coordinates are absolute terminal cells, so the track's own
-  // origin is subtracted to get a position along the track.
-  const jumpTo = useCallback(
-    (axis: "x" | "y", along: number, length: number) => {
-      const textarea = textareaRef.current;
-      if (!textarea || length <= 0) return;
-      const view = textarea.editorView;
-      const vp = view.getViewport();
-      const ratio = Math.max(0, Math.min(1, along / length));
-      if (axis === "y") {
-        const max = Math.max(0, scroll.totalLines - vp.height);
-        view.setViewport(vp.offsetX, Math.round(ratio * max), vp.width, vp.height, false);
-      } else {
-        const max = Math.max(0, scroll.totalCols - vp.width);
-        view.setViewport(Math.round(ratio * max), vp.offsetY, vp.width, vp.height, false);
-      }
-    },
-    [scroll],
-  );
+  // An active bar press: the axis it belongs to, the grab offset within the thumb (in
+  // cells, from the thumb's leading edge), and the pointer position it was taken at.
+  // Mirrors the native ScrollBox's `barPress` state: it is set on `down` and cleared on
+  // `up`, and while it is set, drag events scrub the scroll instead of re-jumping. A null
+  // ref means no press is in progress.
+  const barPressRef = useRef<{ axis: "x" | "y"; offset: number; at: number } | null>(null);
+
+  // Move the scroll to a fraction of the maximum offset along an axis, reading the
+  // geometry fresh so the target is exact. The fraction is the pointer's position along
+  // the track divided by the track's length; the maximum is the total content size
+  // minus the visible window.
+  const scrollTo = useCallback((axis: "x" | "y", fraction: number) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const view = textarea.editorView;
+    const vp = view.getViewport();
+    const total = axis === "y" ? view.getTotalVirtualLineCount() : view.getLogicalLineInfo().lineWidthColsMax;
+    const visible = axis === "y" ? vp.height : vp.width;
+    const max = Math.max(0, total - visible);
+    const target = Math.max(0, Math.min(max, Math.round(fraction * max)));
+    if (axis === "y") {
+      if (target !== vp.offsetY) view.setViewport(vp.offsetX, target, vp.width, vp.height, true);
+    } else {
+      if (target !== vp.offsetX) view.setViewport(target, vp.offsetY, vp.width, vp.height, true);
+    }
+  }, []);
 
   // Resolve a style name to the numeric id the native buffer paints with. The
   // style table is registered on the syntax style; an unknown name falls back to
@@ -268,34 +273,94 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   // distribution is exact and no parallel scroll state is kept — every number is read
   // from the textarea on the tick above.
   //
-  // The three tones follow the panel's focus state, the same way the border and title
-  // do: focused, the track and thumb are the two bright tones (muted track, accent
-  // thumb) and the arrows take the accent; unfocused, all three collapse to the flat
-  // muted tone so the whole strip recedes. The track is always muted — it is the
-  // "empty rail" the thumb slides along, in both states.
+  // A strip is only drawn when its axis can actually scroll: an axis that fits
+  // entirely shows no track at all, rather than an empty rail. When there is
+  // something to scroll, the tones follow the panel's focus state, the same way
+  // the border and title do: focused, the track and thumb are the two bright tones
+  // (muted track, accent thumb) and the arrows take the accent; unfocused, the
+  // thumb collapses to the flat muted tone, but the arrows keep a bright tone of
+  // their own, so the controls never disappear into the rail. The track is always
+  // muted — it is the "empty rail" the thumb slides along, in both states.
   const trackColor = palette.muted;
   const thumbColor = focused ? palette.accent : palette.muted;
-  const arrowColor = focused ? palette.accent : palette.muted;
+  const arrowColor = focused ? palette.accent : palette.textDim;
 
-  // A click anywhere on a track (not on the thumb) jumps the scroll to that point:
-  // the target offset is the pointer's position along the track, as a fraction of the
-  // track's length, times the maximum scroll offset. The mouse event's coordinates are
-  // absolute terminal cells, so the track's own origin is subtracted to get a position
-  // along the track — the same convention the native ScrollBox uses.
+  // Whether each axis can actually scroll, i.e. whether its track is drawn at all.
+  const canScrollX = scroll.totalCols > scroll.width;
+  const canScrollY = scroll.totalLines > scroll.height;
+
+  // ── Track / thumb interaction ──────────────────────────────────────────────
+  // One handler owns the whole strip and dispatches on the event's type, exactly
+  // like the native ScrollBox's `handleBarMouse`: a fresh `down` either jumps the
+  // scroll to the pointer (a click on empty track) or starts a drag (a click on the
+  // thumb); a `drag` or `up` then scrubs while the press is in progress; a `drag-end`
+  // neither scrubs nor clears. The mouse event's coordinates are absolute terminal
+  // cells, so the track's own origin is subtracted to get a position along the
+  // track — the same convention the native `thumbPointer` uses.
   //
-  // The track halts propagation so the click never reaches the panel's focus handler,
+  // The strip halts propagation so the click never reaches the panel's focus handler,
   // so it reports the selection itself before stopping the event.
-  const onTrackPointer = useCallback(
+  const onBarMouse = useCallback(
     (axis: "x" | "y", event: MouseEvent) => {
+      const press = barPressRef.current;
       const track = event.currentTarget;
       if (!track) return;
-      onSelect();
-      const along = axis === "y" ? event.y - track.y : event.x - track.x;
       const length = axis === "y" ? track.height : track.width;
-      jumpTo(axis, along, length);
+      const along = axis === "y" ? event.y - track.y : event.x - track.x;
+      const total = axis === "y" ? scroll.totalLines : scroll.totalCols;
+      const offset = axis === "y" ? scroll.offsetY : scroll.offsetX;
+      const visible = axis === "y" ? scroll.height : scroll.width;
+      // The thumb is the visible fraction of the track: its leading edge sits at
+      // offset / total of the length and it spans visible / total of it, the same
+      // fractions the three flex segments are given.
+      const thumbStart = total === 0 ? 0 : (offset / total) * length;
+      const thumbSize = total === 0 ? 0 : (visible / total) * length;
+
+      // While a press is in progress, a drag or a release scrubs the scroll — but
+      // only when the pointer has actually moved, exactly like the native
+      // `dragThumb`, which returns early when the pointer sits on the cell it last
+      // saw. A release at the very cell it pressed is therefore a no-op, so a pure
+      // click on the thumb keeps its grab and a pure click on the track keeps its
+      // jump instead of being scrubbed back. A drag-end neither scrubs nor clears,
+      // it only stops the event.
+      if (press && (event.type === "drag" || event.type === "up" || event.type === "drag-end")) {
+        if (event.type !== "drag-end" && along !== press.at) {
+          press.at = along;
+          // The pointer's position minus the grab offset is the thumb's new leading
+          // edge; the range the leading edge can actually move is the track minus the
+          // thumb, so a drag past either end pins the thumb there rather than
+          // scrolling into negative offset or past the maximum.
+          const span = Math.max(0, length - thumbSize);
+          const lead = Math.max(0, Math.min(span, along - press.offset));
+          const fraction = span === 0 ? 0 : lead / span;
+          scrollTo(axis, fraction);
+        }
+        if (event.type === "up") {
+          barPressRef.current = null;
+        }
+        event.stopPropagation();
+        return;
+      }
+
+      if (event.type !== "down" || event.button !== 0) return;
+
+      // A fresh press reports the selection, then either jumps the scroll to the
+      // pointer (a click on empty track) or records the grab offset and starts a drag
+      // (a click on the thumb, which never jumps).
+      onSelect();
+      const inThumb = along >= thumbStart && along < thumbStart + thumbSize;
+      if (!inThumb) {
+        const fraction = length === 0 ? 0 : along / length;
+        scrollTo(axis, fraction);
+      }
+      barPressRef.current = {
+        axis,
+        offset: Math.max(0, Math.min(thumbSize, along - thumbStart)),
+        at: along,
+      };
       event.stopPropagation();
     },
-    [jumpTo, onSelect],
+    [scroll, scrollTo, onSelect],
   );
 
   // An arrow button nudges the scroll by exactly one line (or one column) in its
@@ -311,23 +376,25 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
     if (axis === "y") {
       const max = Math.max(0, view.getTotalVirtualLineCount() - vp.height);
       const next = Math.max(0, Math.min(max, vp.offsetY + delta));
-      if (next !== vp.offsetY) view.setViewport(vp.offsetX, next, vp.width, vp.height, false);
+      if (next !== vp.offsetY) view.setViewport(vp.offsetX, next, vp.width, vp.height, true);
     } else {
       const max = Math.max(0, view.getLogicalLineInfo().lineWidthColsMax - vp.width);
       const next = Math.max(0, Math.min(max, vp.offsetX + delta));
-      if (next !== vp.offsetX) view.setViewport(next, vp.offsetY, vp.width, vp.height, false);
+      if (next !== vp.offsetX) view.setViewport(next, vp.offsetY, vp.width, vp.height, true);
     }
   }, []);
 
-  // An arrow press reports the selection (so the parent knows the panel was clicked)
-  // and halts propagation, exactly like a track press: the arrow is a whole action, so
-  // the event must never bubble up to the panel's focus handler or reach the thumb's
-  // drag handler. The arrow is a fixed 1-cell target at the very end of its strip, so
-  // it can never overlap the thumb, which lives between the two arrows.
+  // An arrow press reports the selection and halts propagation, exactly like a
+  // track press: the arrow is a whole action, so the event must never bubble up to
+  // the panel's focus handler or reach the thumb's drag handler. The nudge fires on
+  // the press alone — a release never nudges, exactly like the native
+  // ScrollBarPart, whose mouseup only halts the timed repeat. The arrow is a fixed
+  // 1-cell target at the very end of its strip, so it can never overlap the thumb,
+  // which lives between the two arrows.
   const onArrow = useCallback(
     (axis: "x" | "y", delta: number, event: MouseEvent) => {
       onSelect();
-      nudge(axis, delta);
+      if (event.type === "down") nudge(axis, delta);
       event.stopPropagation();
     },
     [nudge, onSelect],
@@ -376,83 +443,114 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
             minHeight={0}
           />
         </box>
-        {/* Vertical track: the right edge. A dim 1-cell column with a bright thumb,
-          bookended by fixed 1-cell arrow buttons. The arrows are their own hit targets
-          at the very top and bottom of the strip; the three flex segments (above,
-          thumb, below) live between them, so an arrow can never overlap the thumb. */}
+        {/* Vertical track: the right edge, drawn only while the buffer can actually
+          scroll vertically. A dim 1-cell column with a bright thumb, bookended by
+          fixed 1-cell arrow buttons. The arrows are their own hit targets at the
+          very top and bottom of the strip; the three flex segments (above, thumb,
+          below) live between them inside a track-region box that owns the mouse
+          handlers, so an arrow can never overlap the thumb. */}
+        {canScrollY && (
+          <box
+            flexDirection="column"
+            width={1}
+            flexShrink={0}
+            backgroundColor={trackColor}
+          >
+            <text
+              fg={arrowColor}
+              height={1}
+              flexShrink={0}
+              onMouseUp={(e) => onArrow("y", -1, e)}
+              onMouseDown={(e) => onArrow("y", -1, e)}
+            >
+              ▲
+            </text>
+            <box
+              flexDirection="column"
+              flexGrow={1}
+              flexShrink={0}
+              onMouseDown={(e) => onBarMouse("y", e)}
+              onMouseUp={(e) => onBarMouse("y", e)}
+              onMouseDrag={(e) => onBarMouse("y", e)}
+              onMouseDragEnd={(e) => onBarMouse("y", e)}
+            >
+              <box flexGrow={scroll.offsetY} flexShrink={0} />
+              <box
+                flexGrow={Math.max(0, scroll.height)}
+                flexShrink={0}
+                minHeight={scroll.height > 0 ? 1 : 0}
+                backgroundColor={thumbColor}
+              />
+              <box
+                flexGrow={Math.max(0, scroll.totalLines - scroll.offsetY - scroll.height)}
+                flexShrink={0}
+              />
+            </box>
+            <text
+              fg={arrowColor}
+              height={1}
+              flexShrink={0}
+              onMouseUp={(e) => onArrow("y", 1, e)}
+              onMouseDown={(e) => onArrow("y", 1, e)}
+            >
+              ▼
+            </text>
+          </box>
+        )}
+      </box>
+      {/* Horizontal track: the bottom edge, drawn only while the buffer can actually
+        scroll horizontally. A dim 1-cell row with a bright thumb, bookended by
+        fixed 1-cell arrow buttons at its very left and right. The arrows are their
+        own hit targets; the three flex segments (left, thumb, right) live between
+        them inside a track-region box that owns the mouse handlers. */}
+      {canScrollX && (
         <box
-          flexDirection="column"
-          width={1}
+          flexDirection="row"
+          height={1}
           flexShrink={0}
           backgroundColor={trackColor}
-          onMouseUp={(e) => onTrackPointer("y", e)}
-          onMouseDown={(e) => onTrackPointer("y", e)}
         >
           <text
             fg={arrowColor}
-            height={1}
+            width={1}
             flexShrink={0}
-            onMouseUp={(e) => onArrow("y", -1, e)}
-            onMouseDown={(e) => onArrow("y", -1, e)}
+            onMouseUp={(e) => onArrow("x", -1, e)}
+            onMouseDown={(e) => onArrow("x", -1, e)}
           >
-            ▲
+            ◀
           </text>
-          <box flexGrow={scroll.offsetY} flexShrink={0} />
           <box
-            flexGrow={Math.max(0, scroll.height)}
+            flexDirection="row"
+            flexGrow={1}
             flexShrink={0}
-            minHeight={scroll.height > 0 ? 1 : 0}
-            backgroundColor={thumbColor}
-          />
-          <box flexGrow={Math.max(0, scroll.totalLines - scroll.offsetY - scroll.height)} flexShrink={0} />
+            onMouseDown={(e) => onBarMouse("x", e)}
+            onMouseUp={(e) => onBarMouse("x", e)}
+            onMouseDrag={(e) => onBarMouse("x", e)}
+            onMouseDragEnd={(e) => onBarMouse("x", e)}
+          >
+            <box flexGrow={scroll.offsetX} flexShrink={0} />
+            <box
+              flexGrow={Math.max(0, scroll.width)}
+              flexShrink={0}
+              minWidth={scroll.width > 0 ? 1 : 0}
+              backgroundColor={thumbColor}
+            />
+            <box
+              flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)}
+              flexShrink={0}
+            />
+          </box>
           <text
             fg={arrowColor}
-            height={1}
+            width={1}
             flexShrink={0}
-            onMouseUp={(e) => onArrow("y", 1, e)}
-            onMouseDown={(e) => onArrow("y", 1, e)}
+            onMouseUp={(e) => onArrow("x", 1, e)}
+            onMouseDown={(e) => onArrow("x", 1, e)}
           >
-            ▼
+            ▶
           </text>
         </box>
-      </box>
-      {/* Horizontal track: the bottom edge. A dim 1-cell row with a bright thumb,
-        bookended by fixed 1-cell arrow buttons at its very left and right. */}
-      <box
-        flexDirection="row"
-        height={1}
-        flexShrink={0}
-        backgroundColor={trackColor}
-        onMouseUp={(e) => onTrackPointer("x", e)}
-        onMouseDown={(e) => onTrackPointer("x", e)}
-      >
-        <text
-          fg={arrowColor}
-          width={1}
-          flexShrink={0}
-          onMouseUp={(e) => onArrow("x", -1, e)}
-          onMouseDown={(e) => onArrow("x", -1, e)}
-        >
-          ◀
-        </text>
-        <box flexGrow={scroll.offsetX} flexShrink={0} />
-        <box
-          flexGrow={Math.max(0, scroll.width)}
-          flexShrink={0}
-          minWidth={scroll.width > 0 ? 1 : 0}
-          backgroundColor={thumbColor}
-        />
-        <box flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)} flexShrink={0} />
-        <text
-          fg={arrowColor}
-          width={1}
-          flexShrink={0}
-          onMouseUp={(e) => onArrow("x", 1, e)}
-          onMouseDown={(e) => onArrow("x", 1, e)}
-        >
-          ▶
-        </text>
-      </box>
+      )}
     </box>
   );
 }
