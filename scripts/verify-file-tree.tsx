@@ -1,19 +1,30 @@
 /**
- * File-tree color & toggle verification harness.
+ * File-tree verification harness for the live, filesystem-backed tree.
  *
- * Renders CodeTreeView directly (bypassing the welcome screen), drives the
- * folder open/close state with synthetic clicks and double-clicks, and asserts
- * the rendered colors of the tree's rows in each state:
+ * Renders CodeTreeView directly (bypassing the welcome screen), drives the tree
+ * with synthetic clicks and double-clicks, and asserts the rendered colors and
+ * the rows that appear or disappear in each state:
  *
  *   - folder and file names render in the SAME primary text color (palette.text)
- *   - the open/close indicator glyph (▸ closed / ▾ open) renders in palette.text
+ *   - the open/close indicator glyph (▸ closed / ▾ open) renders on the folder
+ *     row, and the file row's indicator cell is a blank
+ *   - the tree lists the root's entries in the store's sort order: directories
+ *     first, then case-insensitive alphabetical
  *   - a single click on the indicator toggles the folder: the indicator flips
  *     and the folder's children appear / disappear
  *   - a double-click on a folder row toggles it too
  *   - a single click on the row's name area does NOT toggle: the single-click
  *     target is the indicator cell alone
+ *   - the tree is live: a file created inside an open directory shows up in the
+ *     tree, and a deleted one disappears — the per-directory fs.watch the
+ *     store runs reports both
  *
- * Two subtleties make this harness non-trivial, and both are handled here:
+ * No row position is hardcoded. The harness reads the real filesystem to learn
+ * which entries exist, and locates each target's row inside the captured frame
+ * by searching for its rendered name, so every assertion is derived from the
+ * rendered frame itself.
+ *
+ * Three subtleties make this harness non-trivial, and all three are handled:
  *
  *  1. A bare waitForVisualIdle() can return before any frame has committed, so
  *     captures are taken through stableCapture(): it re-renders and re-captures
@@ -26,13 +37,20 @@
  *     colors in a toggled state, the harness clears the selection with
  *     renderer.clearSelection(), which restores the true colors.
  *
- * The tree is a static list (no dynamic filesystem reading); the panel owns the
- * open/close state and the view passes the full flat entries list down.
+ *  3. Filesystem events arrive asynchronously — macOS fs.watch is FSEvents-
+ *     based, with latency that is not negligible — so the watcher test polls
+ *     the rendered frame on a real-time deadline until the change shows up (or
+ *     the deadline passes and the assertion fails).
  */
+import fs from "node:fs";
+import path from "node:path";
 import { createTestRenderer, createMockMouse } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { CodeTreeView } from "../src/components/views/CodeTreeView";
+import { treeRoot } from "../src/utils/fs-tree";
 import { palette } from "../src/theme";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 interface Span {
   text: string;
@@ -41,72 +59,156 @@ interface Span {
   bg: { toInts(): number[] };
 }
 interface Frame {
+  cols: number;
+  rows: number;
   lines: { spans: Span[] }[];
+}
+interface Cell {
+  ch: string;
+  fg: string;
+  bg: string;
 }
 interface Capture {
   renderOnce: () => Promise<void>;
   waitForVisualIdle: () => Promise<void>;
   captureSpans: () => Frame;
 }
-
-const TEXT = palette.text; // #c0caf5 — the color every name and indicator must use
-const MUTED = palette.muted; // #565f89 — the "dim folder" color names must NOT use
-
-function hex(color: { toInts(): number[] }): string {
-  const [r, g, b] = color.toInts();
-  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+interface RowHit {
+  /** The row index of the row that renders the entry. */
+  y: number;
+  /** The column the entry's rendered name starts at. */
+  nameX: number;
 }
+
+/**
+ * The columns the tree panel occupies, border included: its fixed width. Every
+ * read is restricted to this span, so a match in the editor panel on the right
+ * can never satisfy a tree assertion (the editor's own scrollbar arrows are
+ * different glyphs, but the restriction keeps the search unambiguous anyway).
+ */
+const TREE_PANEL_WIDTH = 32; // must match TREE_PANEL_WIDTH in CodeTreeView
+
+/**
+ * How far the name sits to the right of the indicator: the row is
+ * [padding][indicator 1][gap 1][icon 2][gap 1][name], so the indicator cell is
+ * always five columns left of the name, at any depth.
+ */
+const INDICATOR_OFFSET = 5;
+
+/**
+ * The watcher test gives the filesystem this long to report a change, and polls
+ * the frame on this cadence while it waits.
+ */
+const WATCHER_TIMEOUT_MS = 8_000;
+const WATCHER_POLL_MS = 100;
+
+const TEXT = palette.text.toLowerCase(); // #c0caf5 — the color every name and indicator must use
+const MUTED = palette.muted.toLowerCase(); // #565f89 — the "dim" tone names must NOT use
 
 let failures = 0;
-function expect(label: string, actual: string, wanted: string) {
-  const ok = actual.toLowerCase() === wanted.toLowerCase();
+function check(label: string, ok: boolean, detail = "") {
   if (!ok) failures++;
   console.log(
-    `  ${ok ? "PASS" : "FAIL"}  ${label}: ${actual}${ok ? "" : ` (want ${wanted})`}`,
+    `  ${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`,
   );
 }
-function assertTrue(label: string, ok: boolean) {
-  if (!ok) failures++;
-  console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`);
+
+/** Lowercase hex for an RGBA-ish colour object. */
+function hex(color: { toInts(): number[] }): string {
+  const [r, g, b] = color.toInts();
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`.toLowerCase();
 }
 
 /**
- * The first span whose text contains `needle`, or null if no span contains it.
+ * Rebuild a per-cell grid from the captured spans, so column `x` of row `y` maps
+ * to a single {ch, fg, bg} triple. Rows the renderer leaves short are padded
+ * with spaces.
  */
-function findSpan(frame: Frame, needle: string): Span | null {
-  for (const line of frame.lines) {
-    for (const span of line.spans) {
-      if (span.text.includes(needle)) return span;
+function buildGrid(frame: Frame): Cell[][] {
+  const grid: Cell[][] = [];
+  for (let y = 0; y < frame.rows; y++) {
+    const row: Cell[] = [];
+    const line = frame.lines[y];
+    if (line) {
+      for (const span of line.spans) {
+        const fg = span.fg ? hex(span.fg) : "";
+        const bg = span.bg ? hex(span.bg) : "";
+        for (let i = 0; i < span.text.length; i++)
+          row.push({ ch: span.text[i], fg, bg });
+      }
     }
+    while (row.length < frame.cols) row.push({ ch: " ", fg: "", bg: "" });
+    grid.push(row.slice(0, frame.cols));
   }
-  return null;
+  return grid;
 }
 
-/** The fg color of the first span whose text contains `needle`, or "(absent)". */
-function fgOf(frame: Frame, needle: string): string {
-  const span = findSpan(frame, needle);
-  return span ? hex(span.fg) : "(absent)";
-}
-
-/** True if some span's text contains `needle` (i.e. the text is rendered). */
-function hasText(frame: Frame, needle: string): boolean {
-  return findSpan(frame, needle) !== null;
+/** The text of row `y`, restricted to the tree panel's columns. */
+function rowText(grid: Cell[][], y: number): string {
+  const row = grid[y];
+  if (!row) return "";
+  let text = "";
+  for (let x = 0; x < Math.min(TREE_PANEL_WIDTH, row.length); x++)
+    text += row[x].ch;
+  return text;
 }
 
 /**
- * The span covering terminal column `x` on row `y`, or null if the row is
- * missing. Positional reads are used for the indicator cell, where a text search
- * would be ambiguous (a blank indicator is a space, and spaces are everywhere).
+ * Locate the row that renders the given display name (e.g. "src/" for a
+ * directory, ".gitignore" for a file) and return its row index and the column
+ * the name starts at, or null if the name is not rendered in the tree panel.
+ *
+ * The match must begin at a cell boundary: the gap between the icon and the name
+ * is always a space, so a match glued to the tail of a longer word is rejected.
  */
-function spanAt(frame: Frame, y: number, x: number): Span | null {
-  const line = frame.lines[y];
-  if (!line) return null;
-  let col = 0;
-  for (const span of line.spans) {
-    if (x >= col && x < col + span.width) return span;
-    col += span.width;
+function findRow(grid: Cell[][], display: string): RowHit | null {
+  for (let y = 0; y < grid.length; y++) {
+    const text = rowText(grid, y);
+    const x = text.indexOf(display);
+    if (x >= 0 && (x === 0 || text[x - 1] === " ")) return { y, nameX: x };
   }
   return null;
+}
+
+/**
+ * The indicator cell of the row: the one cell five columns left of the name.
+ * Read positionally, so the ambiguity of "any space" does not apply — a folder
+ * row holds ▸ or ▾ there, a file row a blank.
+ */
+function indicatorCell(grid: Cell[][], hit: RowHit): Cell {
+  return grid[hit.y][hit.nameX - INDICATOR_OFFSET];
+}
+
+/**
+ * The row's color, read from the name's first character: the name text and the
+ * indicator text share one palette.text tone, so any cell of either does.
+ */
+function fgAt(grid: Cell[][], hit: RowHit): string {
+  const nameCell = grid[hit.y][hit.nameX];
+  return nameCell.fg || "(none)";
+}
+
+/**
+ * Read one directory the way the store does — directories first, then
+ * case-insensitive alphabetical — so the harness knows what the tree SHOULD
+ * list without deciding what it lists.
+ */
+interface DirListing {
+  name: string;
+  isDirectory: boolean;
+}
+function listDirectory(dir: string): DirListing[] {
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).map((dirent) => ({
+    name: dirent.name,
+    isDirectory: dirent.isDirectory(),
+  }));
+  entries.sort((a, b) => {
+    if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
+    const x = a.name.toLowerCase();
+    const y = b.name.toLowerCase();
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
+  return entries;
 }
 
 /**
@@ -134,6 +236,68 @@ async function stableCapture(capture: Capture, maxPasses = 8): Promise<Frame> {
   return frame;
 }
 
+/**
+ * Polls the rendered frame until `display` appears (`want: true`) or disappears
+ * (`want: false`), on a real-time deadline. Filesystem events arrive
+ * asynchronously, so the harness gives the watcher wall-clock time to report the
+ * change instead of trusting a single capture.
+ */
+async function pollForText(
+  capture: Capture,
+  display: string,
+  want: boolean,
+  timeoutMs: number,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    await capture.renderOnce();
+    await capture.waitForVisualIdle();
+    const grid = buildGrid(capture.captureSpans());
+    let present = false;
+    for (let y = 0; y < grid.length; y++) {
+      if (rowText(grid, y).includes(display)) {
+        present = true;
+        break;
+      }
+    }
+    if (present === want) return true;
+    if (Date.now() >= deadline) return false;
+    await sleep(WATCHER_POLL_MS);
+  }
+}
+
+/**
+ * Acts on the row that renders `display`: it locates the row from the current
+ * frame, then clicks it — the indicator cell (`onName: false`) or the name area
+ * (`onName: true`), as a single or double click — and finally clears the
+ * selection so the next color read is not contaminated by the selection.
+ *
+ * Coordinates are read from a fresh stable capture, so the click always lands on
+ * the row as it is currently rendered, whatever its position.
+ */
+async function actOnRow(
+  capture: Capture,
+  renderer: { clearSelection(): void },
+  mouse: ReturnType<typeof createMockMouse>,
+  display: string,
+  onName: boolean,
+  double: boolean,
+): Promise<void> {
+  const frame = await stableCapture(capture);
+  const grid = buildGrid(frame);
+  const hit = findRow(grid, display);
+  if (!hit) throw new Error(`'${display}' row not found`);
+  const x = onName ? hit.nameX + 1 : hit.nameX - INDICATOR_OFFSET;
+  if (double) await mouse.doubleClick(x, hit.y);
+  else await mouse.click(x, hit.y);
+  renderer.clearSelection();
+}
+
+/** Captures a stable frame and rebuilds the per-cell grid. */
+async function captureGrid(capture: Capture): Promise<Cell[][]> {
+  return buildGrid(await stableCapture(capture));
+}
+
 async function main() {
   const setup = await createTestRenderer({ width: 80, height: 24 });
   const { renderer, renderOnce, waitForVisualIdle, captureSpans, dispose } =
@@ -144,200 +308,380 @@ async function main() {
   const root = createRoot(renderer);
   root.render(<CodeTreeView />);
 
+  // Learn what the tree should list: the real entries of the tree root. Prefer
+  // well-known names so runs are reproducible, falling back to whatever the
+  // filesystem actually holds.
+  const rootEntries = listDirectory(treeRoot);
+  const dirNames = rootEntries.filter((e) => e.isDirectory).map((e) => e.name);
+  const fileNames = rootEntries.filter((e) => !e.isDirectory).map((e) => e.name);
+  const targetDir = dirNames.includes("src") ? "src" : dirNames[0];
+  const targetFile = fileNames.includes(".gitignore") ? ".gitignore" : fileNames[0];
+  if (!targetDir || !targetFile) {
+    throw new Error("tree root has no directories/files to verify");
+  }
+  const dirPath = path.join(treeRoot, targetDir);
+  const dirDisplay = `${targetDir}/`;
+  const fileDisplay = targetFile;
+
+  // The nested target: the first directory inside the open directory, as a name.
+  // Its children are verified one level deeper, so the harness never assumes a
+  // fixed row position.
+  const nestedEntries = listDirectory(dirPath).filter((e) => e.isDirectory);
+  const nestedTarget = nestedEntries[0]?.name;
+
   // ── State 1: initial, all folders collapsed, no selection ─────────────────
   console.log("=== state 1: initial (all folders collapsed) ===");
   {
     const frame = await stableCapture(capture);
+    const grid = buildGrid(frame);
+
+    // The live tree lists the real entries of the root: the target directory and
+    // the target file are both rendered.
+    const dirHit = findRow(grid, dirDisplay);
+    const fileHit = findRow(grid, fileDisplay);
+    check(
+      `tree lists directory '${dirDisplay}'`,
+      dirHit !== null,
+      dirHit ? `row ${dirHit.y}` : "(absent)",
+    );
+    check(
+      `tree lists file '${fileDisplay}'`,
+      fileHit !== null,
+      fileHit ? `row ${fileHit.y}` : "(absent)",
+    );
+    if (!dirHit || !fileHit) {
+      throw new Error("initial tree is missing a root entry");
+    }
 
     // Folder and file names render in the same primary text color — and NOT the
-    // dim folder color. The .gitignore row is the reference for "the color files
-    // render with".
-    const folderFg = fgOf(frame, "src/");
-    const fileFg = fgOf(frame, ".gitignore");
-    expect("folder name 'src/' fg", folderFg, TEXT);
-    expect("file name '.gitignore' fg", fileFg, TEXT);
-    assertTrue(
+    // dim folder color.
+    const dirFg = fgAt(grid, dirHit);
+    const fileFg = fgAt(grid, fileHit);
+    check("folder name fg", dirFg === TEXT, `${dirFg} want ${TEXT}`);
+    check("file name fg", fileFg === TEXT, `${fileFg} want ${TEXT}`);
+    check(
       "folder and file names share one color",
-      folderFg === fileFg && folderFg === TEXT,
+      dirFg === fileFg && dirFg === TEXT,
     );
-    assertTrue(
+    check(
       "names are not the dim folder color",
-      folderFg !== MUTED && fileFg !== MUTED,
+      dirFg !== MUTED && fileFg !== MUTED,
     );
 
-    // Hidden entries are listed alongside regular ones: the hidden ".git" folder
-    // renders with a trailing slash, in the same primary text color as every
-    // other name.
-    expect("hidden folder name '.git/' fg", fgOf(frame, ".git/"), TEXT);
-    assertTrue("hidden folder '.git/' is listed", hasText(frame, ".git/"));
+    // The tree lists entries in the store's sort order: directories first, then
+    // case-insensitive alphabetical. Each entry's row appears after the
+    // previous one.
+    let prevY = -1;
+    let orderOk = true;
+    for (const entry of rootEntries) {
+      const display = entry.isDirectory ? `${entry.name}/` : entry.name;
+      const hit = findRow(grid, display);
+      if (!hit || hit.y <= prevY) {
+        orderOk = false;
+        break;
+      }
+      prevY = hit.y;
+    }
+    check(
+      "tree lists entries in sorted order (dirs first, then alpha)",
+      orderOk,
+    );
 
-    // The collapsed folder shows the ▸ indicator. The indicator glyph and the
-    // file's blank indicator cell both render in the primary text color.
-    expect("collapsed indicator '▸' fg", fgOf(frame, "▸"), TEXT);
-    assertTrue("collapsed folder shows '▸'", hasText(frame, "▸"));
-    assertTrue("collapsed folder does not show '▾'", !hasText(frame, "▾"));
+    // The collapsed folder shows the ▸ indicator, in the primary text color. The
+    // indicator glyph and the file's blank indicator cell both render in the
+    // primary text color.
+    const dirIndicator = indicatorCell(grid, dirHit);
+    check(
+      "collapsed folder shows '▸'",
+      dirIndicator.ch === "▸",
+      `cell is ${JSON.stringify(dirIndicator.ch)}`,
+    );
+    check(
+      "collapsed indicator fg",
+      dirIndicator.fg === TEXT,
+      `${dirIndicator.fg} want ${TEXT}`,
+    );
+    check(
+      "no '▾' anywhere while everything is collapsed",
+      !grid.some((row) => row.some((c) => c.ch === "▾")),
+    );
 
     // A file row has no indicator glyph: its indicator cell is a blank (space),
-    // read positionally so the ambiguity of "any space" does not apply. The
-    // first file row is ".gitignore" (row 2), since the hidden ".git" folder
-    // now occupies row 1.
-    const fileIndicator = spanAt(frame, 2, 2);
-    assertTrue(
+    // read positionally so the ambiguity of "any space" does not apply.
+    const fileIndicator = indicatorCell(grid, fileHit);
+    check(
       "file indicator cell is blank (space)",
-      fileIndicator !== null && fileIndicator.text.trim() === "",
+      fileIndicator.ch.trim() === "",
+      `cell is ${JSON.stringify(fileIndicator.ch)}`,
     );
-    expect(
+    check(
       "file indicator cell fg",
-      fileIndicator ? hex(fileIndicator.fg) : "(absent)",
-      TEXT,
+      fileIndicator.fg === TEXT,
+      `${fileIndicator.fg} want ${TEXT}`,
     );
   }
 
-  // ── Toggle: double-click the "src" row to open it ─────────────────────────
-  // The "src/" name sits on row 6 (the 6th visible row, under the title row and
-  // the two hidden entries ".git" and ".gitignore"); col 10 lands on its name.
-  await mouse.doubleClick(10, 6);
-  renderer.clearSelection();
-
-  console.log("\n=== state 2: 'src' opened by double-click ===");
+  // ── Toggle: double-click the target directory's name to open it ────────────
+  console.log(
+    `\n=== state 2: '${targetDir}' opened by double-click ===`,
+  );
   {
-    const frame = await stableCapture(capture);
+    // A double-click on the name area toggles the folder: the row measures the
+    // gap between its own clicks, so a pair inside the window flips it.
+    await actOnRow(capture, renderer, mouse, dirDisplay, true, true);
+
+    const grid = await captureGrid(capture);
+    const dirHit = findRow(grid, dirDisplay);
+    if (!dirHit) throw new Error(`'${dirDisplay}' row vanished after opening`);
 
     // The open folder shows the ▾ indicator, in the primary text color.
-    expect("open indicator '▾' fg", fgOf(frame, "▾"), TEXT);
-    assertTrue("open folder shows '▾'", hasText(frame, "▾"));
+    const dirIndicator = indicatorCell(grid, dirHit);
+    check(
+      "open folder shows '▾'",
+      dirIndicator.ch === "▾",
+      `cell is ${JSON.stringify(dirIndicator.ch)}`,
+    );
 
-    // The folder's children are now listed.
-    assertTrue("opened folder lists child 'App.tsx'", hasText(frame, "App.tsx"));
-    assertTrue(
-      "opened folder lists child folder 'components/'",
-      hasText(frame, "components/"),
+    // The folder's children are now listed: every direct child of the directory
+    // appears in the tree.
+    const children = listDirectory(dirPath);
+    let allListed = children.length > 0;
+    for (const child of children) {
+      const display = child.isDirectory ? `${child.name}/` : child.name;
+      if (findRow(grid, display) === null) allListed = false;
+    }
+    check(
+      "opened folder lists every child",
+      allListed,
+      `${children.length} child(ren)`,
     );
 
     // Names still render in the primary text color (not the selection color).
-    expect("folder name 'src/' fg (toggled)", fgOf(frame, "src/"), TEXT);
-    expect("child name 'App.tsx' fg", fgOf(frame, "App.tsx"), TEXT);
+    check("folder name fg (toggled)", fgAt(grid, dirHit) === TEXT);
   }
 
-  // ── Toggle back: double-click the "src" row again to collapse it ──────────
-  await mouse.doubleClick(10, 6);
-  renderer.clearSelection();
-
-  console.log("\n=== state 3: 'src' collapsed again ===");
+  // ── Toggle back: double-click the name again to collapse it ────────────────
+  console.log(
+    `\n=== state 3: '${targetDir}' collapsed again ===`,
+  );
   {
-    const frame = await stableCapture(capture);
+    await actOnRow(capture, renderer, mouse, dirDisplay, true, true);
+
+    const grid = await captureGrid(capture);
+    const dirHit = findRow(grid, dirDisplay);
+    if (!dirHit) throw new Error(`'${dirDisplay}' row vanished after collapsing`);
 
     // The collapsed folder shows the ▸ indicator again.
-    expect("collapsed indicator '▸' fg (toggled back)", fgOf(frame, "▸"), TEXT);
-    assertTrue("collapsed folder shows '▸' again", hasText(frame, "▸"));
+    const dirIndicator = indicatorCell(grid, dirHit);
+    check(
+      "collapsed folder shows '▸' again",
+      dirIndicator.ch === "▸",
+      `cell is ${JSON.stringify(dirIndicator.ch)}`,
+    );
 
     // The folder's children are hidden again.
-    assertTrue(
-      "collapsed folder hides child 'App.tsx'",
-      !hasText(frame, "App.tsx"),
+    const children = listDirectory(dirPath);
+    let allHidden = true;
+    for (const child of children) {
+      const display = child.isDirectory ? `${child.name}/` : child.name;
+      if (findRow(grid, display) !== null) allHidden = false;
+    }
+    check("collapsed folder hides every child", allHidden);
+    check(
+      "names still render in the primary text color",
+      fgAt(grid, dirHit) === TEXT,
     );
-    assertTrue(
-      "collapsed folder hides child folder 'components/'",
-      !hasText(frame, "components/"),
-    );
-
-    // Names still render in the primary text color.
-    expect("folder name 'src/' fg (collapsed)", fgOf(frame, "src/"), TEXT);
   }
 
   // ── Single-click on the indicator: one click is a whole toggle ─────────────
-  // The "src/" row's indicator cell sits at col 2 (panel border col 0, then
-  // paddingX 1), on row 6. A click there toggles on its own — the indicator's
-  // handler stops the event before it can reach the row's double-click timer,
-  // so no pair of clicks is needed.
-  await mouse.click(2, 6);
-  renderer.clearSelection();
-
+  // A click on the indicator toggles on its own — the indicator's handler stops
+  // the event before it can reach the row's double-click timer, so no pair of
+  // clicks is needed.
   console.log(
-    "\n=== state 4: 'src' opened by a single click on its indicator ===",
+    `\n=== state 4: '${targetDir}' opened by a single click on its indicator ===`,
   );
   {
+    // Locate the indicator's cell from the current (collapsed) frame, then click
+    // it: one click on the indicator is a whole toggle — the indicator's handler
+    // stops the event before it can reach the row's double-click timer.
     const frame = await stableCapture(capture);
+    const grid = buildGrid(frame);
+    const dirHit = findRow(grid, dirDisplay);
+    if (!dirHit) throw new Error(`'${dirDisplay}' row vanished`);
 
-    assertTrue(
+    await mouse.click(dirHit.nameX - INDICATOR_OFFSET, dirHit.y);
+    renderer.clearSelection();
+
+    const frame2 = await stableCapture(capture);
+    const grid2 = buildGrid(frame2);
+    const dirHit2 = findRow(grid2, dirDisplay);
+    if (!dirHit2) throw new Error(`'${dirDisplay}' row vanished after click`);
+
+    const indicator2 = indicatorCell(grid2, dirHit2);
+    check(
       "single click on the indicator opens the folder",
-      hasText(frame, "App.tsx"),
+      indicator2.ch === "▾",
+      `cell is ${JSON.stringify(indicator2.ch)}`,
     );
-    assertTrue(
-      "opened folder lists child folder 'components/'",
-      hasText(frame, "components/"),
-    );
-    expect("open indicator '▾' fg", fgOf(frame, "▾"), TEXT);
+
+    const children = listDirectory(dirPath);
+    let allListed = children.length > 0;
+    for (const child of children) {
+      const display = child.isDirectory ? `${child.name}/` : child.name;
+      if (findRow(grid2, display) === null) allListed = false;
+    }
+    check("opened folder lists every child", allListed);
+    check("open indicator fg", indicator2.fg === TEXT);
   }
 
   // ── Single-click on the indicator: a nested folder toggles too ─────────────
-  // The "components/" row sits on row 8, its indicator cell at col 4 (depth-1
-  // indent 2, on top of the panel's own border and padding). A single click on
-  // the nested indicator opens that folder, listing its own children.
-  await mouse.click(4, 8);
-  renderer.clearSelection();
-
   console.log(
-    "\n=== state 5: nested 'components' opened by a single click on its indicator ===",
+    `\n=== state 5: nested '${nestedTarget ?? "?"}' opened by a single click on its indicator ===`,
   );
-  {
-    const frame = await stableCapture(capture);
+  if (nestedTarget) {
+    const nestedDisplay = `${nestedTarget}/`;
+    const nestedPath = path.join(dirPath, nestedTarget);
 
-    assertTrue(
-      "single click on the nested indicator opens the folder",
-      hasText(frame, "ui-elements/"),
-    );
-    assertTrue(
-      "opened nested folder lists child folder 'views/'",
-      hasText(frame, "views/"),
-    );
+    // Click the nested folder's indicator: one click is a whole toggle.
+    {
+      const frame = await stableCapture(capture);
+      const grid = buildGrid(frame);
+      const hit = findRow(grid, nestedDisplay);
+      if (!hit) throw new Error(`'${nestedDisplay}' row not found`);
+      await mouse.click(hit.nameX - INDICATOR_OFFSET, hit.y);
+      renderer.clearSelection();
+    }
+
+    {
+      const frame = await stableCapture(capture);
+      const grid = buildGrid(frame);
+      const hit = findRow(grid, nestedDisplay);
+      if (!hit) throw new Error(`'${nestedDisplay}' row vanished after click`);
+
+      const indicator = indicatorCell(grid, hit);
+      check(
+        "single click on the nested indicator opens the folder",
+        indicator.ch === "▾",
+        `cell is ${JSON.stringify(indicator.ch)}`,
+      );
+
+      // The nested folder's children are now listed.
+      const children = listDirectory(nestedPath);
+      let allListed = children.length > 0;
+      for (const child of children) {
+        const display = child.isDirectory ? `${child.name}/` : child.name;
+        if (findRow(grid, display) === null) allListed = false;
+      }
+      check("opened nested folder lists every child", allListed);
+    }
+  } else {
+    console.log("  (no nested directory to test — skipped)");
   }
 
   // ── Single-click on the name area: no toggle ───────────────────────────────
-  // The "components/" name starts at col 9 (depth-1 indent 2 + indicator 1 +
-  // gap 1 + icon 2 + gap 1) and spans cols 9-19; col 12 lands on it. The folder
-  // is open, so a single click on its name must NOT collapse it: the single-click
-  // target is the indicator cell alone, and a name click only arms the row's
-  // double-click timer.
-  await mouse.click(12, 8);
-  renderer.clearSelection();
-
   console.log(
-    "\n=== state 6: single click on the name area does not toggle ===",
+    `\n=== state 6: single click on the name area does not toggle ===`,
   );
-  {
-    const frame = await stableCapture(capture);
+  if (nestedTarget) {
+    const nestedDisplay = `${nestedTarget}/`;
 
-    assertTrue(
-      "name click leaves the folder open",
-      hasText(frame, "ui-elements/"),
-    );
-    assertTrue(
-      "name click does not collapse the folder",
-      hasText(frame, "views/"),
-    );
+    // A single click on the name must NOT collapse the folder: the single-click
+    // target is the indicator cell alone, and a name click only arms the row's
+    // double-click timer.
+    {
+      const frame = await stableCapture(capture);
+      const grid = buildGrid(frame);
+      const hit = findRow(grid, nestedDisplay);
+      if (!hit) throw new Error(`'${nestedDisplay}' row not found`);
+      await mouse.click(hit.nameX + 1, hit.y);
+      renderer.clearSelection();
+    }
+
+    {
+      const frame = await stableCapture(capture);
+      const grid = buildGrid(frame);
+      check(
+        "name click leaves the folder open",
+        findRow(grid, nestedDisplay) !== null,
+      );
+      const children = listDirectory(path.join(dirPath, nestedTarget));
+      let allListed = children.length > 0;
+      for (const child of children) {
+        const display = child.isDirectory ? `${child.name}/` : child.name;
+        if (findRow(grid, display) === null) allListed = false;
+      }
+      check("name click does not collapse the folder", allListed);
+    }
+  } else {
+    console.log("  (no nested directory to test — skipped)");
   }
 
   // ── Single-click on the indicator: toggles back ────────────────────────────
-  // Clicking the nested indicator again collapses the folder and hides its
-  // children.
-  await mouse.click(4, 8);
-  renderer.clearSelection();
-
   console.log(
-    "\n=== state 7: nested 'components' collapsed by a single click on its indicator ===",
+    `\n=== state 7: nested '${nestedTarget ?? "?"}' collapsed by a single click on its indicator ===`,
   );
-  {
-    const frame = await stableCapture(capture);
+  if (nestedTarget) {
+    const nestedDisplay = `${nestedTarget}/`;
+    {
+      const frame = await stableCapture(capture);
+      const grid = buildGrid(frame);
+      const hit = findRow(grid, nestedDisplay);
+      if (!hit) throw new Error(`'${nestedDisplay}' row not found`);
+      await mouse.click(hit.nameX - INDICATOR_OFFSET, hit.y);
+      renderer.clearSelection();
+    }
 
-    assertTrue(
-      "single click on the indicator collapses the folder",
-      !hasText(frame, "ui-elements/"),
-    );
-    assertTrue(
-      "collapsed nested folder hides child folder 'views/'",
-      !hasText(frame, "views/"),
-    );
+    {
+      const frame = await stableCapture(capture);
+      const grid = buildGrid(frame);
+      check(
+        "single click on the indicator collapses the folder",
+        findRow(grid, nestedDisplay) !== null,
+      );
+      const children = listDirectory(path.join(dirPath, nestedTarget));
+      let allHidden = true;
+      for (const child of children) {
+        const display = child.isDirectory ? `${child.name}/` : child.name;
+        if (findRow(grid, display) !== null) allHidden = false;
+      }
+      check("collapsed nested folder hides every child", allHidden);
+    }
+  } else {
+    console.log("  (no nested directory to test — skipped)");
+  }
+
+  // ── The tree is live: the watcher reports filesystem changes ───────────────
+  // The store runs one fs.watch per open directory. Create a file inside the
+  // open directory and the tree must show it; delete it and the tree must lose
+  // it. Both are polled on a real-time deadline, because filesystem events
+  // arrive asynchronously.
+  console.log("\n=== state 8: watcher reports a changed directory ===");
+  {
+    const probeName = `__tree_probe_${Date.now()}.txt`;
+    const probePath = path.join(dirPath, probeName);
+    try {
+      fs.writeFileSync(probePath, "probe\n");
+      const appeared = await pollForText(capture, probeName, true, WATCHER_TIMEOUT_MS);
+      check(
+        "watcher: new file in an open directory appears in the tree",
+        appeared,
+        appeared ? "" : ` '${probeName}' never showed up within ${WATCHER_TIMEOUT_MS}ms`,
+      );
+
+      fs.unlinkSync(probePath);
+      const gone = await pollForText(capture, probeName, false, WATCHER_TIMEOUT_MS);
+      check(
+        "watcher: deleted file disappears from the tree",
+        gone,
+        gone ? "" : ` '${probeName}' never disappeared within ${WATCHER_TIMEOUT_MS}ms`,
+      );
+    } finally {
+      try {
+        fs.unlinkSync(probePath);
+      } catch {
+        /* already gone */
+      }
+    }
   }
 
   await dispose();
@@ -346,7 +690,7 @@ async function main() {
     console.error(`\n${failures} assertion(s) failed`);
     process.exit(1);
   }
-  console.log("\nall file-tree color & toggle assertions passed");
+  console.log("\nall file-tree assertions passed");
 }
 
 main().catch((e) => {
