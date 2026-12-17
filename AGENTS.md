@@ -28,12 +28,17 @@ view is composed of two panels. Read this before touching them.
   `src/syntax.ts` (`syntaxStyles`), mapped to ids via `src/token-style.ts`
   (`tokenStyleId`).
 - Scrollbars are **custom, non-native**: the panel draws its own track/thumb —
-  dim track box (`palette.muted`), bright thumb (`palette.accent`); vertical
-  track on the right edge, horizontal track on the bottom edge. The native
-  textarea exposes no "scrolled" event, so the panel **polls** the textarea's
-  viewport on a shared animation tick (`SCROLL_POLL_FPS = 30`) and the track is
-  three flex segments whose grow weights are the line/column counts (above,
-  visible, below).
+  dim track box (`palette.muted`), bright thumb (accent when focused, muted when
+  unfocused); vertical track on the right edge, horizontal track on the bottom
+  edge. A track is only drawn when that axis can actually scroll (content
+  larger than the viewport); an axis that fits shows no strip at all. The
+  native textarea exposes no "scrolled" event, so the panel **polls** the
+  textarea's viewport on a shared animation tick (`SCROLL_POLL_FPS = 30`) and
+  the track is three flex segments whose grow weights are the line/column
+  counts (above, visible, below).
+- The track's arrow buttons (▲▼◀▶) are visible in **both** focus states: accent
+  when focused, `palette.textDim` when unfocused — never the same tone as the
+  track, so they can't disappear into the rail.
 - Clicking a track jumps the scroll there; mouse coordinates are absolute
   terminal cells, so the track's origin is subtracted.
 
