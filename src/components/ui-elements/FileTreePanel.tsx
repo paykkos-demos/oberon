@@ -9,11 +9,9 @@
  * block characters elsewhere).
  *
  * Folders carry an open/close indicator (`▸` closed, `▾` open) ahead of their
- * icon. The panel owns which folders are open: a single click on the indicator
- * toggles the folder, and a double-click anywhere on the folder row toggles it
- * too. A row is listed only while every one of its ancestor directories is
- * open. Folder and file names render in the same primary text color — the tree
- * does not dim directories.
+ * icon. A single click on the indicator toggles the folder, and a double-click
+ * anywhere on the folder row toggles it too. Folder and file names render in the
+ * same primary text color — the tree does not dim directories.
  *
  * The panel has two visual states, decided by the parent via the `focused`
  * prop:
@@ -23,26 +21,27 @@
  * Like `Button`, the panel only renders state; the parent owns focus and
  * decides what a mouse interaction means. The panel reports any mouse
  * interaction — press, release, or wheel — via `onSelect`.
+ *
+ * The panel is fully presentational: it is handed the entries, the set of open
+ * directories, and the callbacks, and it renders exactly what it is given. All
+ * tree state — which directories are open, what a directory contains — lives in
+ * the store (`src/utils/fs-tree.ts`), so the panel never owns or mutates it.
  */
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
 import { useRepaintToken } from "../../utils/repaint";
+import type { TreeEntry } from "../../utils/fs-tree";
 import { palette } from "../../theme";
-
-/** One row of the file tree. */
-export interface TreeEntry {
-  /** Name shown in the tree, e.g. "package.json". */
-  name: string;
-  /** Path the icon is resolved from. */
-  path: string;
-  isDirectory: boolean;
-  /** Nesting level; drives the leading indent. */
-  depth: number;
-}
 
 export interface FileTreePanelProps {
   /** The rows to list, top to bottom. */
   entries: TreeEntry[];
+  /**
+   * The directories currently open, as absolute paths. A row is listed only while
+   * every one of its ancestor directories is open, so collapsing a folder hides
+   * its whole subtree.
+   */
+  openPaths: ReadonlySet<string>;
   /**
    * Fixed width of the sidebar. A file tree should have a predictable width
    * rather than scaling away on large terminals; the caller picks it so the
@@ -55,6 +54,8 @@ export interface FileTreePanelProps {
    * and a flat panel background.
    */
   focused: boolean;
+  /** Open or close a directory. The parent decides what that means. */
+  onToggle: (path: string) => void;
   /** Called when the panel is clicked. The parent decides what that means. */
   onSelect: () => void;
 }
@@ -79,22 +80,6 @@ const INDICATOR_WIDTH = 1;
  * panel measures the gap between clicks itself.
  */
 const DOUBLE_CLICK_MS = 400;
-
-/**
- * The ancestor directory paths of a path: every prefix directory, outermost
- * first. "src/components/Button.tsx" → ["src", "src/components"].
- */
-function ancestorDirs(path: string): string[] {
-  const segments = path.split("/");
-  segments.pop(); // drop the entry's own name; only directories can be open
-  const dirs: string[] = [];
-  let prefix = "";
-  for (const segment of segments) {
-    prefix = prefix ? `${prefix}/${segment}` : segment;
-    dirs.push(prefix);
-  }
-  return dirs;
-}
 
 /**
  * One tree row: the open/close indicator, the entry's icon beside its name,
@@ -189,38 +174,31 @@ function TreeRow({
 /**
  * The file-tree panel: a bordered, titled pane listing the given entries.
  *
- * The panel owns the open/close state. A row is listed only while every one of
- * its ancestor directories is open, so collapsing a folder hides its subtree.
- * A folder toggles either from a single click on its indicator or from a
- * double-click anywhere on its row.
+ * The panel is fully presentational. It is handed the entries, the set of open
+ * directories, and the callbacks, and it renders exactly what it is given. All
+ * tree state — which directories are open, what a directory contains — lives in
+ * the store (`src/utils/fs-tree.ts`), so the panel never owns or mutates it.
  */
 export function FileTreePanel({
   entries,
+  openPaths,
   width,
   focused,
+  onToggle,
   onSelect,
 }: FileTreePanelProps) {
-  const [openPaths, setOpenPaths] = useState<Set<string>>(new Set());
-
-  const toggleFolder = (path: string) => {
-    setOpenPaths((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) {
-        next.delete(path);
-      } else {
-        next.add(path);
-      }
-      return next;
-    });
-  };
-
-  const visibleEntries = entries.filter((entry) =>
-    ancestorDirs(entry.path).every((dir) => openPaths.has(dir)),
-  );
-
   const borderColor = focused ? palette.highlight : palette.borderDim;
   const titleColor = focused ? palette.text : palette.textDim;
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
+
+  // The scrollbar's three tones, decided by focus, mirroring the editor panel's
+  // focus-aware palette: the track is always the muted "empty rail" the thumb
+  // slides along; the thumb takes the accent when focused and collapses to the
+  // muted tone when unfocused; the arrows keep a bright tone of their own in both
+  // states, so the controls never disappear into the rail.
+  const trackColor = palette.muted;
+  const thumbColor = focused ? palette.accent : palette.muted;
+  const arrowColor = focused ? palette.accent : palette.textDim;
 
   return (
     <box
@@ -240,16 +218,29 @@ export function FileTreePanel({
       onMouseUp={onSelect}
       onMouseScroll={onSelect}
     >
-      {visibleEntries.map((entry) => (
-        <TreeRow
-          key={entry.path}
-          entry={entry}
-          background={backgroundColor}
-          open={openPaths.has(entry.path)}
-          onToggle={toggleFolder}
-          onSelect={onSelect}
-        />
-      ))}
+      <scrollbox
+        scrollY
+        flexGrow={1}
+        verticalScrollbarOptions={{
+          showArrows: true,
+          arrowOptions: { foregroundColor: arrowColor },
+          trackOptions: {
+            backgroundColor: trackColor,
+            foregroundColor: thumbColor,
+          },
+        }}
+      >
+        {entries.map((entry) => (
+          <TreeRow
+            key={entry.path}
+            entry={entry}
+            background={backgroundColor}
+            open={openPaths.has(entry.path)}
+            onToggle={onToggle}
+            onSelect={onSelect}
+          />
+        ))}
+      </scrollbox>
     </box>
   );
 }
