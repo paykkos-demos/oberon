@@ -165,7 +165,7 @@ function TreeRow({
         flexShrink={0}
       />
       <text fg={palette.text} flexGrow={1} wrapMode="none" truncate>
-        {entry.isDirectory ? `${entry.name}/` : entry.name}
+        {entry.name}
       </text>
     </box>
   );

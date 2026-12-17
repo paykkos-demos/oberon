@@ -154,7 +154,7 @@ function rowText(grid: Cell[][], y: number): string {
 }
 
 /**
- * Locate the row that renders the given display name (e.g. "src/" for a
+ * Locate the row that renders the given display name (e.g. "src" for a
  * directory, ".gitignore" for a file) and return its row index and the column
  * the name starts at, or null if the name is not rendered in the tree panel.
  *
@@ -320,7 +320,7 @@ async function main() {
     throw new Error("tree root has no directories/files to verify");
   }
   const dirPath = path.join(treeRoot, targetDir);
-  const dirDisplay = `${targetDir}/`;
+  const dirDisplay = targetDir;
   const fileDisplay = targetFile;
 
   // The nested target: the first directory inside the open directory, as a name.
@@ -374,7 +374,7 @@ async function main() {
     let prevY = -1;
     let orderOk = true;
     for (const entry of rootEntries) {
-      const display = entry.isDirectory ? `${entry.name}/` : entry.name;
+      const display = entry.name;
       const hit = findRow(grid, display);
       if (!hit || hit.y <= prevY) {
         orderOk = false;
@@ -447,7 +447,7 @@ async function main() {
     const children = listDirectory(dirPath);
     let allListed = children.length > 0;
     for (const child of children) {
-      const display = child.isDirectory ? `${child.name}/` : child.name;
+      const display = child.name;
       if (findRow(grid, display) === null) allListed = false;
     }
     check(
@@ -483,7 +483,7 @@ async function main() {
     const children = listDirectory(dirPath);
     let allHidden = true;
     for (const child of children) {
-      const display = child.isDirectory ? `${child.name}/` : child.name;
+      const display = child.name;
       if (findRow(grid, display) !== null) allHidden = false;
     }
     check("collapsed folder hides every child", allHidden);
@@ -527,7 +527,7 @@ async function main() {
     const children = listDirectory(dirPath);
     let allListed = children.length > 0;
     for (const child of children) {
-      const display = child.isDirectory ? `${child.name}/` : child.name;
+      const display = child.name;
       if (findRow(grid2, display) === null) allListed = false;
     }
     check("opened folder lists every child", allListed);
@@ -539,7 +539,7 @@ async function main() {
     `\n=== state 5: nested '${nestedTarget ?? "?"}' opened by a single click on its indicator ===`,
   );
   if (nestedTarget) {
-    const nestedDisplay = `${nestedTarget}/`;
+    const nestedDisplay = nestedTarget;
     const nestedPath = path.join(dirPath, nestedTarget);
 
     // Click the nested folder's indicator: one click is a whole toggle.
@@ -569,7 +569,7 @@ async function main() {
       const children = listDirectory(nestedPath);
       let allListed = children.length > 0;
       for (const child of children) {
-        const display = child.isDirectory ? `${child.name}/` : child.name;
+        const display = child.name;
         if (findRow(grid, display) === null) allListed = false;
       }
       check("opened nested folder lists every child", allListed);
@@ -583,7 +583,7 @@ async function main() {
     `\n=== state 6: single click on the name area does not toggle ===`,
   );
   if (nestedTarget) {
-    const nestedDisplay = `${nestedTarget}/`;
+    const nestedDisplay = nestedTarget;
 
     // A single click on the name must NOT collapse the folder: the single-click
     // target is the indicator cell alone, and a name click only arms the row's
@@ -607,7 +607,7 @@ async function main() {
       const children = listDirectory(path.join(dirPath, nestedTarget));
       let allListed = children.length > 0;
       for (const child of children) {
-        const display = child.isDirectory ? `${child.name}/` : child.name;
+        const display = child.name;
         if (findRow(grid, display) === null) allListed = false;
       }
       check("name click does not collapse the folder", allListed);
@@ -621,7 +621,7 @@ async function main() {
     `\n=== state 7: nested '${nestedTarget ?? "?"}' collapsed by a single click on its indicator ===`,
   );
   if (nestedTarget) {
-    const nestedDisplay = `${nestedTarget}/`;
+    const nestedDisplay = nestedTarget;
     {
       const frame = await stableCapture(capture);
       const grid = buildGrid(frame);
@@ -641,7 +641,7 @@ async function main() {
       const children = listDirectory(path.join(dirPath, nestedTarget));
       let allHidden = true;
       for (const child of children) {
-        const display = child.isDirectory ? `${child.name}/` : child.name;
+        const display = child.name;
         if (findRow(grid, display) !== null) allHidden = false;
       }
       check("collapsed nested folder hides every child", allHidden);
