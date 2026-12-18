@@ -9,10 +9,11 @@
  * block characters elsewhere).
  *
  * Folders carry an open/close indicator (`▸` closed, `▾` open) ahead of their
- * icon. A single click on the indicator toggles the folder, and a double-click
- * anywhere on the folder row toggles it too. Names render in the primary text
- * color, except entries the repo's ignore rules match (`.gitignore` and
- * friends), which are dimmed to the muted tone, VSCode-style.
+ * icon. A single click on the indicator toggles the folder, a double-click on a
+ * folder row toggles it too, and a double-click on a file row opens it in the
+ * editor. Names render in the primary text color, except entries the repo's
+ * ignore rules match (`.gitignore` and friends), which are dimmed to the
+ * muted tone, VSCode-style.
  *
  * The panel has two visual states, decided by the parent via the `focused`
  * prop:
@@ -57,6 +58,8 @@ export interface FileTreePanelProps {
   focused: boolean;
   /** Open or close a directory. The parent decides what that means. */
   onToggle: (path: string) => void;
+  /** Open a file. The parent decides what that means. */
+  onOpen: (path: string) => void;
   /** Called when the panel is clicked. The parent decides what that means. */
   onSelect: () => void;
 }
@@ -95,12 +98,14 @@ function TreeRow({
   background,
   open,
   onToggle,
+  onOpen,
   onSelect,
 }: {
   entry: TreeEntry;
   background: string;
   open: boolean;
   onToggle: (path: string) => void;
+  onOpen: (path: string) => void;
   onSelect: () => void;
 }) {
   // Subscribe to the repaint token so this row re-renders after a settled resize.
@@ -116,14 +121,19 @@ function TreeRow({
 
   // OpenTUI has no native double-click, so the row measures the gap between its
   // own clicks. A click that lands inside the window of the previous one is the
-  // second half of a pair and toggles the folder; the pair is consumed on
-  // completion, so a further rapid click has to begin a new pair rather than
-  // firing a second toggle.
+  // second half of a pair, and the pair's meaning depends on the row's kind: a
+  // double-click on a folder toggles it, a double-click on a file opens it. The
+  // pair is consumed on completion, so a further rapid click has to begin a new
+  // pair rather than firing a second action.
   const lastClick = useRef(0);
   const handleClick = () => {
     const now = Date.now();
     if (now - lastClick.current < DOUBLE_CLICK_MS) {
-      onToggle(entry.path);
+      if (entry.isDirectory) {
+        onToggle(entry.path);
+      } else {
+        onOpen(entry.path);
+      }
       lastClick.current = 0;
     } else {
       lastClick.current = now;
@@ -197,6 +207,7 @@ export function FileTreePanel({
   width,
   focused,
   onToggle,
+  onOpen,
   onSelect,
 }: FileTreePanelProps) {
   const borderColor = focused ? palette.highlight : palette.borderDim;
@@ -249,6 +260,7 @@ export function FileTreePanel({
             background={backgroundColor}
             open={openPaths.has(entry.path)}
             onToggle={onToggle}
+            onOpen={onOpen}
             onSelect={onSelect}
           />
         ))}

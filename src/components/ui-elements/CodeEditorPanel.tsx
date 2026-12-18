@@ -30,6 +30,8 @@ import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
 import { tokenStyleId } from "../../token-style";
+import type { EditorTab } from "../../store/editor";
+import { TabBar } from "./TabBar";
 
 /**
  * How long the buffer must stay quiet before it is re-tokenized. Re-painting the
@@ -80,15 +82,25 @@ export interface CodeEditorPanelProps {
    */
   focused: boolean;
   /**
-   * The source text to display, and the language it is written in. The parent
-   * owns the content; the panel only paints it.
+   * The open files, in the order they were opened, and the path of the one the
+   * editor shows. The parent owns the tabs; the panel only paints them.
    */
-  content: string;
+  tabs: EditorTab[];
+  /** The path of the tab the editor shows, or null when no file is open. */
+  activePath: string | null;
   /**
-   * The language the content is written in, e.g. "typescript". It selects the
-   * grammar the tokenizer parses the buffer with.
+   * Make the pressed tab active. The parent decides what that means.
    */
-  filetype: string;
+  onActivate: (path: string) => void;
+  /**
+   * Close the pressed tab. The parent decides what that means.
+   */
+  onClose: (path: string) => void;
+  /**
+   * The typed text, written back on every keystroke. The panel owns the live
+   * buffer; this is how an edit reaches the parent, which stores it.
+   */
+  onContent: (content: string) => void;
   /** Called when the panel is clicked. The parent decides what that means. */
   onSelect: () => void;
 }
@@ -97,8 +109,14 @@ export interface CodeEditorPanelProps {
  * The code-editor panel: a bordered, titled pane showing a syntax-highlighted,
  * editable buffer.
  */
-export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEditorPanelProps) {
+export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose, onContent, onSelect }: CodeEditorPanelProps) {
   const renderer = useRenderer();
+
+  // The active tab's buffer, read from the tabs the parent owns. The panel is the
+  // only writer to the buffer, and only on a keystroke; everything else reads it.
+  const activeTab = tabs.find((t) => t.path === activePath);
+  const content = activeTab?.content ?? "";
+  const filetype = activeTab?.filetype ?? "text";
 
   // The syntax style is a native resource owned by the renderer's scene, so it is
   // built once per renderer rather than per render. It is released when the panel
@@ -119,6 +137,20 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   // debounce callback always sees the latest value without re-arming the timer.
   const filetypeRef = useRef(filetype);
   filetypeRef.current = filetype;
+
+  // The write-back callback, read through a ref so the content-change handler always
+  // sees the latest one. The callback is recreated whenever the active path changes
+  // (it writes to that path), and the handler runs on a keystroke, so a ref is the
+  // only way the handler is guaranteed to write to the tab that is active *now*.
+  const onContentRef = useRef(onContent);
+  onContentRef.current = onContent;
+
+  // The path whose content the textarea currently holds. The textarea is uncontrolled:
+  // it is loaded with a tab's text once, when that tab becomes active, and it is not
+  // reloaded on every render. This ref is the only record of what is loaded, so the
+  // load effect below can tell a tab switch (a different path) from a keystroke (the
+  // same path, new text) and only load on the former.
+  const loadedPathRef = useRef<string | null>(null);
 
   const borderColor = focused ? palette.highlight : palette.borderDim;
   const titleColor = focused ? palette.text : palette.textDim;
@@ -262,9 +294,15 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
     // The renderable emits content-changed through its own listener; hook the
     // debounced re-tokenize onto it. The React wrapper assigns onContentChange
     // directly, so we set the handler on the renderable rather than via a prop.
+    //
+    // Every change — a keystroke or a programmatic load — is written back to the
+    // store, so the buffer is never behind and survives a tab switch. The write is
+    // idempotent: a load writes back the very text it just installed, and the store
+    // skips a no-op write, so the two directions of the sync never feed each other.
     const existing = textarea.onContentChange;
     textarea.onContentChange = (event) => {
       existing?.(event);
+      onContentRef.current(textarea.plainText);
       scheduleRepaint();
     };
 
@@ -276,6 +314,27 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
       }
     };
   }, [repaint, scheduleRepaint, syntaxStyle]);
+
+  // ── Two-way sync: load on tab switch ───────────────────────────────────────
+  // The textarea is uncontrolled: it holds whatever text it was last given. The
+  // store, on the other hand, is the durable mirror of every open tab. When the
+  // active tab changes, the new tab's text has to be pushed into the textarea — the
+  // `initialValue` prop is one-shot and cannot do it after mount — so the load is
+  // imperative, through `editBuffer.setText`.
+  //
+  // The load is driven by the active path, not the content: a keystroke also changes
+  // the content (the write-back above updates the store), but it must not reload the
+  // textarea out from under the caret. Only a change of *path* loads; a change of
+  // content on the same path is the user typing and is left alone. The `loadedPath`
+  // ref is what tells the two apart.
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    if (activePath !== loadedPathRef.current) {
+      textarea.editBuffer.setText(content);
+      loadedPathRef.current = activePath;
+    }
+  }, [activePath, content]);
 
   // Release the syntax style when the panel unmounts, after the buffer that reads
   // from it has been torn down.
@@ -475,6 +534,13 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
       onMouseUp={onSelect}
       onMouseScroll={onSelect}
     >
+      <TabBar
+        focused={focused}
+        tabs={tabs}
+        activePath={activePath}
+        onActivate={onActivate}
+        onClose={onClose}
+      />
       <box flexDirection="row" flexGrow={1} minHeight={0}>
         {/*
           The gutter is a fixed-width column on the left that paints the numbers of the
