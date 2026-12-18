@@ -4,8 +4,9 @@
  *
  * The tree is a live browser over the project's root folder: it lists the real
  * files and directories, opens and closes folders, and updates as the filesystem
- * changes. The editor is still an indicator — it shows a static sample rather
- * than a real buffer. The layout is a flex row, so the two panes split the
+ * changes. Double-clicking a file opens it in the editor as a tab; the editor is
+ * a real, editable buffer, and edits live in memory only — nothing is ever
+ * written to disk. The layout is a flex row, so the two panes split the
  * terminal width; the tree is given a fixed, narrower width than the editor.
  *
  * Focus and the editor buffer both live in Zustand stores, the single source of
@@ -20,7 +21,7 @@ import { CodeEditorPanel } from "../ui-elements/CodeEditorPanel";
 import { FileTreePanel } from "../ui-elements/FileTreePanel";
 import { useDirectoryTree } from "../../utils/fs-tree";
 import { useFocusStore } from "../../store/focus";
-import { useEditorBuffer } from "../../store/editor";
+import { useEditorStore } from "../../store/editor";
 import { palette } from "../../theme";
 import { bumpRepaint } from "../../utils/repaint";
 
@@ -51,7 +52,20 @@ const RESIZE_SETTLE_MS = 100;
 export function CodeTreeView() {
   const focused = useFocusStore((s) => s.focused);
   const setFocus = useFocusStore((s) => s.setFocus);
-  const { content, filetype } = useEditorBuffer();
+
+  // The editor's open files, in the order they were opened, and the path of the one
+  // the editor shows. The tabs, the active tab, and each tab's buffer all live in
+  // the editor store, the single source of truth: the view reads them from the
+  // store and passes them down to the panel as props, and the panel reports an
+  // activate, a close, or a typed edit via the callbacks below, which the view
+  // turns into store actions.
+  const tabs = useEditorStore((s) => s.tabs);
+  const activePath = useEditorStore((s) => s.activePath);
+  const open = useEditorStore((s) => s.open);
+  const activate = useEditorStore((s) => s.activate);
+  const close = useEditorStore((s) => s.close);
+  const setContent = useEditorStore((s) => s.setContent);
+
   const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // The tree's live contents, sourced from the directory-tree store. The store
@@ -102,16 +116,22 @@ export function CodeTreeView() {
         entries={entries}
         openPaths={openPaths}
         onToggle={toggle}
+        onOpen={open}
         width={TREE_PANEL_WIDTH}
         focused={focused === "tree"}
         onSelect={() => setFocus("tree")}
       />
 
-      {/* Right: code editor indicator */}
+      {/* Right: the code editor, one tab per open file */}
       <CodeEditorPanel
         focused={focused === "editor"}
-        content={content}
-        filetype={filetype}
+        tabs={tabs}
+        activePath={activePath}
+        onActivate={activate}
+        onClose={close}
+        onContent={(content) => {
+          if (activePath !== null) setContent(activePath, content);
+        }}
         onSelect={() => setFocus("editor")}
       />
     </box>
