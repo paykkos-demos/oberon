@@ -505,7 +505,7 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
           flexShrink={1}
           flexBasis={0}
           minHeight={0}
-          paddingX={1}
+          paddingX={0}
         >
           <textarea
             ref={textareaRef}
@@ -541,7 +541,7 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
               onMouseUp={(e) => onArrow("y", -1, e)}
               onMouseDown={(e) => onArrow("y", -1, e)}
             >
-              ▲
+              ▴
             </text>
             <box
               flexDirection="column"
@@ -571,7 +571,7 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
               onMouseUp={(e) => onArrow("y", 1, e)}
               onMouseDown={(e) => onArrow("y", 1, e)}
             >
-              ▼
+              ▾
             </text>
           </box>
         )}
@@ -595,7 +595,7 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
             onMouseUp={(e) => onArrow("x", -1, e)}
             onMouseDown={(e) => onArrow("x", -1, e)}
           >
-            ◀
+            ◂
           </text>
           <box
             flexDirection="row"
@@ -625,7 +625,7 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
             onMouseUp={(e) => onArrow("x", 1, e)}
             onMouseDown={(e) => onArrow("x", 1, e)}
           >
-            ▶
+            ▸
           </text>
         </box>
       )}
