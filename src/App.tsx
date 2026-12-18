@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useKeyboard } from "@opentui/react";
+import { useViewStore } from "./store/view";
 import { WelcomeView } from "./components/views/WelcomeView";
 import { CodeTreeView } from "./components/views/CodeTreeView";
 
@@ -9,8 +9,13 @@ interface AppProps {
 }
 
 /**
- * Root component. It owns the top-level view state and the global key handling,
- * then renders the active view.
+ * Root component. It reads the top-level view state from the view store and the
+ * global key handling, then renders the active view.
+ *
+ * The active view lives in the view store (`src/store/view.ts`), the single
+ * source of truth for which view is mounted, so no component keeps a private
+ * copy of it: `App` reads the view straight from the store, and navigation is a
+ * single action.
  *
  * OpenTUI has no per-node focus manager, so keyboard handling is done here with a
  * single global handler: Ctrl+Q always quits. Every other key — including the
@@ -29,16 +34,15 @@ interface AppProps {
  * resize untouched.
  *
  * That is the contract this file upholds: **a resize re-lays-out and repaints,
- * it never re-mounts.** The view is rendered directly from the `view` state with
+ * it never re-mounts.** The view is rendered directly from the store's state with
  * no resize-driven key, so nothing is ever torn down and rebuilt behind the
  * user's back. (An earlier revision tried to "fix" resize by remounting the
  * view on a debounced resize epoch; that threw away all panel state and was
  * reverted — the library's native resize path needs no help.)
  */
-export type View = "welcome" | "code-tree";
-
 export function App({ onExit }: AppProps) {
-  const [view, setView] = useState<View>("welcome");
+  const view = useViewStore((s) => s.view);
+  const navigate = useViewStore((s) => s.navigate);
 
   useKeyboard((key) => {
     // Ctrl+Q is the one global quit binding. A bare `q`/`Escape`/`Ctrl+C` is
@@ -56,7 +60,7 @@ export function App({ onExit }: AppProps) {
     if (view === "welcome") {
       const isActivate = key.name === "return" || key.name === "space";
       if (isActivate) {
-        setView("code-tree");
+        navigate("code-tree");
       }
     }
   });
@@ -65,5 +69,5 @@ export function App({ onExit }: AppProps) {
     return <CodeTreeView />;
   }
 
-  return <WelcomeView onContinue={() => setView("code-tree")} />;
+  return <WelcomeView onContinue={() => navigate("code-tree")} />;
 }
