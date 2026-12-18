@@ -10,8 +10,9 @@
  *
  * Folders carry an open/close indicator (`▸` closed, `▾` open) ahead of their
  * icon. A single click on the indicator toggles the folder, and a double-click
- * anywhere on the folder row toggles it too. Folder and file names render in the
- * same primary text color — the tree does not dim directories.
+ * anywhere on the folder row toggles it too. Names render in the primary text
+ * color, except entries the repo's ignore rules match (`.gitignore` and
+ * friends), which are dimmed to the muted tone, VSCode-style.
  *
  * The panel has two visual states, decided by the parent via the `focused`
  * prop:
@@ -164,7 +165,18 @@ function TreeRow({
         height={ICON_HEIGHT}
         flexShrink={0}
       />
-      <text fg={palette.text} flexGrow={1} wrapMode="none" truncate>
+      {/*
+        The name takes the muted tone when the entry is matched by the repo's
+        ignore rules, the one dimmest foreground in the palette — the same
+        de-emphasis VSCode gives gitignored entries. The indicator keeps the
+        primary tone: it is a control, not entry text.
+      */}
+      <text
+        fg={entry.ignored ? palette.muted : palette.text}
+        flexGrow={1}
+        wrapMode="none"
+        truncate
+      >
         {entry.name}
       </text>
     </box>

@@ -11,6 +11,9 @@
  *   re-reads the disk and a collapsed directory's subtree is simply not listed.
  * - One `fs.watch` per open directory, so the tree reflects filesystem changes
  *   without polling.
+ * - Which of the listed entries the exclusion rules hide (`files.exclude` in
+ *   the config) and which the repo's ignore rules match (via `git
+ *   check-ignore`), so hidden entries never appear and ignored ones are dimmed.
  *
  * ## Why a Zustand store
  *
@@ -32,7 +35,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { create } from "zustand";
+import { isExcluded } from "../config";
 
 /** One visible row of the file tree, as the panel renders it. */
 export interface TreeEntry {
@@ -43,6 +48,11 @@ export interface TreeEntry {
   isDirectory: boolean;
   /** Nesting level below the tree root; drives the leading indent. */
   depth: number;
+  /**
+   * Whether the repo's ignore rules (`.gitignore` and friends) match this
+   * entry. Ignored entries are dimmed in the panel, VSCode-style.
+   */
+  ignored: boolean;
 }
 
 /**
@@ -65,6 +75,15 @@ export type TreeState = TreeSnapshot & {
 
 /** The tree root: the project's root folder. */
 export const treeRoot = process.cwd();
+
+/**
+ * A path relative to the tree root, `/`-separated — the domain the exclusion
+ * patterns match against, the same domain VSCode's `files.exclude` uses
+ * (paths relative to the workspace folder).
+ */
+function relativeToRoot(absolutePath: string): string {
+  return path.relative(treeRoot, absolutePath).split(path.sep).join("/");
+}
 
 /** Directories the user has opened, as absolute paths. The root is always open. */
 const openPaths = new Set<string>();
@@ -95,6 +114,7 @@ function listDirectory(dir: string): TreeEntry[] {
     path: path.join(dir, dirent.name),
     isDirectory: dirent.isDirectory(),
     depth: 0, // overwritten by the walk below; the cache holds undepthed rows
+    ignored: false, // stamped by the snapshot below; the cache holds the raw listing
   }));
 
   // Directories first, then files; within each group, case-insensitive alpha.
@@ -119,11 +139,46 @@ function loadDirectory(dir: string): TreeEntry[] {
 }
 
 /**
+ * Ask git which of the given paths its ignore rules match — the `.gitignore`
+ * files at every level, `.git/info/exclude`, and `core.excludesFile`, all of
+ * them, through git's own pattern semantics rather than a re-implementation.
+ * One batched `git check-ignore` per snapshot rebuild; git echoes back the
+ * paths it matched, verbatim (absolute here, since that is what we hand it).
+ *
+ * Exit codes: 0 = at least one of the given paths was ignored, 1 = none were,
+ * 128+ = fatal (not a repository, no git on PATH, ...). Any non-zero exit —
+ * including a missing git binary — degrades to "nothing is ignored": the tree
+ * still renders, it just doesn't dim.
+ */
+function ignoredPaths(paths: string[]): Set<string> {
+  if (paths.length === 0) return new Set();
+
+  const result = spawnSync("git", ["check-ignore", "--stdin"], {
+    cwd: treeRoot,
+    input: paths.join("\n"),
+    encoding: "utf8",
+  });
+
+  if (result.status !== 0 || typeof result.stdout !== "string") return new Set();
+
+  return new Set(result.stdout.split("\n").filter((line) => line.length > 0));
+}
+
+/**
  * Recompute the visible rows from the cache and the open set, as a fresh
  * snapshot. The walk is depth-first in sorted order: the root's children come
  * first, then each open child's children, and so on. A directory contributes its
  * children as rows only while it is open, so collapsing a folder hides its whole
  * subtree.
+ *
+ * A directory that an exclusion rule matches is skipped entirely: it never
+ * appears as a row, and it is never traversed, so its whole subtree disappears
+ * with it.
+ *
+ * Each row is stamped with whether the repo's ignore rules match it, so the
+ * panel can dim ignored entries. The rules are asked of git on every rebuild:
+ * editing a `.gitignore` does not change any directory's listing, so a change
+ * in the rules alone has to invalidate the flag as well.
  */
 function snapshotOf(): TreeSnapshot {
   const entries: TreeEntry[] = [];
@@ -131,6 +186,7 @@ function snapshotOf(): TreeSnapshot {
   const walk = (dir: string, depth: number): void => {
     const children = contents.get(dir) ?? [];
     for (const child of children) {
+      if (isExcluded(relativeToRoot(child.path))) continue;
       entries.push({ ...child, depth });
       if (child.isDirectory && openPaths.has(child.path)) {
         walk(child.path, depth + 1);
@@ -140,7 +196,16 @@ function snapshotOf(): TreeSnapshot {
 
   walk(treeRoot, 0);
 
-  return { entries, openPaths: new Set(openPaths) };
+  const ignored = ignoredPaths(
+    entries.map((entry) => entry.path),
+  );
+  return {
+    entries: entries.map((entry) => ({
+      ...entry,
+      ignored: ignored.has(entry.path),
+    })),
+    openPaths: new Set(openPaths),
+  };
 }
 
 /**
