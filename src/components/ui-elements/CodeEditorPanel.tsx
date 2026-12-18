@@ -39,12 +39,21 @@ import { tokenStyleId } from "../../token-style";
 const DEBOUNCE_MS = 150;
 
 /**
- * How often the scroll indicators re-read the textarea's viewport. The textarea is a
- * native renderable with no "scrolled" event, so the only way to keep the drawn
- * track and thumb in step with it is to poll. A tick faster than the eye can follow
- * keeps the thumb from lagging a frame behind a wheel or key scroll.
+ * How often the scroll indicators and the gutter re-read the textarea's viewport.
+ * The textarea is a native renderable with no "scrolled" event, so the only way to
+ * keep the drawn track, thumb, and line numbers in step with it is to poll. A tick
+ * faster than the eye can follow keeps the thumb and the numbers from lagging a
+ * frame behind a wheel or key scroll.
  */
 const SCROLL_POLL_FPS = 30;
+
+/**
+ * The gutter's own horizontal padding, in cells, on each side of the numbers. The
+ * left pad keeps the digits off the frame's edge; the right pad keeps them off the
+ * code. Both are fixed, so the gutter's width is decided purely by how many digits
+ * the widest line number needs.
+ */
+const GUTTER_PADDING = 1;
 
 /**
  * The scroll geometry the indicators are drawn from, sampled from the textarea on
@@ -155,6 +164,11 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   // geometry fresh so the target is exact. The fraction is the pointer's position along
   // the track divided by the track's length; the maximum is the total content size
   // minus the visible window.
+  //
+  // Changing the viewport alone does not repaint: the textarea is a native renderable
+  // that only redraws when it is marked dirty. Every scroll change is therefore paired
+  // with a requestRender on the renderable, the same way the library's own wheel
+  // handler pairs setViewport with requestRender.
   const scrollTo = useCallback((axis: "x" | "y", fraction: number) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -165,9 +179,15 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
     const max = Math.max(0, total - visible);
     const target = Math.max(0, Math.min(max, Math.round(fraction * max)));
     if (axis === "y") {
-      if (target !== vp.offsetY) view.setViewport(vp.offsetX, target, vp.width, vp.height, true);
+      if (target !== vp.offsetY) {
+        view.setViewport(vp.offsetX, target, vp.width, vp.height, true);
+        textarea.requestRender();
+      }
     } else {
-      if (target !== vp.offsetX) view.setViewport(target, vp.offsetY, vp.width, vp.height, true);
+      if (target !== vp.offsetX) {
+        view.setViewport(target, vp.offsetY, vp.width, vp.height, true);
+        textarea.requestRender();
+      }
     }
   }, []);
 
@@ -289,6 +309,35 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   const canScrollX = scroll.totalCols > scroll.width;
   const canScrollY = scroll.totalLines > scroll.height;
 
+  // ── Gutter ────────────────────────────────────────────────────────────────
+  // The gutter is a fixed-width column on the left that paints the numbers of the
+  // lines currently in view. It reads the same scroll sample the tracks do, so the
+  // numbers and the thumbs can never drift apart: both are redrawn from one read of
+  // the viewport on the same tick.
+  //
+  // The width is decided by the widest line number the buffer can show — the digit
+  // count of the total line count — plus the fixed padding on each side. Because it
+  // is derived from the total (not the visible window), the width is stable for a
+  // given buffer: it does not jitter as the scroll position crosses a power of ten.
+  const gutterDigits = scroll.totalLines > 0 ? Math.floor(Math.log10(scroll.totalLines)) + 1 : 1;
+  const gutterWidth = gutterDigits + GUTTER_PADDING * 2;
+
+  // The numbers of the lines currently in view, one per row, right-aligned. The
+  // visible window is exactly the viewport the textarea reports, so the gutter draws
+  // the numbers of the lines the textarea is actually showing — nothing more, nothing
+  // less. A line past the end of the buffer (which can only happen if the viewport
+  // is taller than the buffer) is left blank rather than numbered.
+  const gutterNumbers: string[] = [];
+  for (let row = 0; row < scroll.height; row++) {
+    const lineNum = scroll.offsetY + row + 1;
+    gutterNumbers.push(lineNum <= scroll.totalLines ? lineNum.toString() : "");
+  }
+
+  // The gutter's numbers follow the panel's focus state, one tone dimmer than the
+  // code itself, so the code stays the brightest thing on the surface: focused, the
+  // numbers are the dim-text tone; unfocused, they collapse to the muted tone.
+  const gutterColor = focused ? palette.textDim : palette.muted;
+
   // ── Track / thumb interaction ──────────────────────────────────────────────
   // One handler owns the whole strip and dispatches on the event's type, exactly
   // like the native ScrollBox's `handleBarMouse`: a fresh `down` either jumps the
@@ -368,6 +417,10 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
   // `scroll` sample, which lags a tick behind a click — then clamped to the same
   // [0, total - visible] range the track thumb is bounded by, so an arrow press at the
   // edge is a no-op rather than an overshoot.
+  //
+  // As with the track, changing the viewport alone does not repaint: the nudge is
+  // paired with a requestRender on the renderable, so the buffer redraws at the new
+  // offset instead of continuing to paint the old one.
   const nudge = useCallback((axis: "x" | "y", delta: number) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -376,11 +429,18 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
     if (axis === "y") {
       const max = Math.max(0, view.getTotalVirtualLineCount() - vp.height);
       const next = Math.max(0, Math.min(max, vp.offsetY + delta));
-      if (next !== vp.offsetY) view.setViewport(vp.offsetX, next, vp.width, vp.height, true);
+      if (next !== vp.offsetY) {
+        view.setViewport(vp.offsetX, next, vp.width, vp.height, true);
+        textarea.requestRender();
+      }
     } else {
-      const max = Math.max(0, view.getLogicalLineInfo().lineWidthColsMax - vp.width);
+      const lineWidthMax = view.getLogicalLineInfo().lineWidthColsMax;
+      const max = Math.max(0, lineWidthMax - vp.width);
       const next = Math.max(0, Math.min(max, vp.offsetX + delta));
-      if (next !== vp.offsetX) view.setViewport(next, vp.offsetY, vp.width, vp.height, true);
+      if (next !== vp.offsetX) {
+        view.setViewport(next, vp.offsetY, vp.width, vp.height, true);
+        textarea.requestRender();
+      }
     }
   }, []);
 
@@ -416,6 +476,24 @@ export function CodeEditorPanel({ focused, content, filetype, onSelect }: CodeEd
       onMouseScroll={onSelect}
     >
       <box flexDirection="row" flexGrow={1} minHeight={0}>
+        {/*
+          The gutter is a fixed-width column on the left that paints the numbers of the
+          lines currently in view. It is its own column, so a horizontal scroll moves
+          the code beneath it but never the numbers: the gutter is pinned left.
+        */}
+        <box
+          flexDirection="column"
+          width={gutterWidth}
+          flexShrink={0}
+          paddingX={GUTTER_PADDING}
+          backgroundColor={backgroundColor}
+        >
+          {gutterNumbers.map((num, row) => (
+            <text key={row} fg={gutterColor} textAlign="right" height={1}>
+              {num}
+            </text>
+          ))}
+        </box>
         {/*
           The text wrapper carries the padding, not the frame: the frame's edges must
           stay occupied by the tracks, so the padding sits one level in, around the
