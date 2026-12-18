@@ -1,6 +1,11 @@
 /**
- * The repaint token: a module-level counter that forces the icon images to
- * repaint after a terminal resize, without unmounting anything.
+ * The repaint token adapter: the public face of the repaint store.
+ *
+ * The repaint token is a counter in its own Zustand store
+ * (`src/store/repaint.ts`) that forces the icon images to repaint after a
+ * terminal resize, without unmounting anything. This module is a thin adapter
+ * that re-exports the store's public API, so existing consumers (the panels,
+ * the rasterizer) keep importing from the same path they always have.
  *
  * ## Why this exists
  *
@@ -17,7 +22,7 @@
  *
  * ## The mechanism
  *
- * This store holds a counter (the "repaint token"). A debounced resize bumps it,
+ * The store holds a counter (the "repaint token"). A debounced resize bumps it,
  * and the token is folded into the icon cache key, so a bump invalidates the
  * memo and forces a fresh rasterization — a new `Uint8Array` reference. The new
  * reference reaches `<image>`, the reconciler's reference-equality check sees the
@@ -25,52 +30,9 @@
  * image. Nothing unmounts, so every piece of panel state — a scrolled editor, an
  * edited buffer, an open folder in the tree, which panel has focus — survives.
  */
-import { useSyncExternalStore } from "react";
-
-/** The current token. Bumped on each debounced resize. */
-let token = 0;
-
-/** Listeners notified on each bump; each is a React component's re-render trigger. */
-const listeners = new Set<() => void>();
-
-/**
- * The current repaint token. Folded into the icon cache key, so a change in the
- * token invalidates the memoized PNGs and forces a fresh rasterization.
- */
-export function getRepaintToken(): number {
-  return token;
-}
-
-/**
- * Subscribe to token bumps. Returns an unsubscribe function, suitable for passing
- * straight to `useSyncExternalStore`.
- */
-export function subscribeRepaint(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/**
- * Bump the token and notify every listener, forcing subscribed components to
- * re-render and the icon cache to be invalidated. Called from a debounced resize
- * handler so the rasterizer runs once per settled resize, not once per raw size
- * change during a drag.
- */
-export function bumpRepaint(): void {
-  token += 1;
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-/**
- * Subscribe the calling component to the repaint token. Any bump re-renders it, so
- * it recomputes its icon sources against the new token and the `<image>` elements
- * receive a fresh reference. The token value itself is not consumed — the
- * re-render is the point.
- */
-export function useRepaintToken(): void {
-  useSyncExternalStore(subscribeRepaint, getRepaintToken);
-}
+export {
+  getRepaintToken,
+  subscribeRepaint,
+  bumpRepaint,
+  useRepaintToken,
+} from "../store/repaint";
