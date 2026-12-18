@@ -16,6 +16,9 @@
  *   re-reads the disk and a collapsed directory's subtree is simply not listed.
  * - One `fs.watch` per open directory, so the tree reflects filesystem changes
  *   without polling.
+ * - Which of the listed entries the exclusion rules hide (`files.exclude` in
+ *   the config) and which the repo's ignore rules match (via `git
+ *   check-ignore`), so hidden entries never appear and ignored ones are dimmed.
  *
  * ## Laziness
  *
