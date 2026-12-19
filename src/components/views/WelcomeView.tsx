@@ -1,13 +1,6 @@
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Button } from "../ui-elements/Button";
+import { FramePlayer } from "../ui-elements/FramePlayer";
 import { palette } from "../../theme";
-
-/**
- * Absolute path to the welcome video. Resolved from this module's URL so it works
- * no matter what the process's working directory is when the app starts.
- */
-const VIDEO_PATH = join(dirname(fileURLToPath(import.meta.url)), "../../../assets/oberon_uranus.mp4");
 
 /**
  * The video panel's size, in terminal cells.
@@ -31,10 +24,12 @@ export interface WelcomeViewProps {
  * The landing view: a centered, rounded panel that plays the welcome video on an
  * endless loop, an "oberon" headline, and a "Continue" button.
  *
- * The video is a native renderable: OpenTUI decodes, clocks and draws it in its
- * native scene node, so no frame data is ever held in JavaScript. When the user
- * activates Continue the parent navigates away, this view unmounts, the renderable
- * is destroyed and the native decoder (and everything it buffered) is released —
+ * The video is played by a frames-based player rather than the native `<video>`
+ * renderable: the pre-extracted PNG frames live in memory, an animation tick
+ * steps the playhead, and each frame is handed to the `<image>` renderable —
+ * the same pipeline the file-tree icons use, which repaints cleanly where the
+ * native video path flickers. When the user activates Continue the parent
+ * navigates away, this view unmounts, the player releases the frame data, and
  * the video is fully out of RAM afterwards.
  *
  * Keyboard activation is handled by the parent (`App`), which owns the global
@@ -65,15 +60,7 @@ export function WelcomeView({ onContinue }: WelcomeViewProps) {
         paddingX={3}
         paddingY={1}
       >
-        <video
-          source={VIDEO_PATH}
-          autoplay
-          loop
-          audio={false}
-          fit="fit"
-          width={VIDEO_WIDTH}
-          height={VIDEO_HEIGHT}
-        />
+        <FramePlayer width={VIDEO_WIDTH} height={VIDEO_HEIGHT} />
         <text fg={palette.text} textAlign="center">
           <b>Oberon</b>
         </text>
