@@ -23,14 +23,8 @@ import { useDirectoryTree } from "../../utils/fs-tree";
 import { useFocusStore } from "../../store/focus";
 import { useEditorStore } from "../../store/editor";
 import { palette } from "../../theme";
+import { TREE_PANEL_WIDTH, PANEL_GAP } from "../../layout";
 import { bumpRepaint } from "../../utils/repaint";
-
-/**
- * Fixed width of the file-tree panel. A sidebar should have a predictable width
- * rather than scaling away on large terminals; this fits the longest name plus
- * its icon and indent without truncation.
- */
-const TREE_PANEL_WIDTH = 32;
 
 /**
  * The window (in milliseconds) of quiet after a terminal resize during which the
@@ -108,7 +102,7 @@ export function CodeTreeView() {
       width="100%"
       height="100%"
       flexDirection="row"
-      gap={1}
+      gap={PANEL_GAP}
       backgroundColor={palette.background}
     >
       {/* Left: the live file tree */}
