@@ -2,10 +2,13 @@
  * File-tree verification harness for the live, filesystem-backed tree.
  *
  * Renders CodeTreeView directly (bypassing the welcome screen), drives the tree
- * with synthetic clicks and double-clicks, and asserts the rendered colors and
- * the rows that appear or disappear in each state:
+ * with synthetic clicks and double-clicks and synthetic keypresses, and asserts
+ * the rendered colors and the rows that appear or disappear in each state:
  *
  *   - folder and file names render in the SAME primary text color (palette.text)
+ *     when their row is not the cursor
+ *   - the cursor row's name and indicator render in the accent tone (palette.
+ *     accent), a foreground channel of its own, independent of the selection
  *   - the open/close indicator glyph (▸ closed / ▾ open) renders on the folder
  *     row, and the file row's indicator cell is a blank
  *   - the tree lists the root's entries in the store's sort order: directories
@@ -15,6 +18,16 @@
  *   - a double-click on a folder row toggles it too
  *   - a single click on the row's name area does NOT toggle: the single-click
  *     target is the indicator cell alone
+ *   - selection: a plain click on the row's name area selects the row, painting it
+ *     on the raised hover surface, and a shift+click extends the selection from
+ *     the anchor as a range inclusive of every row it spans; a plain click on
+ *     another row collapses a multi-selection; a ctrl+click toggles the row's
+ *     membership — adding an unselected row or removing a selected one — and
+ *     moves the anchor to the toggled row
+ *   - keyboard: the arrows move the cursor and leave the selection alone; Space
+ *     toggles the cursor row's membership; v extends the range from the anchor;
+ *     a selects all; Escape clears; Enter activates the cursor row (a directory
+ *     toggles, a file opens); Home/End jump to the first/last row
  *   - the tree is live: a file created inside an open directory shows up in the
  *     tree, and a deleted one disappears — the per-directory fs.watch the
  *     store runs reports both
@@ -44,10 +57,17 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { createTestRenderer, createMockMouse } from "@opentui/core/testing";
+import {
+  createTestRenderer,
+  createMockMouse,
+  createMockKeys,
+  KeyCodes,
+} from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { CodeTreeView } from "../src/components/views/CodeTreeView";
 import { treeRoot } from "../src/utils/fs-tree";
+import { useTreeStore } from "../src/store/tree";
+import { useSelectionStore } from "../src/store/selection";
 import { palette } from "../src/theme";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -102,8 +122,20 @@ const INDICATOR_OFFSET = 5;
 const WATCHER_TIMEOUT_MS = 8_000;
 const WATCHER_POLL_MS = 100;
 
-const TEXT = palette.text.toLowerCase(); // #c0caf5 — the color every name and indicator must use
-const MUTED = palette.muted.toLowerCase(); // #565f89 — the "dim" tone names must NOT use
+/**
+ * How long the harness waits for the reconciler to commit the frame a keypress
+ * produced before it reads the next row. The mock keys emit synchronously — the
+ * selection store is updated inside the emit — but the React re-render that paints
+ * the new state is batched and async, so a settle between presses gives the
+ * reconciler time to commit before the assertion reads the frame.
+ */
+const KEY_SETTLE_MS = 30;
+
+const TEXT = palette.text.toLowerCase(); // #c0caf5 — the name color of an unselected, non-cursor row
+const MUTED = palette.muted.toLowerCase(); // #565f89 — the "dim" tone an ignored entry's name uses
+const ACCENT = palette.accent.toLowerCase(); // #7aa2f7 — the cursor's channel: the name and indicator of the row the keyboard is on
+const SELECTED_BG = palette.surfaceHover.toLowerCase(); // #2a2f45 — the raised hover surface a selected row sits on
+const SURFACE_BG = palette.surfaceFocus.toLowerCase(); // #1f2335 — the focused panel's own surface, an unselected row's bg
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -298,11 +330,109 @@ async function captureGrid(capture: Capture): Promise<Cell[][]> {
   return buildGrid(await stableCapture(capture));
 }
 
+/**
+ * The row's surface, read from the name's first character: the name text sits on
+ * the row's own background, the selection's highlight when selected, the panel's
+ * surface when not. The icon cells are deliberately NOT read — the icon is a PNG
+ * composited on the surface, so its cells report the glyph's own pixels (a color
+ * of its own, unrelated to the selection), while the name's background is always
+ * the surface the selection paints.
+ */
+function bgAt(grid: Cell[][], hit: RowHit): string {
+  const nameCell = grid[hit.y][hit.nameX];
+  return nameCell.bg || "(none)";
+}
+
+/**
+ * Acts on the row that renders `display` by clicking its NAME area — the text,
+ * not the indicator or the icon — with the given modifier keys, and finally
+ * clears the native text selection so the next color read is not contaminated.
+ *
+ * Coordinates are read from a fresh stable capture, so the click always lands on
+ * the row as it is currently rendered, whatever its position. A plain click
+ * selects the row; a shift+click extends the selection from the anchor; a
+ * ctrl+click toggles the row's membership in the selection.
+ */
+async function clickName(
+  capture: Capture,
+  renderer: { clearSelection(): void },
+  mouse: ReturnType<typeof createMockMouse>,
+  display: string,
+  modifiers: { shift?: boolean; ctrl?: boolean },
+): Promise<void> {
+  const frame = await stableCapture(capture);
+  const grid = buildGrid(frame);
+  const hit = findRow(grid, display);
+  if (!hit) throw new Error(`'${display}' row not found`);
+  const x = hit.nameX + 1;
+  await mouse.click(x, hit.y, 0, { modifiers });
+  renderer.clearSelection();
+}
+
+/**
+ * Puts the tree back into a known, fully-visible state before a keyboard state
+ * runs: every open directory is closed, so the visible rows are exactly the root's
+ * entries, and the selection store is reset to its initial state — no selection, no
+ * anchor, no cursor — so a keypress starts from a clean slate rather than from
+ * whatever the previous state left behind.
+ *
+ * The tree store is written through its own `toggle` action (the same action a
+ * click uses), and the selection store through `setState`, because the store has no
+ * single action that both empties the selection and clears the cursor and the
+ * anchor at once.
+ */
+async function resetTree(capture: Capture): Promise<void> {
+  const { openPaths } = useTreeStore.getState();
+  for (const dir of openPaths) useTreeStore.getState().toggle(dir);
+  useSelectionStore.setState({
+    selectedPaths: new Set<string>(),
+    cursorPath: null,
+    anchorPath: null,
+  });
+  await stableCapture(capture);
+}
+
+/**
+ * The visible rows, in the order the panel lists them, read from the tree store —
+ * the single source of truth the view and the panel both read, and the only place
+ * that knows the exclusion rules (an excluded directory such as `.git` is no row at
+ * all, so the harness's own unfiltered listing would be off by every hidden entry).
+ *
+ * The cursor walks this domain, one row per arrow press, and a range selection grows
+ * over it, so the keyboard states assert against exactly the order the panel paints.
+ */
+function visiblePaths(): string[] {
+  return useTreeStore.getState().entries.map((e) => e.path);
+}
+
+/**
+ * Presses a sequence of keys in order, waiting for the renderer to settle between
+ * presses, and returns the stable frame's grid after the last one.
+ *
+ * The mock keys emit synchronously — the key handler runs, and the selection store
+ * is updated, inside the emit — but the React re-render that paints the new state
+ * is batched and async. A short settle after each press, and a stable capture after
+ * the last, give the reconciler time to commit the frame the keys produced, so the
+ * assertion reads the row as the keys left it rather than as it was before.
+ */
+async function pressSequence(
+  keys: ReturnType<typeof createMockKeys>,
+  keyList: string[],
+  capture: Capture,
+): Promise<Cell[][]> {
+  for (const key of keyList) {
+    keys.pressKey(key);
+    await sleep(KEY_SETTLE_MS);
+  }
+  return captureGrid(capture);
+}
+
 async function main() {
   const setup = await createTestRenderer({ width: 80, height: 24 });
   const { renderer, renderOnce, waitForVisualIdle, captureSpans, dispose } =
     setup;
   const mouse = createMockMouse(renderer);
+  const keys = createMockKeys(renderer);
   const capture: Capture = { renderOnce, waitForVisualIdle, captureSpans };
 
   const root = createRoot(renderer);
@@ -456,8 +586,16 @@ async function main() {
       `${children.length} child(ren)`,
     );
 
-    // Names still render in the primary text color (not the selection color).
-    check("folder name fg (toggled)", fgAt(grid, dirHit) === TEXT);
+    // The row the clicks landed on is the cursor row, so its name paints in the
+    // accent tone — the cursor's own foreground channel, independent of the
+    // selection. A row that is not the cursor keeps the primary text color.
+    check("cursor row name fg is accent", fgAt(grid, dirHit) === ACCENT);
+    const fileHit = findRow(grid, fileDisplay);
+    check(
+      "a non-cursor row keeps the primary text color",
+      fileHit !== null && fgAt(grid, fileHit) === TEXT,
+      fileHit ? `fg ${fgAt(grid, fileHit)} want ${TEXT}` : "(absent)",
+    );
   }
 
   // ── Toggle back: double-click the name again to collapse it ────────────────
@@ -487,10 +625,10 @@ async function main() {
       if (findRow(grid, display) !== null) allHidden = false;
     }
     check("collapsed folder hides every child", allHidden);
-    check(
-      "names still render in the primary text color",
-      fgAt(grid, dirHit) === TEXT,
-    );
+    // The row the clicks landed on is the cursor row, so its name paints in the
+    // accent tone — the cursor's own foreground channel, independent of the
+    // selection.
+    check("cursor row name fg is accent", fgAt(grid, dirHit) === ACCENT);
   }
 
   // ── Single-click on the indicator: one click is a whole toggle ─────────────
@@ -531,7 +669,10 @@ async function main() {
       if (findRow(grid2, display) === null) allListed = false;
     }
     check("opened folder lists every child", allListed);
-    check("open indicator fg", indicator2.fg === TEXT);
+    // The row the click landed on is the cursor row, so its indicator paints in
+    // the accent tone — the cursor's own foreground channel, independent of the
+    // selection.
+    check("cursor row indicator fg is accent", indicator2.fg === ACCENT);
   }
 
   // ── Single-click on the indicator: a nested folder toggles too ─────────────
@@ -682,6 +823,496 @@ async function main() {
         /* already gone */
       }
     }
+  }
+
+  // ── Selection: a plain click on the name area selects the row ───────────────
+  // A plain click on a row selects it: the row's name area is painted on the
+  // raised hover surface, brighter than either panel surface, so the selection
+  // reads as a raised band across the row. The selection store owns the selected
+  // paths, and the clicked row becomes the range anchor.
+  //
+  // The row's background is read from its NAME area, never its icon: the icon is
+  // a PNG composited on the surface, so its cells report the glyph's own pixels,
+  // while the name's background is always the surface the selection paints.
+  console.log(
+    "\n=== state 9: a plain click on the name area selects the row ===",
+  );
+  {
+    await clickName(capture, renderer, mouse, "assets", {});
+    const grid = await captureGrid(capture);
+    const sel = useSelectionStore.getState();
+
+    const assetsHit = findRow(grid, "assets");
+    const blenderHit = findRow(grid, "blender");
+
+    check(
+      "a plain click paints the clicked row on the selection surface",
+      assetsHit !== null && bgAt(grid, assetsHit) === SELECTED_BG,
+      assetsHit ? `bg ${bgAt(grid, assetsHit)} want ${SELECTED_BG}` : "(absent)",
+    );
+    check(
+      "an unselected row stays on the panel surface",
+      blenderHit !== null && bgAt(grid, blenderHit) === SURFACE_BG,
+      blenderHit
+        ? `bg ${bgAt(grid, blenderHit)} want ${SURFACE_BG}`
+        : "(absent)",
+    );
+    check(
+      "the selection store holds exactly the clicked row",
+      sel.selectedPaths.size === 1 &&
+        sel.selectedPaths.has(path.join(treeRoot, "assets")),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "the clicked row becomes the range anchor",
+      sel.anchorPath === path.join(treeRoot, "assets"),
+      `anchor ${sel.anchorPath}`,
+    );
+  }
+
+  // ── Selection: a shift+click extends the range from the anchor ──────────────
+  // A shift+click extends the selection from the anchor to the clicked row, the
+  // way Finder and VSCode do. The anchor never moves while the range is being
+  // extended, so a second shift+click keeps growing from the ORIGINAL anchor, not
+  // from the last row clicked.
+  //
+  // The anchor is 'assets' (set by the plain click in state 9). This shift+clicks
+  // 'node_modules', two rows below it, so the range spans three rows — 'assets',
+  // 'blender' and 'node_modules' — and the row between the anchor and the click
+  // ('blender') is selected too: the range is inclusive of every row it spans.
+  console.log(
+    "\n=== state 10: a shift+click extends the selection from the anchor ===",
+  );
+  {
+    await clickName(capture, renderer, mouse, "node_modules", { shift: true });
+    const grid = await captureGrid(capture);
+    const sel = useSelectionStore.getState();
+
+    // The three rows of the range are selected: the anchor ('assets'), the row
+    // between them ('blender'), and the clicked row ('node_modules').
+    const assetsHit = findRow(grid, "assets");
+    const blenderHit = findRow(grid, "blender");
+    const nodeModulesHit = findRow(grid, "node_modules");
+
+    check(
+      "a shift+click keeps the anchor selected",
+      assetsHit !== null && bgAt(grid, assetsHit) === SELECTED_BG,
+      assetsHit ? `bg ${bgAt(grid, assetsHit)} want ${SELECTED_BG}` : "(absent)",
+    );
+    check(
+      "a shift+click selects the clicked row",
+      nodeModulesHit !== null && bgAt(grid, nodeModulesHit) === SELECTED_BG,
+      nodeModulesHit
+        ? `bg ${bgAt(grid, nodeModulesHit)} want ${SELECTED_BG}`
+        : "(absent)",
+    );
+    check(
+      "a shift+click selects every row between the anchor and the click",
+      blenderHit !== null && bgAt(grid, blenderHit) === SELECTED_BG,
+      blenderHit
+        ? `bg ${bgAt(grid, blenderHit)} want ${SELECTED_BG}`
+        : "(absent)",
+    );
+    check(
+      "the range selection holds every row between the anchor and the click",
+      sel.selectedPaths.size === 3 &&
+        sel.selectedPaths.has(path.join(treeRoot, "assets")) &&
+        sel.selectedPaths.has(path.join(treeRoot, "blender")) &&
+        sel.selectedPaths.has(path.join(treeRoot, "node_modules")),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "the anchor does not move while the range is extended",
+      sel.anchorPath === path.join(treeRoot, "assets"),
+      `anchor ${sel.anchorPath}`,
+    );
+  }
+
+  // ── Selection: a plain click collapses a multi-selection ────────────────────
+  // A plain click on another row collapses the multi-selection to that one row,
+  // the way Finder and VSCode do: the range is dropped, and the new row becomes
+  // both the selection and the anchor.
+  console.log(
+    "\n=== state 11: a plain click collapses a multi-selection ===",
+  );
+  {
+    await clickName(capture, renderer, mouse, ".gitignore", {});
+    const grid = await captureGrid(capture);
+    const sel = useSelectionStore.getState();
+
+    const gitHit = findRow(grid, ".gitignore");
+    const assetsHit = findRow(grid, "assets");
+
+    check(
+      "a plain click paints the clicked row on the selection surface",
+      gitHit !== null && bgAt(grid, gitHit) === SELECTED_BG,
+      gitHit ? `bg ${bgAt(grid, gitHit)} want ${SELECTED_BG}` : "(absent)",
+    );
+    check(
+      "a plain click drops the previously selected rows",
+      assetsHit !== null && bgAt(grid, assetsHit) === SURFACE_BG,
+      assetsHit
+        ? `bg ${bgAt(grid, assetsHit)} want ${SURFACE_BG}`
+        : "(absent)",
+    );
+    check(
+      "the selection store holds exactly the clicked row",
+      sel.selectedPaths.size === 1 &&
+        sel.selectedPaths.has(path.join(treeRoot, ".gitignore")),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "the clicked row becomes the new range anchor",
+      sel.anchorPath === path.join(treeRoot, ".gitignore"),
+      `anchor ${sel.anchorPath}`,
+    );
+  }
+
+  // ── Keyboard: the arrows move the cursor and leave the selection alone ───────
+  // The arrows walk the cursor through the visible rows, one row per press, and
+  // never mark or unmark a row: moving the cursor is a pure navigation, the same
+  // way the up and down arrows in Finder and VSCode move the focused row without
+  // touching the selection. The cursor's row paints its name and indicator in the
+  // accent tone, a foreground channel of its own, so the cursor reads differently
+  // from a selection even when both land on the same row.
+  console.log(
+    "\n=== state 12: the arrows move the cursor and leave the selection alone ===",
+  );
+  {
+    await resetTree(capture);
+    // The visible rows, in the order the panel lists them: the store's sort, the
+    // same domain the cursor walks.
+    const visible = visiblePaths();
+    // Two presses of down put the cursor on the second visible row.
+    const grid = await pressSequence(keys, [KeyCodes.ARROW_DOWN, KeyCodes.ARROW_DOWN], capture);
+    const sel = useSelectionStore.getState();
+
+    const second = visible[1];
+    const first = visible[0];
+    const secondHit = findRow(grid, path.basename(second));
+    const firstHit = findRow(grid, path.basename(first));
+
+    check(
+      "the store's cursor is the second visible row",
+      sel.cursorPath === second,
+      `cursor ${sel.cursorPath} want ${second}`,
+    );
+    check(
+      "the cursor row's name paints in the accent tone",
+      secondHit !== null && fgAt(grid, secondHit) === ACCENT,
+      secondHit
+        ? `fg ${fgAt(grid, secondHit)} want ${ACCENT}`
+        : "(absent)",
+    );
+    check(
+      "moving the cursor marks no row: the first row is not selected",
+      firstHit !== null && bgAt(grid, firstHit) === SURFACE_BG,
+      firstHit
+        ? `bg ${bgAt(grid, firstHit)} want ${SURFACE_BG}`
+        : "(absent)",
+    );
+    check(
+      "moving the cursor leaves the selection empty",
+      sel.selectedPaths.size === 0,
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+  }
+
+  // ── Keyboard: Space toggles the cursor row's membership ───────────────────────
+  // Space marks or unmarks the row the cursor is on, without moving the cursor:
+  // the cursor stays where the arrows put it, while the row's membership in the
+  // selection flips. The toggled row also becomes the range anchor, the same way a
+  // ctrl+click does — the action landed on that row, so that row is what the
+  // selection is based on until the next range action.
+  console.log(
+    "\n=== state 13: Space toggles the cursor row's membership ===",
+  );
+  {
+    await resetTree(capture);
+    const visible = visiblePaths();
+    // Two Downs walk the cursor to the second visible row; Space toggles it.
+    const grid = await pressSequence(
+      keys,
+      [KeyCodes.ARROW_DOWN, KeyCodes.ARROW_DOWN, " "],
+      capture,
+    );
+    const sel = useSelectionStore.getState();
+
+    const second = visible[1];
+    const first = visible[0];
+    const secondHit = findRow(grid, path.basename(second));
+    const firstHit = findRow(grid, path.basename(first));
+
+    check(
+      "Space selects the cursor row",
+      sel.selectedPaths.has(second),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "a selected row paints on the selection surface",
+      secondHit !== null && bgAt(grid, secondHit) === SELECTED_BG,
+      secondHit
+        ? `bg ${bgAt(grid, secondHit)} want ${SELECTED_BG}`
+        : "(absent)",
+    );
+    check(
+      "the row the cursor skipped is not selected",
+      firstHit !== null && bgAt(grid, firstHit) === SURFACE_BG,
+      firstHit
+        ? `bg ${bgAt(grid, firstHit)} want ${SURFACE_BG}`
+        : "(absent)",
+    );
+    check(
+      "the cursor stays on the toggled row",
+      sel.cursorPath === second,
+      `cursor ${sel.cursorPath} want ${second}`,
+    );
+    check(
+      "the toggled row becomes the range anchor",
+      sel.anchorPath === second,
+      `anchor ${sel.anchorPath} want ${second}`,
+    );
+  }
+
+  // ── Keyboard: v extends the range from the anchor to the cursor ───────────────
+  // v grows the selection from the anchor to the row the cursor is on, the way a
+  // shift+click does, and the anchor never moves while the range is extended: a
+  // second v keeps growing from the ORIGINAL anchor, not from the last row the
+  // cursor visited. The row between the anchor and the cursor is selected too: the
+  // range is inclusive of every row it spans.
+  console.log(
+    "\n=== state 14: v extends the range from the anchor ===",
+  );
+  {
+    await resetTree(capture);
+    const visible = visiblePaths();
+    // Two Downs walk the cursor to the second row; Space anchors the range there.
+    // Two more Downs walk the cursor to the fourth row; v grows the range from the
+    // anchor (second row) to the cursor (fourth row), so the range spans three
+    // rows and the row between them is selected too.
+    const grid = await pressSequence(
+      keys,
+      [
+        KeyCodes.ARROW_DOWN,
+        KeyCodes.ARROW_DOWN,
+        " ",
+        KeyCodes.ARROW_DOWN,
+        KeyCodes.ARROW_DOWN,
+        "v",
+      ],
+      capture,
+    );
+    const sel = useSelectionStore.getState();
+
+    const anchorRow = visible[1];
+    const midRow = visible[2];
+    const cursorRow = visible[3];
+    const aboveRow = visible[0];
+    const aboveHit = findRow(grid, path.basename(aboveRow));
+
+    check(
+      "v selects the anchor row",
+      sel.selectedPaths.has(anchorRow),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "v selects the cursor row",
+      sel.selectedPaths.has(cursorRow),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "v selects every row between the anchor and the cursor",
+      sel.selectedPaths.has(midRow) &&
+        sel.selectedPaths.has(anchorRow) &&
+        sel.selectedPaths.has(cursorRow) &&
+        sel.selectedPaths.size === 3,
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "the row above the range is not selected",
+      aboveHit !== null && bgAt(grid, aboveHit) === SURFACE_BG,
+      aboveHit
+        ? `bg ${bgAt(grid, aboveHit)} want ${SURFACE_BG}`
+        : "(absent)",
+    );
+    check(
+      "the anchor does not move while the range is extended",
+      sel.anchorPath === anchorRow,
+      `anchor ${sel.anchorPath} want ${anchorRow}`,
+    );
+    check(
+      "the cursor is the row v extended to",
+      sel.cursorPath === cursorRow,
+      `cursor ${sel.cursorPath} want ${cursorRow}`,
+    );
+  }
+
+  // ── Keyboard: a selects all visible rows ───────────────────────────────────────
+  // a marks every visible row, leaving the anchor and the cursor where they are:
+  // select-all is a blunt instrument that ignores the range, the same way the
+  // command palette's "select all" does.
+  console.log(
+    "\n=== state 15: a selects all visible rows ===",
+  );
+  {
+    await resetTree(capture);
+    const visible = visiblePaths();
+    // Two Downs walk the cursor to the second row; a selects all, leaving the
+    // cursor and the anchor exactly where the walk put them.
+    const grid = await pressSequence(
+      keys,
+      [KeyCodes.ARROW_DOWN, KeyCodes.ARROW_DOWN, "a"],
+      capture,
+    );
+    const sel = useSelectionStore.getState();
+
+    check(
+      "a selects every visible row",
+      sel.selectedPaths.size === visible.length &&
+        visible.every((p) => sel.selectedPaths.has(p)),
+      `[${sel.selectedPaths.size} of ${visible.length}]`,
+    );
+    check(
+      "a leaves the cursor where it was",
+      sel.cursorPath === visible[1],
+      `cursor ${sel.cursorPath} want ${visible[1]}`,
+    );
+    check(
+      "a leaves the anchor null (no range was started)",
+      sel.anchorPath === null,
+      `anchor ${sel.anchorPath}`,
+    );
+    // Every row paints on the selection surface: the raised band runs the whole
+    // list, so no row keeps the flat panel surface.
+    let allRaised = true;
+    for (const p of visible) {
+      const hit = findRow(grid, path.basename(p));
+      if (hit === null || bgAt(grid, hit) !== SELECTED_BG) allRaised = false;
+    }
+    check("every visible row paints on the selection surface", allRaised);
+  }
+
+  // ── Keyboard: Escape clears the selection ──────────────────────────────────────
+  // Escape drops the selection entirely, but leaves the cursor where it is: the
+  // cursor is the row the keyboard is on, and clearing the selection does not move
+  // the keyboard. The anchor is cleared too, because a range with no selected rows
+  // has nothing to grow from.
+  console.log(
+    "\n=== state 16: Escape clears the selection ===",
+  );
+  {
+    await resetTree(capture);
+    const visible = visiblePaths();
+    // Down anchors the cursor on the first row; a selects all; Escape clears. The
+    // cursor never moves through any of it, so it is still on the first row.
+    const grid = await pressSequence(
+      keys,
+      [KeyCodes.ARROW_DOWN, "a", KeyCodes.ESCAPE],
+      capture,
+    );
+    const sel = useSelectionStore.getState();
+
+    check(
+      "Escape empties the selection",
+      sel.selectedPaths.size === 0,
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "Escape clears the anchor",
+      sel.anchorPath === null,
+      `anchor ${sel.anchorPath}`,
+    );
+    check(
+      "Escape leaves the cursor where it was",
+      sel.cursorPath === visible[0],
+      `cursor ${sel.cursorPath} want ${visible[0]}`,
+    );
+    // No row keeps the selection surface once the selection is cleared.
+    let noneRaised = true;
+    for (const p of visible) {
+      const hit = findRow(grid, path.basename(p));
+      if (hit !== null && bgAt(grid, hit) !== SURFACE_BG) noneRaised = false;
+    }
+    check("no row paints on the selection surface after Escape", noneRaised);
+  }
+
+  // ── Keyboard: Enter activates the cursor row ───────────────────────────────────
+  // Enter acts on the row the cursor is on, the way the return key in Finder and
+  // VSCode does: a directory toggles open or closed, a file opens in the editor.
+  // The cursor does not move — activating a row is not navigating away from it.
+  console.log(
+    "\n=== state 17: Enter activates the cursor row ===",
+  );
+  {
+    await resetTree(capture);
+    const visible = visiblePaths();
+    // The first visible row is a directory (the store lists directories first), so
+    // Enter on it toggles it open.
+    const target = visible[0];
+    const targetName = path.basename(target);
+    // One Down walks the cursor off "above the list" and onto the first row; Enter
+    // then activates that row, and the cursor stays put.
+    const grid = await pressSequence(
+      keys,
+      [KeyCodes.ARROW_DOWN, KeyCodes.RETURN],
+      capture,
+    );
+
+    // The directory is now open: its indicator flips from ▸ to ▾, and its children
+    // appear in the tree.
+    const targetHit = findRow(grid, targetName);
+    check(
+      "Enter on a directory opens it",
+      targetHit !== null && indicatorCell(grid, targetHit).ch === "▾",
+      targetHit
+        ? `indicator is ${JSON.stringify(indicatorCell(grid, targetHit).ch)}`
+        : "(absent)",
+    );
+    check(
+      "Enter does not move the cursor",
+      useSelectionStore.getState().cursorPath === target,
+      `cursor ${useSelectionStore.getState().cursorPath} want ${target}`,
+    );
+  }
+
+  // ── Keyboard: Home and End jump to the first and last row ─────────────────────
+  // Home and End place the cursor on the first and last visible row, however far
+  // they are from the row the cursor was on: the jump names the row directly, the
+  // way the home and end keys in a text editor do, and leaves the selection alone.
+  console.log(
+    "\n=== state 18: Home and End jump to the first and last row ===",
+  );
+  {
+    await resetTree(capture);
+    const visible = visiblePaths();
+
+    // End jumps to the last visible row.
+    let grid = await pressSequence(keys, [KeyCodes.END], capture);
+    let sel = useSelectionStore.getState();
+    check(
+      "End puts the cursor on the last visible row",
+      sel.cursorPath === visible[visible.length - 1],
+      `cursor ${sel.cursorPath} want ${visible[visible.length - 1]}`,
+    );
+    check(
+      "End leaves the selection empty",
+      sel.selectedPaths.size === 0,
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+
+    // Home jumps back to the first visible row.
+    grid = await pressSequence(keys, [KeyCodes.HOME], capture);
+    sel = useSelectionStore.getState();
+    check(
+      "Home puts the cursor on the first visible row",
+      sel.cursorPath === visible[0],
+      `cursor ${sel.cursorPath} want ${visible[0]}`,
+    );
+    check(
+      "Home leaves the selection empty",
+      sel.selectedPaths.size === 0,
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
   }
 
   await dispose();

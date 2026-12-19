@@ -11,25 +11,47 @@
  * Folders carry an open/close indicator (`▸` closed, `▾` open) ahead of their
  * icon. A single click on the indicator toggles the folder, a double-click on a
  * folder row toggles it too, and a double-click on a file row opens it in the
- * editor. Names render in the primary text color, except entries the repo's
- * ignore rules match (`.gitignore` and friends), which are dimmed to the
- * muted tone, VSCode-style.
+ * editor. A single click on a row selects it, a shift+click extends the
+ * selection from the anchor, and a ctrl+click toggles the row's membership in
+ * the selection. The name's foreground is the cursor's channel — the row the
+ * keyboard is on paints in the accent tone — except entries the repo's ignore
+ * rules match (`.gitignore` and friends), which are dimmed to the muted tone,
+ * VSCode-style, until the cursor lands on them.
  *
  * The panel has two visual states, decided by the parent via the `focused`
  * prop:
  *  - focused:   highlight border, raised surface, bright title
  *  - unfocused: dim border, flat panel background, dim title
  *
+ * Each row carries two independent states of its own, decided by the parent via
+ * the `selectedPaths` and `cursorPath` props, the same two channels the desktop
+ * explorers use:
+ *  - the selection (bg): a selected row is painted on the raised hover surface,
+ *    brighter than either panel surface, so the selection reads as a raised band
+ *    across the whole row, focused or not.
+ *  - the cursor (fg): the row the keyboard is on paints its name and indicator
+ *    in the accent tone, a foreground channel of its own, so the cursor reads
+ *    differently from a selection even when both land on the same row.
+ *
+ * The two channels are orthogonal: a row can be selected without being the
+ * cursor, the cursor without being selected, or both at once, and each is
+ * decided by the parent independently.
+ *
  * Like `Button`, the panel only renders state; the parent owns focus and
  * decides what a mouse interaction means. The panel reports any mouse
- * interaction — press, release, or wheel — via `onSelect`.
+ * interaction — press, release, or wheel — via `onSelect`, and reports a click
+ * on a row, with the pointer's modifier, via `onRowClick`: a plain click
+ * selects the row, a shift+click extends the selection, and a ctrl+click
+ * toggles the row's membership in it.
  *
  * The panel is fully presentational: it is handed the entries, the set of open
- * directories, and the callbacks, and it renders exactly what it is given. All
- * tree state — which directories are open, what a directory contains — lives in
- * the store (`src/utils/fs-tree.ts`), so the panel never owns or mutates it.
+ * directories, the selected paths, and the callbacks, and it renders exactly
+ * what it is given. All tree state — which directories are open, what a
+ * directory contains, which rows are selected — lives in the stores, so the
+ * panel never owns or mutates it.
  */
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { MouseEvent, ScrollBoxRenderable } from "@opentui/core";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
 import { useRepaintToken } from "../../utils/repaint";
 import type { TreeEntry } from "../../utils/fs-tree";
@@ -44,6 +66,17 @@ export interface FileTreePanelProps {
    * its whole subtree.
    */
   openPaths: ReadonlySet<string>;
+  /**
+   * The absolute paths of the selected rows. A row whose path is in the set is
+   * painted on the raised hover surface, the selection's own highlight.
+   */
+  selectedPaths: ReadonlySet<string>;
+  /**
+   * The absolute path of the row the cursor is on, or null when there is no
+   * cursor. The cursor's row paints its name and indicator in the accent tone,
+   * the cursor's own foreground channel, independent of the selection.
+   */
+  cursorPath: string | null;
   /**
    * Fixed width of the sidebar. A file tree should have a predictable width
    * rather than scaling away on large terminals; the caller picks it so the
@@ -60,6 +93,14 @@ export interface FileTreePanelProps {
   onToggle: (path: string) => void;
   /** Open a file. The parent decides what that means. */
   onOpen: (path: string) => void;
+  /**
+   * A row was clicked, with the pointer's modifier state: the row's path, and
+   * the modifier keys the click was made with. A plain click selects the row,
+   * a shift+click extends the selection from the anchor, and a ctrl+click
+   * toggles the row's membership in the selection. The parent decides what
+   * that means.
+   */
+  onRowClick: (path: string, modifiers: { shift: boolean; ctrl: boolean }) => void;
   /** Called when the panel is clicked. The parent decides what that means. */
   onSelect: () => void;
 }
@@ -89,23 +130,29 @@ const DOUBLE_CLICK_MS = 400;
  * One tree row: the open/close indicator, the entry's icon beside its name,
  * indented by the entry's nesting level.
  *
- * The icon is composited onto the panel's own background so the glyph blends
- * into the panel whether it is focused or not — otherwise a focused panel's
- * icons would sit on a square of the unfocused (darker) panel color.
+ * The icon is composited onto the row's own surface so the glyph blends
+ * into it whether the row is selected or not — otherwise a selected row's
+ * icons would sit on a square of the unselected (darker) panel color.
  */
 function TreeRow({
   entry,
   background,
+  selected,
+  cursor,
   open,
   onToggle,
   onOpen,
+  onRowClick,
   onSelect,
 }: {
   entry: TreeEntry;
   background: string;
+  selected: boolean;
+  cursor: boolean;
   open: boolean;
   onToggle: (path: string) => void;
   onOpen: (path: string) => void;
+  onRowClick: (path: string, modifiers: { shift: boolean; ctrl: boolean }) => void;
   onSelect: () => void;
 }) {
   // Subscribe to the repaint token so this row re-renders after a settled resize.
@@ -115,9 +162,28 @@ function TreeRow({
   // (open folders, scroll, focus) survives.
   useRepaintToken();
 
+  // The row's two visual channels, each decided by the parent independently.
+  //
+  // The surface (bg) is the selection's channel: a selected row is the raised
+  // hover surface, brighter than either panel surface; an unselected one is flat,
+  // the panel's own surface, focused or not.
+  const surface = selected ? palette.surfaceHover : background;
+
+  // The name and indicator (fg) are the cursor's channel: the row the keyboard
+  // is on paints its text in the accent tone, a foreground channel of its own,
+  // so the cursor reads differently from a selection even when both land on the
+  // same row. An ignored entry loses its muted tone to the cursor — the cursor
+  // is the stronger signal, the row the keyboard is on.
+  const nameColor = cursor
+    ? palette.accent
+    : entry.ignored
+      ? palette.muted
+      : palette.text;
+  const indicatorColor = cursor ? palette.accent : palette.text;
+
   const source = entry.isDirectory
-    ? iconSourceForDirectory(32, background)
-    : iconSourceForFile(entry.path, 32, background);
+    ? iconSourceForDirectory(32, surface)
+    : iconSourceForFile(entry.path, 32, surface);
 
   // OpenTUI has no native double-click, so the row measures the gap between its
   // own clicks. A click that lands inside the window of the previous one is the
@@ -125,42 +191,59 @@ function TreeRow({
   // double-click on a folder toggles it, a double-click on a file opens it. The
   // pair is consumed on completion, so a further rapid click has to begin a new
   // pair rather than firing a second action.
+  //
+  // Every click also reports the selection, plain, extended, or toggled: the
+  // first click of a pair acts on the row on its way to the pair's action,
+  // and the second click reports it again on top of firing that action.
   const lastClick = useRef(0);
-  const handleClick = () => {
+  const handleClick = (event: MouseEvent) => {
     const now = Date.now();
-    if (now - lastClick.current < DOUBLE_CLICK_MS) {
+    const isPair = now - lastClick.current < DOUBLE_CLICK_MS;
+    lastClick.current = isPair ? 0 : now;
+
+    if (isPair) {
       if (entry.isDirectory) {
         onToggle(entry.path);
       } else {
         onOpen(entry.path);
       }
-      lastClick.current = 0;
-    } else {
-      lastClick.current = now;
     }
+
+    onRowClick(entry.path, {
+      shift: event.modifiers.shift,
+      ctrl: event.modifiers.ctrl,
+    });
   };
 
   return (
     <box
+      id={entry.path}
       flexDirection="row"
       paddingLeft={entry.depth * 2}
       gap={1}
+      backgroundColor={surface}
       onMouseUp={handleClick}
     >
       {/*
         The indicator is its own single-click target: one click on it toggles the
-        folder, without needing the second click of a pair. The event is stopped
-        here so it never reaches the row's double-click timer above — a click on
-        the indicator is a whole action, not the first half of a pair. Stopping
-        the event also keeps it from bubbling to the panel's focus handler, so the
-        indicator reports the selection itself before halting propagation.
+        folder, without needing the second click of a pair, and reports the
+        selection on the way, the same as a click on the rest of the row. The
+        event is stopped here so it never reaches the row's double-click timer
+        above — a click on the indicator is a whole action, not the first half
+        of a pair. Stopping the event also keeps it from bubbling to the
+        panel's focus handler, so the indicator reports the selection itself
+        before halting propagation.
       */}
       <text
-        fg={palette.text}
+        fg={indicatorColor}
         width={INDICATOR_WIDTH}
         flexShrink={0}
         onMouseUp={(e) => {
           onSelect();
+          onRowClick(entry.path, {
+          shift: e.modifiers.shift,
+          ctrl: e.modifiers.ctrl,
+        });
           onToggle(entry.path);
           e.stopPropagation();
         }}
@@ -176,13 +259,14 @@ function TreeRow({
         flexShrink={0}
       />
       {/*
-        The name takes the muted tone when the entry is matched by the repo's
-        ignore rules, the one dimmest foreground in the palette — the same
-        de-emphasis VSCode gives gitignored entries. The indicator keeps the
-        primary tone: it is a control, not entry text.
+        The name's foreground is the cursor's channel: the row the keyboard is on
+        paints in the accent tone, a foreground of its own, so the cursor reads
+        differently from a selection even when both land on the same row. An
+        ignored entry loses its muted tone to the cursor — the cursor is the
+        stronger signal, the row the keyboard is on.
       */}
       <text
-        fg={entry.ignored ? palette.muted : palette.text}
+        fg={nameColor}
         flexGrow={1}
         wrapMode="none"
         truncate
@@ -197,17 +281,26 @@ function TreeRow({
  * The file-tree panel: a bordered, titled pane listing the given entries.
  *
  * The panel is fully presentational. It is handed the entries, the set of open
- * directories, and the callbacks, and it renders exactly what it is given. All
- * tree state — which directories are open, what a directory contains — lives in
- * the store (`src/utils/fs-tree.ts`), so the panel never owns or mutates it.
+ * directories, the selected paths, the cursor, and the callbacks, and it renders
+ * exactly what it is given. All tree state — which directories are open, what
+ * each directory contains, which rows are selected, which row the cursor is on —
+ * lives in the stores, so the panel never owns or mutates it.
+ *
+ * The one thing the panel owns is the scroll position: when the cursor moves to a
+ * row that is out of view — a keypress, a jump, or a mouse click — the panel
+ * scrolls the cursor's row into view, so the row the keyboard is on is never
+ * hidden above or below the fold.
  */
 export function FileTreePanel({
   entries,
   openPaths,
+  selectedPaths,
+  cursorPath,
   width,
   focused,
   onToggle,
   onOpen,
+  onRowClick,
   onSelect,
 }: FileTreePanelProps) {
   const borderColor = focused ? palette.highlight : palette.borderDim;
@@ -222,6 +315,23 @@ export function FileTreePanel({
   const trackColor = palette.muted;
   const thumbColor = focused ? palette.accent : palette.muted;
   const arrowColor = focused ? palette.accent : palette.textDim;
+
+  // The scroll position lives here, on the panel, the one piece of state the
+  // panel owns: the cursor is decided by the parent, but keeping the cursor's row
+  // in view is the panel's job, the same way the editor panel keeps the caret's
+  // line in view.
+  const scrollRef = useRef<ScrollBoxRenderable | null>(null);
+
+  // When the cursor moves, scroll its row into view. The effect runs after the
+  // rows have re-rendered with the new cursor, so the row the cursor names is
+  // already on screen (or in the scrollbox's content) by the time this runs, and
+  // "nearest" moves it the least — a row already in view is left alone, so moving
+  // the cursor within the visible rows never jitters the scroll.
+  useEffect(() => {
+    if (cursorPath !== null) {
+      scrollRef.current?.scrollChildIntoView(cursorPath, { align: "nearest" });
+    }
+  }, [cursorPath]);
 
   return (
     <box
@@ -242,6 +352,7 @@ export function FileTreePanel({
       onMouseScroll={onSelect}
     >
       <scrollbox
+        ref={scrollRef}
         scrollY
         flexGrow={1}
         verticalScrollbarOptions={{
@@ -258,9 +369,12 @@ export function FileTreePanel({
             key={entry.path}
             entry={entry}
             background={backgroundColor}
+            selected={selectedPaths.has(entry.path)}
+            cursor={cursorPath === entry.path}
             open={openPaths.has(entry.path)}
             onToggle={onToggle}
             onOpen={onOpen}
+            onRowClick={onRowClick}
             onSelect={onSelect}
           />
         ))}
