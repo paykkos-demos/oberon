@@ -23,6 +23,14 @@ async function main() {
     exitOnCtrlC: false,
     // Terminal background behind the panel.
     backgroundColor: palette.background,
+    // The welcome view plays a 30 fps video, and the terminal repaints it many
+    // times a second. With the default `synchronizedOutput: "auto"` OpenTUI
+    // drops the DEC mode 2026 wrapper whenever the terminal didn't report mode
+    // 2026 support (or the app runs under tmux/screen/Zellij or over SSH), and
+    // the terminal then paints each frame line-by-line as the rows land — the
+    // video "flickers". Forcing `"always"` wraps every painted frame so the
+    // terminal shows each frame whole, which is what kills the flicker.
+    synchronizedOutput: "always",
   });
 
   const root = createRoot(renderer);
