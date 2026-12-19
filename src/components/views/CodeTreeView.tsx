@@ -9,19 +9,23 @@
  * written to disk. The layout is a flex row, so the two panes split the
  * terminal width; the tree is given a fixed, narrower width than the editor.
  *
- * Focus and the editor buffer both live in Zustand stores, the single source of
- * truth: the view reads the focused panel from the focus store and the buffer
- * from the editor store, and passes them down to each panel as props. Each
- * panel reports a click via its `onSelect` callback, and the view turns that
- * into a focus change.
+ * Focus, the editor buffer, and the tree's selection and cursor all live in
+ * Zustand stores, the single source of truth: the view reads the focused panel
+ * from the focus store, the buffer from the editor store, and the selected rows
+ * and the cursor from the selection store, and passes them down to each panel as
+ * props. Each panel reports a click via its `onSelect` callback, and the view
+ * turns that into a focus change; the tree additionally reports a click on a row
+ * — plain, extended, or toggled — and the view turns that into a selection, and
+ * the view routes the keyboard to the selection store when the tree holds focus.
  */
 import { useEffect, useRef } from "react";
-import { useOnResize } from "@opentui/react";
+import { useKeyboard, useOnResize } from "@opentui/react";
 import { CodeEditorPanel } from "../ui-elements/CodeEditorPanel";
 import { FileTreePanel } from "../ui-elements/FileTreePanel";
 import { useDirectoryTree } from "../../utils/fs-tree";
 import { useFocusStore } from "../../store/focus";
 import { useEditorStore } from "../../store/editor";
+import { useSelectionStore } from "../../store/selection";
 import { palette } from "../../theme";
 import { TREE_PANEL_WIDTH, PANEL_GAP } from "../../layout";
 import { bumpRepaint } from "../../utils/repaint";
@@ -39,9 +43,9 @@ const RESIZE_SETTLE_MS = 100;
  * Composes the two panel elements side by side: the live file tree on the left
  * with a fixed width, the code editor on the right taking the remaining space.
  *
- * The view reads the focused panel and the editor buffer from the stores and
- * passes them down to each panel as props. Clicking a panel gives it focus; the
- * previously focused panel loses it.
+ * The view reads the focused panel, the editor buffer, and the tree's selection
+ * from the stores and passes them down to each panel as props. Clicking a panel
+ * gives it focus; the previously focused panel loses it.
  */
 export function CodeTreeView() {
   const focused = useFocusStore((s) => s.focused);
@@ -66,7 +70,27 @@ export function CodeTreeView() {
   // owns which directories are open and what each contains, and it re-reads a
   // directory whenever the filesystem reports a change, so the rows below are
   // always current without the view polling the disk.
-  const { entries, openPaths, toggle } = useDirectoryTree();
+  const { entries, openPaths, toggle: toggleDirectory } = useDirectoryTree();
+
+  // The selection, sourced from the selection store: which rows are selected,
+  // which row the cursor is on, and the anchor a range extends from. The store
+  // owns the selected paths and the cursor, the same way it owns which
+  // directories are open, and the view hands them down to the panel as props;
+  // the panel reports a click on a row — plain, extended, or toggled — and the
+  // view turns that into a store action.
+  const selectedPaths = useSelectionStore((s) => s.selectedPaths);
+  const cursorPath = useSelectionStore((s) => s.cursorPath);
+  const select = useSelectionStore((s) => s.select);
+  const extend = useSelectionStore((s) => s.extend);
+  const toggle = useSelectionStore((s) => s.toggle);
+  const clear = useSelectionStore((s) => s.clear);
+  const moveCursor = useSelectionStore((s) => s.moveCursor);
+  const setCursor = useSelectionStore((s) => s.setCursor);
+  const selectAll = useSelectionStore((s) => s.selectAll);
+
+  // The visible rows, in the order they are listed: the domain the cursor
+  // walks and the range selection grows over, the same domain the panel paints.
+  const visibleOrder = entries.map((entry) => entry.path);
 
   // A terminal resize re-lays-out and repaints, but it never reconfigures the
   // image renderables, so on terminals that do not re-emit image data across a
@@ -97,6 +121,72 @@ export function CodeTreeView() {
     };
   }, []);
 
+  // The keyboard model, routed here rather than in the panel: the panel stays
+  // presentational and the view decides what each key means, the same way it
+  // decides what a click means. The handler is gated on the focus store, so the
+  // tree only acts on keys while it holds focus; when the editor holds it, the
+  // very same keys type into the buffer instead.
+  //
+  // The model is one-shot, with no "extend mode" to enter or leave: the arrows
+  // move the cursor and leave the selection alone, while Space, the range key,
+  // and select-all act on the selection. A modifier held on an arrow is never
+  // required — the dedicated keys (Space, v, a, Enter) carry the whole model,
+  // the way a mouse's modifier keys carry it, so the two input devices drive one
+  // shared state.
+  useKeyboard((key) => {
+    if (focused !== "tree") return;
+
+    let handled = true;
+
+    switch (key.name) {
+      case "up":
+        moveCursor(-1, visibleOrder);
+        break;
+      case "down":
+        moveCursor(1, visibleOrder);
+        break;
+      case "home":
+        if (visibleOrder.length > 0) setCursor(visibleOrder[0]);
+        break;
+      case "end":
+        if (visibleOrder.length > 0) setCursor(visibleOrder[visibleOrder.length - 1]);
+        break;
+      case "space":
+        if (cursorPath !== null) toggle(cursorPath);
+        break;
+      case "v":
+        if (cursorPath !== null) extend(cursorPath, visibleOrder);
+        break;
+      case "a":
+        selectAll(visibleOrder);
+        break;
+      case "escape":
+        clear();
+        break;
+      case "return":
+      case "linefeed": {
+        // Activate the cursor row: a directory toggles open or closed, a file
+        // opens in the editor. The row's kind decides, read from the entry the
+        // cursor names, the same domain the panel lists.
+        if (cursorPath !== null) {
+          const entry = entries.find((e) => e.path === cursorPath);
+          if (entry?.isDirectory) toggleDirectory(cursorPath);
+          else if (entry) open(cursorPath);
+        }
+        break;
+      }
+      default:
+        handled = false;
+        break;
+    }
+
+    // A handled key belongs to the tree, so it is stopped here: the renderable
+    // handlers below (the editor's textarea) never see it.
+    if (handled) {
+      key.preventDefault();
+    }
+  });
+
   return (
     <box
       width="100%"
@@ -109,8 +199,15 @@ export function CodeTreeView() {
       <FileTreePanel
         entries={entries}
         openPaths={openPaths}
-        onToggle={toggle}
+        selectedPaths={selectedPaths}
+        cursorPath={cursorPath}
+        onToggle={toggleDirectory}
         onOpen={open}
+        onRowClick={(path, modifiers) => {
+          if (modifiers.ctrl) toggle(path);
+          else if (modifiers.shift) extend(path, visibleOrder);
+          else select(path);
+        }}
         width={TREE_PANEL_WIDTH}
         focused={focused === "tree"}
         onSelect={() => setFocus("tree")}
