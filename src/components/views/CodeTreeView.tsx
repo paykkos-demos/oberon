@@ -21,11 +21,13 @@
 import { useEffect, useRef } from "react";
 import { useKeyboard, useOnResize } from "@opentui/react";
 import { CodeEditorPanel } from "../ui-elements/CodeEditorPanel";
+import { ContextMenu } from "../ui-elements/ContextMenu";
 import { FileTreePanel } from "../ui-elements/FileTreePanel";
 import { useDirectoryTree } from "../../utils/fs-tree";
 import { useFocusStore } from "../../store/focus";
 import { useEditorStore } from "../../store/editor";
 import { useSelectionStore } from "../../store/selection";
+import { useContextMenuStore, isContextMenuOpen } from "../../store/context-menu";
 import { palette } from "../../theme";
 import { TREE_PANEL_WIDTH, PANEL_GAP } from "../../layout";
 import { bumpRepaint } from "../../utils/repaint";
@@ -88,6 +90,39 @@ export function CodeTreeView() {
   const setCursor = useSelectionStore((s) => s.setCursor);
   const selectAll = useSelectionStore((s) => s.selectAll);
 
+  // The context menu, sourced from the context-menu store: whether it is open,
+  // the rows it acts on, where it is anchored, and which option is highlighted.
+  // The store owns the menu's state, the same way it owns the selection, and the
+  // view reports a right-click on a row through the actions below, which the
+  // store turns into an open menu.
+  const openMenu = useContextMenuStore((s) => s.openMenu);
+  const closeMenu = useContextMenuStore((s) => s.closeMenu);
+  const moveHighlight = useContextMenuStore((s) => s.moveHighlight);
+  const activateMenuItem = useContextMenuStore((s) => s.activate);
+
+  // A right-click on a row opens the menu over the selection. The convention, the
+  // same one Finder and VSCode use: a right-click on an unselected row selects it
+  // (sole selection, and the cursor moves to it), then the menu opens over that
+  // one row; a right-click on a row that is already part of a selection leaves the
+  // selection alone, and the menu opens over the whole selection. The selection is
+  // read from the store at the moment of the click, so the menu always acts on the
+  // selection as it stands, never on a stale snapshot.
+  const handleRowContextMenu = (path: string, x: number, y: number) => {
+    const { selectedPaths: current, select: selectRow } = useSelectionStore.getState();
+    let targets: string[];
+    if (current.has(path)) {
+      // The row is already part of the selection: the menu acts on the whole
+      // selection, the same rows the selection highlights.
+      targets = [...current];
+    } else {
+      // The row is not selected: a right-click selects just that row, the way a
+      // plain click does, and the menu acts on it alone.
+      selectRow(path);
+      targets = [path];
+    }
+    openMenu(targets, { x, y });
+  };
+
   // The visible rows, in the order they are listed: the domain the cursor
   // walks and the range selection grows over, the same domain the panel paints.
   const visibleOrder = entries.map((entry) => entry.path);
@@ -123,17 +158,46 @@ export function CodeTreeView() {
 
   // The keyboard model, routed here rather than in the panel: the panel stays
   // presentational and the view decides what each key means, the same way it
-  // decides what a click means. The handler is gated on the focus store, so the
-  // tree only acts on keys while it holds focus; when the editor holds it, the
-  // very same keys type into the buffer instead.
+  // decides what a click means. Two gates decide where a key goes, in order:
   //
-  // The model is one-shot, with no "extend mode" to enter or leave: the arrows
-  // move the cursor and leave the selection alone, while Space, the range key,
-  // and select-all act on the selection. A modifier held on an arrow is never
+  //  - the context menu: while it is open it is modal and owns the keyboard, so
+  //    the arrows move its highlight, Enter activates, and Escape closes, and no
+  //    key reaches the panels beneath it;
+  //  - the focus store: when the menu is closed, the tree only acts on keys while
+  //    it holds focus; when the editor holds it, the very same keys type into the
+  //    buffer instead.
+  //
+  // The tree's model is one-shot, with no "extend mode" to enter or leave: the
+  // arrows move the cursor and leave the selection alone, while Space, the range
+  // key, and select-all act on the selection. A modifier held on an arrow is never
   // required — the dedicated keys (Space, v, a, Enter) carry the whole model,
   // the way a mouse's modifier keys carry it, so the two input devices drive one
   // shared state.
   useKeyboard((key) => {
+    // The context menu is modal: while it is open, it owns the keyboard, and the
+    // keys below never run. The arrows move the highlight, Enter activates the
+    // highlighted option, and Escape closes the menu; every other key is consumed,
+    // so nothing leaks into the panels beneath it.
+    if (isContextMenuOpen()) {
+      switch (key.name) {
+        case "up":
+          moveHighlight(-1);
+          break;
+        case "down":
+          moveHighlight(1);
+          break;
+        case "return":
+        case "linefeed":
+          activateMenuItem();
+          break;
+        case "escape":
+          closeMenu();
+          break;
+      }
+      key.preventDefault();
+      return;
+    }
+
     if (focused !== "tree") return;
 
     let handled = true;
@@ -208,6 +272,7 @@ export function CodeTreeView() {
           else if (modifiers.shift) extend(path, visibleOrder);
           else select(path);
         }}
+        onRowContextMenu={handleRowContextMenu}
         width={TREE_PANEL_WIDTH}
         focused={focused === "tree"}
         onSelect={() => setFocus("tree")}
@@ -225,6 +290,16 @@ export function CodeTreeView() {
         }}
         onSelect={() => setFocus("editor")}
       />
+
+      {/*
+        The context menu: a modal overlay that renders above both panels, anchored
+        at the pointer. It reads its state — whether it is open, where it is
+        anchored, which option is highlighted — from the context-menu store, and
+        reports an activation, a highlight, or a close through the store's actions.
+        When it is closed it renders nothing, so the panels beneath it keep
+        receiving the pointer.
+      */}
+      <ContextMenu />
     </box>
   );
 }

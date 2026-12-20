@@ -62,12 +62,18 @@ import {
   createMockMouse,
   createMockKeys,
   KeyCodes,
+  MouseButtons,
 } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { CodeTreeView } from "../src/components/views/CodeTreeView";
 import { treeRoot } from "../src/utils/fs-tree";
 import { useTreeStore } from "../src/store/tree";
 import { useSelectionStore } from "../src/store/selection";
+import {
+  CONTEXT_MENU_ITEMS,
+  useContextMenuStore,
+} from "../src/store/context-menu";
+import { isExcluded } from "../src/config";
 import { palette } from "../src/theme";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -136,6 +142,13 @@ const MUTED = palette.muted.toLowerCase(); // #565f89 — the "dim" tone an igno
 const ACCENT = palette.accent.toLowerCase(); // #7aa2f7 — the cursor's channel: the name and indicator of the row the keyboard is on
 const SELECTED_BG = palette.surfaceHover.toLowerCase(); // #2a2f45 — the raised hover surface a selected row sits on
 const SURFACE_BG = palette.surfaceFocus.toLowerCase(); // #1f2335 — the focused panel's own surface, an unselected row's bg
+
+// The context menu's own tones, read from the same palette. The highlighted
+// option paints on the raised hover surface (the selection's own highlight) with a
+// bright label, the same two tones a selected row carries; the rest sit on the
+// menu's own surface with a dim label.
+const MENU_SURFACE = palette.panel.toLowerCase(); // #16161e — the menu's surface, a non-highlighted option's bg
+const MENU_DIM = palette.textDim.toLowerCase(); // #a9b1d6 — the label tone of a non-highlighted option
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = "") {
@@ -221,26 +234,37 @@ function fgAt(grid: Cell[][], hit: RowHit): string {
 }
 
 /**
- * Read one directory the way the store does — directories first, then
- * case-insensitive alphabetical — so the harness knows what the tree SHOULD
- * list without deciding what it lists.
+ * Read one directory the way the store does — apply the config's exclusion rules,
+ * then directories first, then case-insensitive alphabetical — so the harness knows
+ * what the tree SHOULD list without deciding what it lists. An entry an enabled
+ * rule matches is no row at all, exactly as in the store's snapshot, so the harness
+ * never expects an excluded entry (such as `.git`) to render.
  */
 interface DirListing {
   name: string;
   isDirectory: boolean;
 }
 function listDirectory(dir: string): DirListing[] {
-  const entries = fs.readdirSync(dir, { withFileTypes: true }).map((dirent) => ({
-    name: dirent.name,
-    isDirectory: dirent.isDirectory(),
-  }));
+  const entries = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .map((dirent) => {
+      // The exclusion rules match the path relative to the tree root, `/`-separated,
+      // the same domain the store's snapshot uses, so an entry is hidden only when
+      // the rules hide it — never by the raw listing alone.
+      const relPath = path
+        .relative(treeRoot, path.join(dir, dirent.name))
+        .split(path.sep)
+        .join("/");
+      return { name: dirent.name, isDirectory: dirent.isDirectory(), hidden: isExcluded(relPath) };
+    })
+    .filter((entry) => !entry.hidden);
   entries.sort((a, b) => {
     if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
     const x = a.name.toLowerCase();
     const y = b.name.toLowerCase();
     return x < y ? -1 : x > y ? 1 : 0;
   });
-  return entries;
+  return entries.map(({ name, isDirectory }) => ({ name, isDirectory }));
 }
 
 /**
@@ -372,16 +396,17 @@ async function clickName(
 /**
  * Puts the tree back into a known, fully-visible state before a keyboard state
  * runs: every open directory is closed, so the visible rows are exactly the root's
- * entries, and the selection store is reset to its initial state — no selection, no
- * anchor, no cursor — so a keypress starts from a clean slate rather than from
+ * entries; the selection store is reset to its initial state — no selection, no
+ * anchor, no cursor; and the context menu is closed, so no state starts from
  * whatever the previous state left behind.
  *
  * The tree store is written through its own `toggle` action (the same action a
- * click uses), and the selection store through `setState`, because the store has no
+ * click uses), the selection store through `setState` — because the store has no
  * single action that both empties the selection and clears the cursor and the
- * anchor at once.
+ * anchor at once — and the context menu through its own `closeMenu` action.
  */
 async function resetTree(capture: Capture): Promise<void> {
+  closeMenu();
   const { openPaths } = useTreeStore.getState();
   for (const dir of openPaths) useTreeStore.getState().toggle(dir);
   useSelectionStore.setState({
@@ -425,6 +450,154 @@ async function pressSequence(
     await sleep(KEY_SETTLE_MS);
   }
   return captureGrid(capture);
+}
+
+/**
+ * The context-menu states.
+ *
+ * The menu is a modal overlay anchored at the pointer, so the harness drives it
+ * the way a user does: a right-click on a row opens it over the selection, the
+ * arrows move the highlight, Enter or a click on an option activates it, and
+ * Escape or a click on the backdrop closes it. Every state reads the menu's
+ * rendered colors from the grid and the menu's state from the store, so each
+ * assertion is derived from the rendered frame itself.
+ *
+ * The menu's geometry is computed the way the element computes it — anchored at
+ * the pointer, pulled back the least that fits so it never hangs off the edge of
+ * the screen — and the option's row is read from the grid at that position.
+ */
+
+/** The terminal's cell grid, the domain the menu's anchor and geometry live in. */
+const TERM_WIDTH = 80;
+const TERM_HEIGHT = 24;
+
+interface MenuGeometry {
+  /** The row the menu's top border sits on. */
+  top: number;
+  /** The column the menu's left border sits on. */
+  left: number;
+  /** The menu's width, border and padding included. */
+  width: number;
+  /** The menu's height, border included. */
+  height: number;
+}
+
+/**
+ * The menu's geometry, computed exactly the way the element computes it: the menu
+ * is anchored at the pointer, but it never hangs off the edge of the screen, so it
+ * is pulled back the least that fits. The menu's height is its options plus its
+ * border, and its width is decided by the longest label, the same two numbers the
+ * element reads from the options themselves.
+ */
+function menuGeometry(anchor: { x: number; y: number }): MenuGeometry {
+  const height = CONTEXT_MENU_ITEMS.length + 2;
+  const width =
+    Math.max(...CONTEXT_MENU_ITEMS.map((item) => item.label.length)) + 4;
+  return {
+    top: Math.max(0, Math.min(anchor.y, TERM_HEIGHT - height)),
+    left: Math.max(0, Math.min(anchor.x, TERM_WIDTH - width)),
+    width,
+    height,
+  };
+}
+
+/**
+ * The option the menu renders at the given index, read from the rendered frame.
+ *
+ * The option's surface (bg) is the option box's own background — the raised hover
+ * surface when highlighted, the menu's surface otherwise — and the label's
+ * foreground (fg) is the label's tone, the bright primary text when highlighted,
+ * the dim secondary tone otherwise. Both are read from the label's first character,
+ * which carries the option's surface beneath it and the label's tone.
+ */
+interface MenuOption {
+  /** The option's label, as rendered. */
+  label: string;
+  /** The option's surface: the option box's background. */
+  bg: string;
+  /** The label's tone: the option's label color. */
+  fg: string;
+}
+function readMenuOption(grid: Cell[][], index: number): MenuOption {
+  const { anchor } = useContextMenuStore.getState();
+  const empty: MenuOption = { label: "", bg: "(none)", fg: "(none)" };
+  if (!anchor) return empty;
+  const { top, left } = menuGeometry(anchor);
+  const row = grid[top + 1 + index];
+  if (!row) return empty;
+  // The option box's surface fills its row, read from the label's first character.
+  const labelX = left + 2;
+  const first = row[labelX];
+  const bg = first ? first.bg || "(none)" : "(none)";
+  // The label's text and tone: read the option box's row, collecting the
+  // non-space characters from the option box's left edge. The labels carry no
+  // spaces, so the first run of non-space cells is the label itself.
+  let label = "";
+  let fg = "(none)";
+  for (let x = labelX; x < row.length; x++) {
+    const ch = row[x].ch;
+    if (ch === " ") break;
+    label += ch;
+    if (fg === "(none)") fg = row[x].fg || "(none)";
+  }
+  return { label, bg, fg };
+}
+
+/**
+ * Right-clicks the row that renders `display`: it locates the row from the current
+ * frame, then right-clicks it — the indicator cell (`onName: false`) or the name
+ * area (`onName: true`) — and finally clears the native text selection so the next
+ * color read is not contaminated.
+ *
+ * A right-click on a row reports the context-menu gesture with the pointer's
+ * position, and the view turns that into an open menu over the selection. The
+ * coordinates are read from a fresh stable capture, so the click always lands on
+ * the row as it is currently rendered, whatever its position.
+ *
+ * The click's own position is returned, the cell the pointer landed on, so a state
+ * can assert the menu is anchored exactly where the pointer was.
+ */
+async function rightClickRow(
+  capture: Capture,
+  renderer: { clearSelection(): void },
+  mouse: ReturnType<typeof createMockMouse>,
+  display: string,
+  onName: boolean,
+): Promise<{ x: number; y: number }> {
+  const frame = await stableCapture(capture);
+  const grid = buildGrid(frame);
+  const hit = findRow(grid, display);
+  if (!hit) throw new Error(`'${display}' row not found`);
+  const x = onName ? hit.nameX + 1 : hit.nameX - INDICATOR_OFFSET;
+  await mouse.click(x, hit.y, MouseButtons.RIGHT);
+  renderer.clearSelection();
+  return { x, y: hit.y };
+}
+
+/**
+ * Puts the context menu back into a known, closed state before a state runs, so a
+ * state starts from a clean slate rather than from whatever the previous state
+ * left behind: the menu is closed, and its target, anchor, and highlight are reset.
+ */
+function closeMenu(): void {
+  useContextMenuStore.getState().closeMenu();
+}
+
+/**
+ * The cell the pointer must land on to act on the option at the given index.
+ *
+ * The option's row is computed the way the element computes it: the menu is
+ * anchored at the pointer and pulled back the least that fits, and the option
+ * boxes stack from the top border down. The column is safely inside the label —
+ * two cells past its first character, well inside every option's box, whatever
+ * the label's length — so the pointer always lands on the option, never on its
+ * edge or on the border around it.
+ */
+function optionPos(index: number): { x: number; y: number } {
+  const { anchor } = useContextMenuStore.getState();
+  if (!anchor) return { x: 0, y: 0 };
+  const { top, left } = menuGeometry(anchor);
+  return { x: left + 4, y: top + 1 + index };
 }
 
 async function main() {
@@ -796,9 +969,14 @@ async function main() {
   // open directory and the tree must show it; delete it and the tree must lose
   // it. Both are polled on a real-time deadline, because filesystem events
   // arrive asynchronously.
+  //
+  // The probe name must fit the panel's name column, or the row is rendered
+  // truncated and the poll never sees it. At the target directory's depth the
+  // column is 20 cells, so the name is a fixed prefix plus a base-36 timestamp
+  // — unique per run and short enough to render in full.
   console.log("\n=== state 8: watcher reports a changed directory ===");
   {
-    const probeName = `__tree_probe_${Date.now()}.txt`;
+    const probeName = `__tp_${Date.now().toString(36)}.txt`;
     const probePath = path.join(dirPath, probeName);
     try {
       fs.writeFileSync(probePath, "probe\n");
@@ -1313,6 +1491,408 @@ async function main() {
       sel.selectedPaths.size === 0,
       `[${[...sel.selectedPaths].join(", ")}]`,
     );
+  }
+
+  console.log(
+    "\n=== state 19: right-click on an unselected row selects it and opens the menu ===",
+  );
+  {
+    await resetTree(capture);
+    // The target directory is unselected: resetTree emptied the selection. A
+    // right-click on its name area selects it and opens the menu over it.
+    const pos = await rightClickRow(capture, renderer, mouse, dirDisplay, true);
+
+    // The right-click selected the row: the selection holds that one row, and the
+    // cursor moved to it, the same two things a plain click does.
+    const sel = useSelectionStore.getState();
+    check(
+      "right-click selects the row",
+      sel.selectedPaths.size === 1 && sel.selectedPaths.has(dirPath),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "right-click moves the cursor to the row",
+      sel.cursorPath === dirPath,
+      `cursor ${sel.cursorPath}`,
+    );
+
+    // The menu opened over that one row, anchored exactly where the pointer was,
+    // with the first option highlighted.
+    const menu = useContextMenuStore.getState();
+    check("the menu opened", menu.open === true, `open=${menu.open}`);
+    check(
+      "the menu's target is the row alone",
+      menu.targetPaths.length === 1 && menu.targetPaths[0] === dirPath,
+      `[${menu.targetPaths.join(", ")}]`,
+    );
+    check(
+      "the menu is anchored at the pointer",
+      menu.anchor !== null &&
+        menu.anchor.x === pos.x &&
+        menu.anchor.y === pos.y,
+      `anchor ${JSON.stringify(menu.anchor)} want {x:${pos.x},y:${pos.y}}`,
+    );
+    check(
+      "the menu highlights the first option",
+      menu.highlightedIndex === 0,
+      `highlightedIndex=${menu.highlightedIndex}`,
+    );
+
+    // The menu renders the four options, and the highlighted one — the first —
+    // sits on the raised hover surface with a bright label, while the rest sit on
+    // the menu's own surface with a dim label.
+    const grid = await captureGrid(capture);
+    const opt0 = readMenuOption(grid, 0);
+    const opt1 = readMenuOption(grid, 1);
+    const opt2 = readMenuOption(grid, 2);
+    const opt3 = readMenuOption(grid, 3);
+    check(
+      "the menu lists the four options",
+      opt0.label === "Open" &&
+        opt1.label === "Rename" &&
+        opt2.label === "Delete" &&
+        opt3.label === "Move",
+      `[${opt0.label}, ${opt1.label}, ${opt2.label}, ${opt3.label}]`,
+    );
+    check(
+      "the highlighted option is on the raised hover surface",
+      opt0.bg === SELECTED_BG,
+      `${opt0.bg} want ${SELECTED_BG}`,
+    );
+    check(
+      "the highlighted option has a bright label",
+      opt0.fg === TEXT,
+      `${opt0.fg} want ${TEXT}`,
+    );
+    check(
+      "the unhighlighted options are on the menu's surface",
+      opt1.bg === MENU_SURFACE &&
+        opt2.bg === MENU_SURFACE &&
+        opt3.bg === MENU_SURFACE,
+      `[${opt1.bg}, ${opt2.bg}, ${opt3.bg}]`,
+    );
+    check(
+      "the unhighlighted options have a dim label",
+      opt1.fg === MENU_DIM && opt2.fg === MENU_DIM && opt3.fg === MENU_DIM,
+      `[${opt1.fg}, ${opt2.fg}, ${opt3.fg}]`,
+    );
+  }
+
+  console.log(
+    "\n=== state 20: the arrows move the menu's highlight, wrapping at both ends ===",
+  );
+  {
+    await resetTree(capture);
+    // Open the menu over the target directory, so the arrows have a menu to walk.
+    await rightClickRow(capture, renderer, mouse, dirDisplay, true);
+
+    // The down arrow moves the highlight down one option: from the first (Open) to
+    // the second (Rename).
+    let grid = await pressSequence(keys, [KeyCodes.ARROW_DOWN], capture);
+    let menu = useContextMenuStore.getState();
+    check(
+      "down moves the highlight to the second option",
+      menu.highlightedIndex === 1,
+      `highlightedIndex=${menu.highlightedIndex}`,
+    );
+    check(
+      "the second option is now highlighted",
+      readMenuOption(grid, 1).bg === SELECTED_BG &&
+        readMenuOption(grid, 1).fg === TEXT &&
+        readMenuOption(grid, 0).bg === MENU_SURFACE &&
+        readMenuOption(grid, 0).fg === MENU_DIM,
+      `opt1=${JSON.stringify(readMenuOption(grid, 1))} opt0=${JSON.stringify(readMenuOption(grid, 0))}`,
+    );
+
+    // The up arrow moves it back up one option: from the second (Rename) to the
+    // first (Open).
+    grid = await pressSequence(keys, [KeyCodes.ARROW_UP], capture);
+    menu = useContextMenuStore.getState();
+    check(
+      "up moves the highlight back to the first option",
+      menu.highlightedIndex === 0,
+      `highlightedIndex=${menu.highlightedIndex}`,
+    );
+
+    // Walking down past the last option wraps to the first, and walking up past the
+    // first wraps to the last: the highlight never leaves the list.
+    grid = await pressSequence(keys, [KeyCodes.ARROW_DOWN, KeyCodes.ARROW_DOWN, KeyCodes.ARROW_DOWN, KeyCodes.ARROW_DOWN], capture);
+    menu = useContextMenuStore.getState();
+    check(
+      "down past the last option wraps to the first",
+      menu.highlightedIndex === 0,
+      `highlightedIndex=${menu.highlightedIndex}`,
+    );
+
+    grid = await pressSequence(keys, [KeyCodes.ARROW_UP], capture);
+    menu = useContextMenuStore.getState();
+    check(
+      "up past the first option wraps to the last",
+      menu.highlightedIndex === CONTEXT_MENU_ITEMS.length - 1,
+      `highlightedIndex=${menu.highlightedIndex} want ${CONTEXT_MENU_ITEMS.length - 1}`,
+    );
+
+    // The wrapped highlight still paints the four options, with the highlighted one
+    // on the raised hover surface and the rest on the menu's surface.
+    const optLast = readMenuOption(grid, CONTEXT_MENU_ITEMS.length - 1);
+    check(
+      "the wrapped highlight is on the raised hover surface",
+      optLast.bg === SELECTED_BG && optLast.fg === TEXT,
+      `last=${JSON.stringify(optLast)}`,
+    );
+  }
+
+  console.log(
+    "\n=== state 21: Enter activates the highlighted option and closes the menu, running no action ===",
+  );
+  {
+    await resetTree(capture);
+    // Open the menu over the target directory, with the first option (Open)
+    // highlighted.
+    await rightClickRow(capture, renderer, mouse, dirDisplay, true);
+    let menu = useContextMenuStore.getState();
+    check(
+      "the menu is open before activating",
+      menu.open === true,
+      `open=${menu.open}`,
+    );
+
+    // Enter activates the highlighted option. The menu is UI-only for now, so
+    // activating closes it and runs no action: the row stays selected, and no
+    // directory toggles or file opens.
+    await pressSequence(keys, [KeyCodes.RETURN], capture);
+    menu = useContextMenuStore.getState();
+    check(
+      "Enter closes the menu",
+      menu.open === false,
+      `open=${menu.open}`,
+    );
+    check(
+      "closing the menu drops its target, anchor, and highlight",
+      menu.targetPaths.length === 0 &&
+        menu.anchor === null &&
+        menu.highlightedIndex === 0,
+      `targets=${JSON.stringify(menu.targetPaths)} anchor=${JSON.stringify(menu.anchor)} highlightedIndex=${menu.highlightedIndex}`,
+    );
+
+    // No action ran: the selection is exactly what the right-click left it — the
+    // target directory alone, still selected — and the tree is unchanged.
+    const sel = useSelectionStore.getState();
+    check(
+      "activating runs no selection action",
+      sel.selectedPaths.size === 1 && sel.selectedPaths.has(dirPath),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "activating runs no tree action",
+      useTreeStore.getState().openPaths.has(dirPath) === false,
+      `openPaths=${JSON.stringify([...useTreeStore.getState().openPaths])}`,
+    );
+  }
+
+  console.log(
+    "\n=== state 22: a click on an option activates it and closes the menu ===",
+  );
+  {
+    await resetTree(capture);
+    // Open the menu over the target directory, with the first option (Open)
+    // highlighted.
+    await rightClickRow(capture, renderer, mouse, dirDisplay, true);
+
+    // Move the pointer onto the second option (Rename). A move over the option
+    // box fires its onMouseOver, which puts the highlight on it.
+    const pos = optionPos(1);
+    await mouse.moveTo(pos.x, pos.y);
+    await sleep(KEY_SETTLE_MS);
+    let menu = useContextMenuStore.getState();
+    check(
+      "moving over an option highlights it",
+      menu.highlightedIndex === 1,
+      `highlightedIndex=${menu.highlightedIndex}`,
+    );
+
+    // A click on the option activates it. The option box owns the mouseUp event
+    // (the menu sits above the backdrop), so the click's mouseUp runs the
+    // option's activate action, which closes the menu.
+    await mouse.click(pos.x, pos.y, MouseButtons.LEFT);
+    await sleep(KEY_SETTLE_MS);
+    menu = useContextMenuStore.getState();
+    check(
+      "a click on an option closes the menu",
+      menu.open === false,
+      `open=${menu.open}`,
+    );
+    check(
+      "closing the menu drops its target, anchor, and highlight",
+      menu.targetPaths.length === 0 &&
+        menu.anchor === null &&
+        menu.highlightedIndex === 0,
+      `targets=${JSON.stringify(menu.targetPaths)} anchor=${JSON.stringify(menu.anchor)} highlightedIndex=${menu.highlightedIndex}`,
+    );
+
+    // No action ran: the selection is exactly what the right-click left it — the
+    // target directory alone, still selected — and the tree is unchanged.
+    const sel = useSelectionStore.getState();
+    check(
+      "activating runs no selection action",
+      sel.selectedPaths.size === 1 && sel.selectedPaths.has(dirPath),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+    check(
+      "activating runs no tree action",
+      useTreeStore.getState().openPaths.has(dirPath) === false,
+      `openPaths=${JSON.stringify([...useTreeStore.getState().openPaths])}`,
+    );
+  }
+
+  console.log(
+    "\n=== state 23: Escape closes the menu, running no action ===",
+  );
+  {
+    await resetTree(capture);
+    // Open the menu over the target directory, which the right-click selects.
+    await rightClickRow(capture, renderer, mouse, dirDisplay, true);
+    let menu = useContextMenuStore.getState();
+    check(
+      "the menu is open before Escape",
+      menu.open === true,
+      `open=${menu.open}`,
+    );
+
+    // Escape closes the menu. The menu is modal, so the key reaches it before
+    // the focus gate: while it is open, Escape is the menu's own close, and the
+    // tree beneath never sees the key — the selection is left exactly as the
+    // right-click made it.
+    await pressSequence(keys, [KeyCodes.ESCAPE], capture);
+    menu = useContextMenuStore.getState();
+    check(
+      "Escape closes the menu",
+      menu.open === false,
+      `open=${menu.open}`,
+    );
+    check(
+      "closing the menu drops its target, anchor, and highlight",
+      menu.targetPaths.length === 0 &&
+        menu.anchor === null &&
+        menu.highlightedIndex === 0,
+      `targets=${JSON.stringify(menu.targetPaths)} anchor=${JSON.stringify(menu.anchor)} highlightedIndex=${menu.highlightedIndex}`,
+    );
+
+    // The selection is what the right-click left it: the target directory alone.
+    // Escape closed the menu, it did not clear the selection.
+    const sel = useSelectionStore.getState();
+    check(
+      "Escape closes the menu without touching the selection",
+      sel.selectedPaths.size === 1 && sel.selectedPaths.has(dirPath),
+      `[${[...sel.selectedPaths].join(", ")}]`,
+    );
+  }
+
+  console.log(
+    "\n=== state 24: a click on the backdrop closes the menu ===",
+  );
+  {
+    await resetTree(capture);
+    // Open the menu over the target directory, so there is a menu to dismiss.
+    await rightClickRow(capture, renderer, mouse, dirDisplay, true);
+    let menu = useContextMenuStore.getState();
+    check(
+      "the menu is open before the click",
+      menu.open === true,
+      `open=${menu.open}`,
+    );
+
+    // A click anywhere outside the menu box hits the backdrop, which closes the
+    // menu. The backdrop sits beneath the menu, so the click must land outside
+    // the menu's own box: the editor panel's area, far right of the tree and of
+    // the menu, is the backdrop.
+    await mouse.click(TERM_WIDTH - 2, 0, MouseButtons.LEFT);
+    await sleep(KEY_SETTLE_MS);
+    menu = useContextMenuStore.getState();
+    check(
+      "a click on the backdrop closes the menu",
+      menu.open === false,
+      `open=${menu.open}`,
+    );
+    check(
+      "closing the menu drops its target, anchor, and highlight",
+      menu.targetPaths.length === 0 &&
+        menu.anchor === null &&
+        menu.highlightedIndex === 0,
+      `targets=${JSON.stringify(menu.targetPaths)} anchor=${JSON.stringify(menu.anchor)} highlightedIndex=${menu.highlightedIndex}`,
+    );
+  }
+
+  console.log(
+    "\n=== state 25: a right-click within a multi-selection acts on the whole selection ===",
+  );
+  {
+    await resetTree(capture);
+    const visible = visiblePaths();
+
+    // Build a multi-selection: one Down walks the cursor onto the first row, and
+    // "a" selects every visible row, leaving the cursor on the first row and the
+    // anchor null (a select-all starts no range).
+    await pressSequence(keys, [KeyCodes.ARROW_DOWN, "a"], capture);
+    let sel = useSelectionStore.getState();
+    check(
+      "the multi-selection holds every visible row",
+      sel.selectedPaths.size === visible.length &&
+        visible.every((p) => sel.selectedPaths.has(p)),
+      `[${sel.selectedPaths.size} of ${visible.length}]`,
+    );
+    check(
+      "the cursor is on the first row, and the second row is a different row",
+      sel.cursorPath === visible[0] && visible[1] !== visible[0],
+      `cursor ${sel.cursorPath}`,
+    );
+
+    // Right-click the second row, which is part of the selection but is not the
+    // cursor's row: the cursor is on the first row, the pointer is on the second.
+    // A right-click on a row that is already selected leaves the selection alone —
+    // it does not collapse the selection to the row under the pointer — and the
+    // menu opens over the whole selection, the same rows the selection highlights,
+    // and never on the cursor's row alone.
+    const second = visible[1];
+    await rightClickRow(capture, renderer, mouse, path.basename(second), true);
+
+    sel = useSelectionStore.getState();
+    check(
+      "the right-click leaves the selection alone",
+      sel.selectedPaths.size === visible.length &&
+        visible.every((p) => sel.selectedPaths.has(p)),
+      `[${sel.selectedPaths.size} of ${visible.length}]`,
+    );
+    check(
+      "the right-click does not move the cursor",
+      sel.cursorPath === visible[0],
+      `cursor ${sel.cursorPath} want ${visible[0]}`,
+    );
+    check(
+      "the right-click does not move the anchor",
+      sel.anchorPath === null,
+      `anchor ${sel.anchorPath}`,
+    );
+
+    const menu = useContextMenuStore.getState();
+    check("the menu opened", menu.open === true, `open=${menu.open}`);
+    check(
+      "the menu's target is the whole selection, and nothing more",
+      menu.targetPaths.length === visible.length &&
+        visible.every((p) => menu.targetPaths.includes(p)),
+      `targets=[${menu.targetPaths.join(", ")}]`,
+    );
+
+    // The target is the whole selection, not the row under the cursor: it holds
+    // more than the cursor's row alone, and it includes the row under the pointer
+    // and every other selected row, the same set the selection highlights.
+    check(
+      "the menu does not act on the cursor's row alone",
+      menu.targetPaths.length > 1 && menu.targetPaths.includes(second),
+      `targets=[${menu.targetPaths.join(", ")}]`,
+    );
+
+    closeMenu();
   }
 
   await dispose();

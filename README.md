@@ -21,6 +21,17 @@ Because it is mouse-first, Oberon leans on terminal features that not every
 terminal supports — most importantly **inline images**, which it uses to draw
 file-type and syntax icons.
 
+## Recommended terminal
+
+We highly recommend **[iTerm2](https://iterm2.com)**. It supports everything
+Oberon relies on: inline images for the icon set, full mouse reporting, and the
+right-click events the file tree's context menu depends on.
+
+> [!IMPORTANT]
+> iTerm2 opens its own context menu on right-click by default, which intercepts
+> the event before it reaches Oberon. For Oberon's right-click to work, enable
+> **Settings → Pointer → "Right click reported to apps, does not open menu"**.
+
 ## Images and icons
 
 Oberon renders its file-type and syntax icons as **inline images**, drawn through

@@ -101,6 +101,13 @@ export interface FileTreePanelProps {
    * that means.
    */
   onRowClick: (path: string, modifiers: { shift: boolean; ctrl: boolean }) => void;
+  /**
+   * A row was right-clicked: the row's path, and the pointer's position at the
+   * moment of the click. The parent decides what that means — the convention is to
+   * select the row if it is not already selected, then open the context menu over
+   * the selection, anchored at the pointer.
+   */
+  onRowContextMenu: (path: string, x: number, y: number) => void;
   /** Called when the panel is clicked. The parent decides what that means. */
   onSelect: () => void;
 }
@@ -143,6 +150,7 @@ function TreeRow({
   onToggle,
   onOpen,
   onRowClick,
+  onRowContextMenu,
   onSelect,
 }: {
   entry: TreeEntry;
@@ -153,6 +161,7 @@ function TreeRow({
   onToggle: (path: string) => void;
   onOpen: (path: string) => void;
   onRowClick: (path: string, modifiers: { shift: boolean; ctrl: boolean }) => void;
+  onRowContextMenu: (path: string, x: number, y: number) => void;
   onSelect: () => void;
 }) {
   // Subscribe to the repaint token so this row re-renders after a settled resize.
@@ -197,6 +206,15 @@ function TreeRow({
   // and the second click reports it again on top of firing that action.
   const lastClick = useRef(0);
   const handleClick = (event: MouseEvent) => {
+    // A right-click is a gesture for the context menu, not for the row's own
+    // actions: it never toggles a folder or opens a file, and it never joins the
+    // double-click timer. The row simply reports the gesture, with the pointer's
+    // position, and the parent decides what it means.
+    if (event.button === 2) {
+      onRowContextMenu(entry.path, event.x, event.y);
+      return;
+    }
+
     const now = Date.now();
     const isPair = now - lastClick.current < DOUBLE_CLICK_MS;
     lastClick.current = isPair ? 0 : now;
@@ -239,12 +257,20 @@ function TreeRow({
         width={INDICATOR_WIDTH}
         flexShrink={0}
         onMouseUp={(e) => {
-          onSelect();
-          onRowClick(entry.path, {
-          shift: e.modifiers.shift,
-          ctrl: e.modifiers.ctrl,
-        });
-          onToggle(entry.path);
+          // The indicator is its own single-click target, and it stops propagation,
+          // so a right-click here is a whole gesture on its own: it reports the
+          // context-menu gesture directly, and the event never reaches the row's
+          // handler. A left-click keeps its existing meaning — select, then toggle.
+          if (e.button === 2) {
+            onRowContextMenu(entry.path, e.x, e.y);
+          } else {
+            onSelect();
+            onRowClick(entry.path, {
+              shift: e.modifiers.shift,
+              ctrl: e.modifiers.ctrl,
+            });
+            onToggle(entry.path);
+          }
           e.stopPropagation();
         }}
       >
@@ -301,6 +327,7 @@ export function FileTreePanel({
   onToggle,
   onOpen,
   onRowClick,
+  onRowContextMenu,
   onSelect,
 }: FileTreePanelProps) {
   const borderColor = focused ? palette.highlight : palette.borderDim;
@@ -375,6 +402,7 @@ export function FileTreePanel({
             onToggle={onToggle}
             onOpen={onOpen}
             onRowClick={onRowClick}
+            onRowContextMenu={onRowContextMenu}
             onSelect={onSelect}
           />
         ))}
