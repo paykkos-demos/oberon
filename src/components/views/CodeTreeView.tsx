@@ -65,6 +65,8 @@ export function CodeTreeView() {
   const activate = useEditorStore((s) => s.activate);
   const close = useEditorStore((s) => s.close);
   const setContent = useEditorStore((s) => s.setContent);
+  const scrollOffsets = useEditorStore((s) => s.scrollOffsets);
+  const setScrollOffset = useEditorStore((s) => s.setScrollOffset);
 
   const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -283,11 +285,13 @@ export function CodeTreeView() {
         focused={focused === "editor"}
         tabs={tabs}
         activePath={activePath}
+        scrollOffsets={scrollOffsets}
         onActivate={activate}
         onClose={close}
         onContent={(content) => {
           if (activePath !== null) setContent(activePath, content);
         }}
+        onScrollOffset={setScrollOffset}
         onSelect={() => setFocus("editor")}
       />
 

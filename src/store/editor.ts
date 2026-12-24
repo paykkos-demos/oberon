@@ -59,14 +59,31 @@ export interface EditorTab {
 }
 
 /**
- * The editor store's state: the open tabs, the active tab, and the actions that
- * change them.
+ * A tab's scroll position, in rows / columns, the same units the textarea's
+ * viewport uses. It is the "where the user left off" the panel restores when the
+ * tab becomes active again.
+ */
+export interface ScrollOffset {
+  x: number;
+  y: number;
+}
+
+/**
+ * The editor store's state: the open tabs, the active tab, the actions that
+ * change them, and each tab's scroll position.
  */
 export interface EditorState {
   /** The open files, in the order they were opened. */
   tabs: EditorTab[];
   /** The path of the tab the editor shows, or null when no file is open. */
   activePath: string | null;
+  /**
+   * Each open tab's scroll position, keyed by its path. A tab's scroll is saved
+   * when it is left and restored when it is re-entered, so switching back to a
+   * tab returns to where the user left it. Only tabs that are open have an
+   * entry; closing a tab drops it, the same way closing drops the buffer.
+   */
+  scrollOffsets: Record<string, ScrollOffset>;
   /** Open a file in a tab and make it active; re-opening an open file activates it. */
   open: (file: string) => void;
   /** Close a tab and activate a neighbour. */
@@ -75,6 +92,8 @@ export interface EditorState {
   activate: (file: string) => void;
   /** Replace a tab's content; the panel writes back on every keystroke. */
   setContent: (file: string, content: string) => void;
+  /** Record a tab's scroll position; the panel saves the tab it is leaving. */
+  setScrollOffset: (file: string, offset: ScrollOffset) => void;
 }
 
 /**
@@ -105,8 +124,9 @@ function readTab(file: string): EditorTab {
 
 /**
  * The editor store: the live, syntax-highlighted buffers the code-editor panel
- * paints. Its state is the open tabs and the active tab; its actions, `open`,
- * `close`, `activate`, and `setContent`, change them.
+ * paints. Its state is the open tabs, the active tab, and each tab's scroll
+ * position; its actions, `open`, `close`, `activate`, `setContent`, and
+ * `setScrollOffset`, change them.
  *
  * The store reads a file from disk only when it is opened, so a project with a
  * large `node_modules` costs nothing until the user opens a file from it.
@@ -114,6 +134,7 @@ function readTab(file: string): EditorTab {
 export const useEditorStore = create<EditorState>((set) => ({
   tabs: [],
   activePath: null,
+  scrollOffsets: {},
 
   open: (file) =>
     set((state) => {
@@ -133,7 +154,10 @@ export const useEditorStore = create<EditorState>((set) => ({
       // Activate the tab that takes the closed one's place: the one to its right,
       // or the last one when the closed tab was the last.
       const activePath = tabs.length > 0 ? tabs[Math.min(idx, tabs.length - 1)].path : null;
-      return { tabs, activePath };
+      // Drop the closed tab's scroll position too, the same way the buffer is
+      // dropped: a reopened file starts at the top, not where it was left.
+      const { [file]: _dropped, ...scrollOffsets } = state.scrollOffsets;
+      return { tabs, activePath, scrollOffsets };
     }),
 
   activate: (file) =>
@@ -151,5 +175,18 @@ export const useEditorStore = create<EditorState>((set) => ({
       return {
         tabs: state.tabs.map((t) => (t.path === file ? { ...t, content } : t)),
       };
+    }),
+
+  setScrollOffset: (file, offset) =>
+    set((state) => {
+      // A scroll position only matters for a tab that is open; writing one for a
+      // closed (or never-opened) path is dropped, the same guard `setContent`
+      // applies, so a stale write-back never resurrects a dead tab's scroll.
+      if (!state.tabs.some((t) => t.path === file)) return state;
+      const current = state.scrollOffsets[file];
+      // A no-op write changes nothing, and returning the same state object makes
+      // zustand skip the notification, so an unchanged scroll never feeds itself.
+      if (current && current.x === offset.x && current.y === offset.y) return state;
+      return { scrollOffsets: { ...state.scrollOffsets, [file]: offset } };
     }),
 }));
