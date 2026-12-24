@@ -14,6 +14,11 @@
  * highlighter is created once and the style is a native resource owned by the
  * renderer's scene, released when the panel unmounts.
  *
+ * The spans a tab was painted with travel with it: every paint caches them under the
+ * tab's path, and a tab that is re-entered has its spans restored synchronously,
+ * before the next frame is drawn. A tab switch therefore never shows a window of
+ * unhighlighted text while the debounce waits.
+ *
  * The panel has two visual states, decided by the parent via the `focused`
  * prop:
  *  - focused:   highlight border, raised surface, bright title and text
@@ -72,6 +77,19 @@ interface ScrollSample {
   /** Total content size, in columns / rows. */
   totalCols: number;
   totalLines: number;
+}
+
+/**
+ * One tab's last paint, cached while the tab is inactive. The cache is keyed by path
+ * and validated by content: an entry is only restored when its text still matches the
+ * tab's, so a stale entry — text edited while the tab was away, and therefore never
+ * re-tokenized — is never re-applied, and the debounced repaint takes over instead.
+ */
+interface HighlightCacheEntry {
+  /** The text the spans below were computed from. */
+  content: string;
+  /** Spans per logical line, in the order they were painted. */
+  lines: Array<Array<{ start: number; end: number; styleId: number }>>;
 }
 
 export interface CodeEditorPanelProps {
@@ -145,6 +163,12 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   const highlighterRef = useRef<Highlighter | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<TextareaRenderable | null>(null);
+
+  // The spans every tab has been painted with, keyed by path. Highlighting is derived
+  // state, so it travels with the tab rather than the buffer: the cache is written on
+  // every paint and read on every tab switch, so an entering tab shows its syntax
+  // colors on the very first frame instead of waiting out the debounce.
+  const highlightCacheRef = useRef<Record<string, HighlightCacheEntry>>({});
 
   // The language the buffer is tokenized with. It is read through a ref so the
   // debounce callback always sees the latest value without re-arming the timer.
@@ -252,8 +276,9 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
     return style.getStyleId(styleName);
   }, []);
 
-  // Re-tokenize the whole buffer and paint every token. Called once on mount and
-  // again after each quiet period of typing.
+  // Re-tokenize the whole buffer and paint every token, then cache the spans under
+  // the path whose text they were computed from. Called once on mount and again after
+  // each quiet period of typing; the cache is what a later tab switch restores from.
   const repaint = useCallback(() => {
     const textarea = textareaRef.current;
     const highlighter = highlighterRef.current;
@@ -264,6 +289,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
 
     textarea.clearAllHighlights();
 
+    const painted: HighlightCacheEntry["lines"] = lines.map(() => []);
     const result = highlighter.highlightSync(source, filetypeRef.current);
     for (const tokenLine of result.tokens) {
       const line = lines[tokenLine.line - 1];
@@ -275,7 +301,16 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
         const start = textarea.editBuffer.measureText(line.slice(0, token.offset));
         const end = start + textarea.editBuffer.measureText(token.content);
         textarea.addHighlight(tokenLine.line - 1, { start, end, styleId });
+        painted[tokenLine.line - 1]?.push({ start, end, styleId });
       }
+    }
+
+    // Cache what was just painted, keyed by the path whose text it was computed from,
+    // so switching back to the tab restores the spans synchronously instead of
+    // waiting out the debounce again.
+    const path = loadedPathRef.current;
+    if (path !== null) {
+      highlightCacheRef.current[path] = { content: source, lines: painted };
     }
   }, [resolveStyleId]);
 
@@ -354,6 +389,13 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   // to a tab returns to exactly where it was left. The saved offset is clamped to
   // the range the incoming content actually scrolls over, since a resize between the
   // two visits can change what is scrollable.
+  //
+  // A tab's spans travel with it the same way. Leaving a tab, the spans it was
+  // painted with were cached under its path by the last repaint; entering a tab, they
+  // are read back and applied synchronously, before the next frame is drawn, so the
+  // incoming tab never shows a window of unhighlighted text while the debounce waits.
+  // The cache is only re-applied when its text still matches, so an entry that went
+  // stale (text edited while the tab was away) is left to the debounced repaint.
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -368,9 +410,9 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
       }
       textarea.editBuffer.setText(content);
       loadedPathRef.current = activePath;
-      // Restore the tab being entered, at the offset it was left at, clamped to the
-      // scroll range the new content has (an offset past the end pins to the end).
       if (activePath !== null) {
+        // Restore the tab being entered, at the offset it was left at, clamped to the
+        // scroll range the new content has (an offset past the end pins to the end).
         const saved = scrollOffsets[activePath];
         if (saved) {
           const vp = view.getViewport();
@@ -384,6 +426,17 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
             true,
           );
           textarea.requestRender();
+        }
+        // Restore the tab's cached spans, synchronously, before the next paint. Each
+        // addHighlight marks the renderable dirty, so the spans are on screen from the
+        // very first frame after the switch instead of waiting out the debounce.
+        const cached = highlightCacheRef.current[activePath];
+        if (cached && cached.content === content) {
+          for (let lineIdx = 0; lineIdx < cached.lines.length; lineIdx++) {
+            for (const hl of cached.lines[lineIdx]) {
+              textarea.addHighlight(lineIdx, hl);
+            }
+          }
         }
       }
     }
