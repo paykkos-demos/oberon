@@ -21,8 +21,8 @@ export interface WelcomeViewProps {
 }
 
 /**
- * The landing view: a centered, rounded panel that plays the welcome video on an
- * endless loop, an "oberon" headline, and a "Continue" button.
+ * The landing view: a centered, black, border-less panel that plays the welcome
+ * video on an endless loop, an "oberon" headline, and a "Continue" button.
  *
  * The video is played by a frames-based player rather than the native `<video>`
  * renderable: the pre-extracted PNG frames live in memory, an animation tick
@@ -47,13 +47,7 @@ export function WelcomeView({ onContinue }: WelcomeViewProps) {
       backgroundColor={palette.background}
     >
       <box
-        border
-        borderStyle="rounded"
-        borderColor={palette.accent}
-        title=" oberon "
-        titleColor={palette.accent}
-        titleAlignment="center"
-        backgroundColor={palette.panel}
+        backgroundColor="#000000"
         flexDirection="column"
         alignItems="center"
         gap={1}
