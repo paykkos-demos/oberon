@@ -30,7 +30,7 @@ import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
 import { tokenStyleId } from "../../token-style";
-import type { EditorTab } from "../../store/editor";
+import type { EditorTab, ScrollOffset } from "../../store/editor";
 import { TabBar } from "./TabBar";
 
 /**
@@ -89,6 +89,12 @@ export interface CodeEditorPanelProps {
   /** The path of the tab the editor shows, or null when no file is open. */
   activePath: string | null;
   /**
+   * Each open tab's saved scroll position, keyed by its path. The panel restores
+   * the incoming tab's offset from here when it loads the tab, and reports the
+   * outgoing tab's offset back through `onScrollOffset` when it leaves it.
+   */
+  scrollOffsets: Record<string, ScrollOffset>;
+  /**
    * Make the pressed tab active. The parent decides what that means.
    */
   onActivate: (path: string) => void;
@@ -101,6 +107,13 @@ export interface CodeEditorPanelProps {
    * buffer; this is how an edit reaches the parent, which stores it.
    */
   onContent: (content: string) => void;
+  /**
+   * Record a tab's scroll position. Called when the panel leaves a tab — to save
+   * the outgoing tab's offset before its content is replaced — and when it
+   * unmounts — to save the offset the textarea is holding. The parent stores it,
+   * the same way it stores the typed text.
+   */
+  onScrollOffset: (path: string, offset: ScrollOffset) => void;
   /** Called when the panel is clicked. The parent decides what that means. */
   onSelect: () => void;
 }
@@ -109,7 +122,7 @@ export interface CodeEditorPanelProps {
  * The code-editor panel: a bordered, titled pane showing a syntax-highlighted,
  * editable buffer.
  */
-export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose, onContent, onSelect }: CodeEditorPanelProps) {
+export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onActivate, onClose, onContent, onScrollOffset, onSelect }: CodeEditorPanelProps) {
   const renderer = useRenderer();
 
   // The active tab's buffer, read from the tabs the parent owns. The panel is the
@@ -144,6 +157,13 @@ export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose
   // only way the handler is guaranteed to write to the tab that is active *now*.
   const onContentRef = useRef(onContent);
   onContentRef.current = onContent;
+
+  // The scroll write-back callback, read through a ref for the same reason. It is
+  // called from the load effect (to save the tab being left) and from the unmount
+  // effect (to save the tab being held), both of which run at moments when the
+  // callback identity may have changed, so the ref guarantees the latest one.
+  const onScrollOffsetRef = useRef(onScrollOffset);
+  onScrollOffsetRef.current = onScrollOffset;
 
   // The path whose content the textarea currently holds. The textarea is uncontrolled:
   // it is loaded with a tab's text once, when that tab becomes active, and it is not
@@ -327,14 +347,62 @@ export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose
   // textarea out from under the caret. Only a change of *path* loads; a change of
   // content on the same path is the user typing and is left alone. The `loadedPath`
   // ref is what tells the two apart.
+  //
+  // A tab's scroll position travels with it. Leaving a tab, the offset the tab was
+  // left at is written back to the store before its content is replaced, and
+  // entering a tab, the offset it was left at is read back and applied, so switching
+  // to a tab returns to exactly where it was left. The saved offset is clamped to
+  // the range the incoming content actually scrolls over, since a resize between the
+  // two visits can change what is scrollable.
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     if (activePath !== loadedPathRef.current) {
+      const view = textarea.editorView;
+      // Save the tab being left, at the offset it is actually showing, before its
+      // content is replaced and the offset is lost.
+      const outgoing = loadedPathRef.current;
+      if (outgoing !== null) {
+        const vp = view.getViewport();
+        onScrollOffsetRef.current(outgoing, { x: vp.offsetX, y: vp.offsetY });
+      }
       textarea.editBuffer.setText(content);
       loadedPathRef.current = activePath;
+      // Restore the tab being entered, at the offset it was left at, clamped to the
+      // scroll range the new content has (an offset past the end pins to the end).
+      if (activePath !== null) {
+        const saved = scrollOffsets[activePath];
+        if (saved) {
+          const vp = view.getViewport();
+          const maxX = Math.max(0, view.getLogicalLineInfo().lineWidthColsMax - vp.width);
+          const maxY = Math.max(0, view.getTotalVirtualLineCount() - vp.height);
+          view.setViewport(
+            Math.max(0, Math.min(maxX, saved.x)),
+            Math.max(0, Math.min(maxY, saved.y)),
+            vp.width,
+            vp.height,
+            true,
+          );
+          textarea.requestRender();
+        }
+      }
     }
   }, [activePath, content]);
+
+  // Persist the held tab's scroll offset when the panel unmounts — a view switch
+  // tears the textarea down, and without this the offset the user left it at would
+  // be lost. The offset is read from the textarea's live viewport, the same source
+  // the indicators poll, so it is exactly what is on screen.
+  useEffect(() => {
+    return () => {
+      const path = loadedPathRef.current;
+      const textarea = textareaRef.current;
+      if (path !== null && textarea) {
+        const vp = textarea.editorView.getViewport();
+        onScrollOffsetRef.current(path, { x: vp.offsetX, y: vp.offsetY });
+      }
+    };
+  }, []);
 
   // Release the syntax style when the panel unmounts, after the buffer that reads
   // from it has been torn down.
