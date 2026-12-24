@@ -355,13 +355,12 @@ export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose
   // A strip is only drawn when its axis can actually scroll: an axis that fits
   // entirely shows no track at all, rather than an empty rail. When there is
   // something to scroll, the tones follow the panel's focus state, the same way
-  // the border and title do: focused, the track and thumb are the two bright tones
-  // (muted track, accent thumb) and the arrows take the accent; unfocused, the
-  // thumb collapses to the flat muted tone, but the arrows keep a bright tone of
-  // their own, so the controls never disappear into the rail. The track is always
-  // muted — it is the "empty rail" the thumb slides along, in both states.
+  // the border and title do. The track is always the flat muted tone — the
+  // "empty rail" the thumb slides along, in both states. The thumb and arrows
+  // share one tone that sits above it: the accent when focused, the dim text tone
+  // when unfocused, so the thumb never disappears into the rail in either state.
   const trackColor = palette.muted;
-  const thumbColor = focused ? palette.accent : palette.muted;
+  const thumbColor = focused ? palette.accent : palette.textDim;
   const arrowColor = focused ? palette.accent : palette.textDim;
 
   // Whether each axis can actually scroll, i.e. whether its track is drawn at all.
@@ -521,7 +520,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose
 
   return (
     <box
-      border={["top", "left"]}
+      border
       borderStyle="rounded"
       borderColor={borderColor}
       title=" code editor "
@@ -541,51 +540,116 @@ export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose
         onActivate={onActivate}
         onClose={onClose}
       />
+      {/*
+        The content column is the editor's own area: the gutter + text row on top,
+        the horizontal track on its bottom edge. The vertical track is a sibling of
+        this column, so the two tracks are structurally symmetric — each is a
+        sibling of the content, each on its own edge, and neither reaches under the
+        other's column.
+      */}
       <box flexDirection="row" flexGrow={1} minHeight={0}>
-        {/*
-          The gutter is a fixed-width column on the left that paints the numbers of the
-          lines currently in view. It is its own column, so a horizontal scroll moves
-          the code beneath it but never the numbers: the gutter is pinned left.
-        */}
-        <box
-          flexDirection="column"
-          width={gutterWidth}
-          flexShrink={0}
-          paddingX={GUTTER_PADDING}
-          backgroundColor={backgroundColor}
-        >
-          {gutterNumbers.map((num, row) => (
-            <text key={row} fg={gutterColor} textAlign="right" height={1}>
-              {num}
-            </text>
-          ))}
-        </box>
-        {/*
-          The text wrapper carries the padding, not the frame: the frame's edges must
-          stay occupied by the tracks, so the padding sits one level in, around the
-          buffer alone.
-        */}
-        <box
-          flexDirection="column"
-          flexGrow={1}
-          flexShrink={1}
-          flexBasis={0}
-          minHeight={0}
-          paddingX={0}
-        >
-          <textarea
-            ref={textareaRef}
-            focused={focused}
-            initialValue={content}
-            syntaxStyle={syntaxStyle}
-            textColor={textColor}
-            backgroundColor={backgroundColor}
-            wrapMode="none"
-            flexGrow={1}
-            flexShrink={1}
-            flexBasis={0}
-            minHeight={0}
-          />
+        <box flexDirection="column" flexGrow={1} minHeight={0}>
+          <box flexDirection="row" flexGrow={1} minHeight={0}>
+            {/*
+              The gutter is a fixed-width column on the left that paints the numbers of the
+              lines currently in view. It is its own column, so a horizontal scroll moves
+              the code beneath it but never the numbers: the gutter is pinned left.
+            */}
+            <box
+              flexDirection="column"
+              width={gutterWidth}
+              flexShrink={0}
+              paddingX={GUTTER_PADDING}
+              backgroundColor={backgroundColor}
+            >
+              {gutterNumbers.map((num, row) => (
+                <text key={row} fg={gutterColor} textAlign="right" height={1}>
+                  {num}
+                </text>
+              ))}
+            </box>
+            {/*
+              The text wrapper carries the padding, not the frame: the frame's edges must
+              stay occupied by the tracks, so the padding sits one level in, around the
+              buffer alone.
+            */}
+            <box
+              flexDirection="column"
+              flexGrow={1}
+              flexShrink={1}
+              flexBasis={0}
+              minHeight={0}
+              paddingX={0}
+            >
+              <textarea
+                ref={textareaRef}
+                focused={focused}
+                initialValue={content}
+                syntaxStyle={syntaxStyle}
+                textColor={textColor}
+                backgroundColor={backgroundColor}
+                wrapMode="none"
+                flexGrow={1}
+                flexShrink={1}
+                flexBasis={0}
+                minHeight={0}
+              />
+            </box>
+          </box>
+          {/* Horizontal track: the bottom edge of the content column, drawn only while
+            the buffer can actually scroll horizontally. A dim 1-cell row with a bright
+            thumb, bookended by fixed 1-cell arrow buttons at its very left and right.
+            The arrows are their own hit targets; the three flex segments (left, thumb,
+            right) live between them inside a track-region box that owns the mouse
+            handlers. */}
+          {canScrollX && (
+            <box
+              flexDirection="row"
+              height={1}
+              flexShrink={0}
+              backgroundColor={trackColor}
+            >
+              <text
+                fg={arrowColor}
+                width={1}
+                flexShrink={0}
+                onMouseUp={(e) => onArrow("x", -1, e)}
+                onMouseDown={(e) => onArrow("x", -1, e)}
+              >
+                ◂
+              </text>
+              <box
+                flexDirection="row"
+                flexGrow={1}
+                flexShrink={0}
+                onMouseDown={(e) => onBarMouse("x", e)}
+                onMouseUp={(e) => onBarMouse("x", e)}
+                onMouseDrag={(e) => onBarMouse("x", e)}
+                onMouseDragEnd={(e) => onBarMouse("x", e)}
+              >
+                <box flexGrow={scroll.offsetX} flexShrink={0} />
+                <box
+                  flexGrow={Math.max(0, scroll.width)}
+                  flexShrink={0}
+                  minWidth={scroll.width > 0 ? 1 : 0}
+                  backgroundColor={thumbColor}
+                />
+                <box
+                  flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)}
+                  flexShrink={0}
+                />
+              </box>
+              <text
+                fg={arrowColor}
+                width={1}
+                flexShrink={0}
+                onMouseUp={(e) => onArrow("x", 1, e)}
+                onMouseDown={(e) => onArrow("x", 1, e)}
+              >
+                ▸
+              </text>
+            </box>
+          )}
         </box>
         {/* Vertical track: the right edge, drawn only while the buffer can actually
           scroll vertically. A dim 1-cell column with a bright thumb, bookended by
@@ -642,59 +706,6 @@ export function CodeEditorPanel({ focused, tabs, activePath, onActivate, onClose
           </box>
         )}
       </box>
-      {/* Horizontal track: the bottom edge, drawn only while the buffer can actually
-        scroll horizontally. A dim 1-cell row with a bright thumb, bookended by
-        fixed 1-cell arrow buttons at its very left and right. The arrows are their
-        own hit targets; the three flex segments (left, thumb, right) live between
-        them inside a track-region box that owns the mouse handlers. */}
-      {canScrollX && (
-        <box
-          flexDirection="row"
-          height={1}
-          flexShrink={0}
-          backgroundColor={trackColor}
-        >
-          <text
-            fg={arrowColor}
-            width={1}
-            flexShrink={0}
-            onMouseUp={(e) => onArrow("x", -1, e)}
-            onMouseDown={(e) => onArrow("x", -1, e)}
-          >
-            ◂
-          </text>
-          <box
-            flexDirection="row"
-            flexGrow={1}
-            flexShrink={0}
-            onMouseDown={(e) => onBarMouse("x", e)}
-            onMouseUp={(e) => onBarMouse("x", e)}
-            onMouseDrag={(e) => onBarMouse("x", e)}
-            onMouseDragEnd={(e) => onBarMouse("x", e)}
-          >
-            <box flexGrow={scroll.offsetX} flexShrink={0} />
-            <box
-              flexGrow={Math.max(0, scroll.width)}
-              flexShrink={0}
-              minWidth={scroll.width > 0 ? 1 : 0}
-              backgroundColor={thumbColor}
-            />
-            <box
-              flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)}
-              flexShrink={0}
-            />
-          </box>
-          <text
-            fg={arrowColor}
-            width={1}
-            flexShrink={0}
-            onMouseUp={(e) => onArrow("x", 1, e)}
-            onMouseDown={(e) => onArrow("x", 1, e)}
-          >
-            ▸
-          </text>
-        </box>
-      )}
     </box>
   );
 }

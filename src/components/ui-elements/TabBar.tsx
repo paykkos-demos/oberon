@@ -1,6 +1,8 @@
 /**
  * The tab bar: the strip of tabs that sits at the top of the editor, one tab per
- * open file, styled after OpenCode's session tabs.
+ * open file, styled after OpenCode's session tabs. Each chip carries the file's
+ * Seti icon — the same icon the file tree shows, resolved and rasterized by
+ * `src/utils/icons` — composited onto the chip's own surface.
  *
  * ## Layout
  *
@@ -17,11 +19,11 @@
  * OpenTUI has no way to ask a box which wrapped row it landed in, so the rows are
  * computed here, from the columns the strip actually has.
  *
- * Each chip is deliberately compact: it is sized to its file name, and the strip
- * carries no blank row between rows of chips, so the strip packs as many tab rows
- * as fit into as little vertical space as possible. The bar grows downward as
- * rows are added and never clips a name; the strip's own height is whatever the
- * tabs occupy.
+ * Each chip is deliberately compact: it is sized to its icon and file name, and
+ * the strip carries no blank row between rows of chips, so the strip packs as
+ * many tab rows as fit into as little vertical space as possible. The bar grows
+ * downward as rows are added and never clips a name; the strip's own height is
+ * whatever the tabs occupy.
  *
  * ## Visual states (OpenCode's session-tab language)
  *
@@ -52,6 +54,8 @@
 import { useState } from "react";
 import { TextAttributes } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
+import { iconSourceForFile } from "../../utils/icons";
+import { useRepaintToken } from "../../utils/repaint";
 import { palette } from "../../theme";
 import { TREE_PANEL_WIDTH, PANEL_GAP } from "../../layout";
 
@@ -92,11 +96,20 @@ export interface TabBarProps {
 const TAB_NAME_MAX = 24;
 
 /**
- * The columns a chip takes beside the name it shows: the rounded border on each
- * side, the padding on each side, and the close slot, which is always reserved
- * whether or not its "×" is showing.
+ * The icon cell area, mirroring the file tree: terminal cells are roughly twice as
+ * tall as they are wide, so a 2x1 cell region is square in pixels — the right
+ * shape for the square Seti glyphs.
  */
-const CHIP_CHROME = 6;
+const ICON_WIDTH = 2;
+const ICON_HEIGHT = 1;
+
+/**
+ * The columns a chip takes beside the name it shows: the rounded border on each
+ * side, the padding on each side, the icon slot, the gaps between the icon, name,
+ * and close slot, and the close slot itself, which is always reserved whether or
+ * not its "×" is showing.
+ */
+const CHIP_CHROME = 9;
 
 /**
  * The width, in columns, of the strip's available room: the terminal's width minus
@@ -142,7 +155,8 @@ function intoRows(tabs: TabBarTab[], available: number) {
 }
 
 /**
- * One tab: the file's name beside a close "×" that is revealed on hover.
+ * One tab: the file's Seti icon and name beside a close "×" that is revealed on
+ * hover.
  *
  * The tab is a button in every sense, with three visual states decided by whether
  * it is active and whether the pointer is over it:
@@ -174,6 +188,13 @@ function Tab({
 }) {
   const [hovered, setHovered] = useState(false);
 
+  // Subscribe to the repaint token so this tab re-renders after a settled resize,
+  // the same way the tree's rows do. The token is folded into the icon cache key,
+  // so a bump misses the memo and produces a fresh PNG reference — which is what
+  // makes the <image> below reconfigure and repaint. Nothing unmounts, so the
+  // tab's own state survives.
+  useRepaintToken();
+
   // Each tab is a bordered chip, and the border, surface, and name all read the
   // same state so the three states stay visually distinct. The active tab is the
   // most raised and most outlined: an accent outline on the raised surface, with a
@@ -190,6 +211,12 @@ function Tab({
   const borderColor = active ? palette.accent : hovered ? palette.muted : palette.borderDim;
   const fg = active || hovered ? palette.text : palette.textDim;
 
+  // The icon is composited onto the chip's own surface, the same way the tree's
+  // rows do, so the glyph blends into it whether the tab is active, hovered, or
+  // idle. The chip has three surfaces, and the icon tracks whichever is current,
+  // so an active or hovered tab's icon never sits on a square of a different tone.
+  const source = iconSourceForFile(tab.path, 32, backgroundColor);
+
   // Show the name cut to the tab's fixed width. The cut keeps the strip's rows
   // even: every tab is at most this wide, so a long path never pushes the rest of
   // the row off the screen.
@@ -201,6 +228,7 @@ function Tab({
   return (
     <box
       flexDirection="row"
+      gap={1}
       border={topmost ? ["left", "right"] : ["top", "left", "right"]}
       borderStyle="rounded"
       borderColor={borderColor}
@@ -211,6 +239,14 @@ function Tab({
       onMouseOut={() => setHovered(false)}
       onMouseUp={() => onActivate(tab.path)}
     >
+      <image
+        source={source}
+        protocol="auto"
+        fit="fit"
+        width={ICON_WIDTH}
+        height={ICON_HEIGHT}
+        flexShrink={0}
+      />
       <text
         fg={fg}
         wrapMode="none"
@@ -231,7 +267,6 @@ function Tab({
       */}
       <text
         fg={fg}
-        paddingLeft={1}
         flexShrink={0}
         onMouseUp={(e) => {
           if (!hovered) return;
