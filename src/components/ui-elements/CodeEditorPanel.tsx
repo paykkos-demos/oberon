@@ -474,14 +474,16 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   // from the textarea on the tick above.
   //
   // A strip is only drawn when its axis can actually scroll: an axis that fits
-  // entirely shows no track at all, rather than an empty rail. When there is
-  // something to scroll, the tones follow the panel's focus state, the same way
-  // the border and title do. The track is always the flat muted tone — the
-  // "empty rail" the thumb slides along, in both states. The thumb and arrows
-  // share one tone that sits above it: the accent when focused, the dim text tone
-  // when unfocused, so the thumb never disappears into the rail in either state.
+  // entirely shows no track at all, rather than an empty rail.
+  //
+  // The tones replicate the native ScrollBox's scrollbar, which the file-tree panel
+  // draws: the track is always the flat muted tone — the "empty rail" the thumb
+  // slides along, in both states. The thumb takes the accent when focused and
+  // collapses to the muted tone when unfocused, so it fades into the rail once the
+  // panel loses focus. The arrows keep a bright tone of their own in both states, so
+  // the controls never disappear into the rail.
   const trackColor = palette.muted;
-  const thumbColor = focused ? palette.accent : palette.textDim;
+  const thumbColor = focused ? palette.accent : palette.muted;
   const arrowColor = focused ? palette.accent : palette.textDim;
 
   // Whether each axis can actually scroll, i.e. whether its track is drawn at all.
@@ -718,17 +720,19 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
             </box>
           </box>
           {/* Horizontal track: the bottom edge of the content column, drawn only while
-            the buffer can actually scroll horizontally. A dim 1-cell row with a bright
-            thumb, bookended by fixed 1-cell arrow buttons at its very left and right.
-            The arrows are their own hit targets; the three flex segments (left, thumb,
-            right) live between them inside a track-region box that owns the mouse
-            handlers. */}
+            the buffer can actually scroll horizontally. It replicates the native
+            ScrollBox's bar: the arrow cells sit on the panel's own surface (the strip's
+            box is transparent, exactly as the native bar's arrows sit on the scrollbox's
+            transparent surface), and only the track region between them carries the flat
+            muted tone. A dim 1-cell row with a bright thumb, bookended by fixed 1-cell
+            arrow buttons at its very left and right. The arrows are their own hit
+            targets; the three flex segments (left, thumb, right) live between them
+            inside a track-region box that owns the mouse handlers. */}
           {canScrollX && (
             <box
               flexDirection="row"
               height={1}
               flexShrink={0}
-              backgroundColor={trackColor}
             >
               <text
                 fg={arrowColor}
@@ -737,12 +741,13 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
                 onMouseUp={(e) => onArrow("x", -1, e)}
                 onMouseDown={(e) => onArrow("x", -1, e)}
               >
-                ◂
+                ◀
               </text>
               <box
                 flexDirection="row"
                 flexGrow={1}
                 flexShrink={0}
+                backgroundColor={trackColor}
                 onMouseDown={(e) => onBarMouse("x", e)}
                 onMouseUp={(e) => onBarMouse("x", e)}
                 onMouseDrag={(e) => onBarMouse("x", e)}
@@ -767,23 +772,25 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
                 onMouseUp={(e) => onArrow("x", 1, e)}
                 onMouseDown={(e) => onArrow("x", 1, e)}
               >
-                ▸
+                ▶
               </text>
             </box>
           )}
         </box>
         {/* Vertical track: the right edge, drawn only while the buffer can actually
-          scroll vertically. A dim 1-cell column with a bright thumb, bookended by
-          fixed 1-cell arrow buttons. The arrows are their own hit targets at the
-          very top and bottom of the strip; the three flex segments (above, thumb,
-          below) live between them inside a track-region box that owns the mouse
-          handlers, so an arrow can never overlap the thumb. */}
+          scroll vertically. It replicates the native ScrollBox's bar: the arrow cells
+          sit on the panel's own surface (the strip's box is transparent, exactly as the
+          native bar's arrows sit on the scrollbox's transparent surface), and only the
+          track region between them carries the flat muted tone. A dim 1-cell column
+          with a bright thumb, bookended by fixed 1-cell arrow buttons. The arrows are
+          their own hit targets at the very top and bottom of the strip; the three flex
+          segments (above, thumb, below) live between them inside a track-region box
+          that owns the mouse handlers, so an arrow can never overlap the thumb. */}
         {canScrollY && (
           <box
             flexDirection="column"
             width={1}
             flexShrink={0}
-            backgroundColor={trackColor}
           >
             <text
               fg={arrowColor}
@@ -792,12 +799,13 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
               onMouseUp={(e) => onArrow("y", -1, e)}
               onMouseDown={(e) => onArrow("y", -1, e)}
             >
-              ▴
+              ▲
             </text>
             <box
               flexDirection="column"
               flexGrow={1}
               flexShrink={0}
+              backgroundColor={trackColor}
               onMouseDown={(e) => onBarMouse("y", e)}
               onMouseUp={(e) => onBarMouse("y", e)}
               onMouseDrag={(e) => onBarMouse("y", e)}
@@ -822,7 +830,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
               onMouseUp={(e) => onArrow("y", 1, e)}
               onMouseDown={(e) => onArrow("y", 1, e)}
             >
-              ▾
+              ▼
             </text>
           </box>
         )}
