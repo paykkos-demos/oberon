@@ -100,6 +100,9 @@ view is composed of two panels. Read this before touching them.
 
 ## Git workflow rules
 
+- **Never amend a commit.** When a fix is needed, make a **new commit** on top —
+  never rewrite history with `git commit --amend` (or `git reflow`/history
+  rewriting of any kind) unless the user explicitly asks for it.
 - **Never push to `main` without asking the user first.** Always confirm with the user before running `git push` (to any branch, and especially `main`/`master`).
 - Do not commit or push unless the user has asked for it in the current conversation.
 - When pushing is approved, prefer feature branches with a PR over pushing directly to `main`.
