@@ -87,6 +87,57 @@ function CustomPanel({ focused }: { focused: boolean }) {
   const canScrollX = scroll.totalCols > scroll.width;
   const canScrollY = scroll.totalLines > scroll.height;
 
+  // The per-cell paint model, a line-for-line mirror of the native
+  // `sliderThumb` + `paintSlider`. See CodeEditorPanel for the full rationale.
+  const trackPaint = (axis: "x" | "y", pos: number, viewSize: number, totalSize: number, h: number): string => {
+    if (totalSize <= 0 || h <= 0) return "";
+    const trackSize = 2 * h;
+    const range = totalSize - viewSize;
+    let virtualSize: number;
+    if (range <= 0) {
+      virtualSize = trackSize;
+    } else {
+      const viewport = Math.max(1, viewSize);
+      const content = range + viewport;
+      virtualSize =
+        content <= viewport
+          ? trackSize
+          : Math.max(1, Math.min(Math.floor((trackSize * viewport) / content), trackSize));
+    }
+    let virtualStart: number;
+    if (range <= 0) {
+      virtualStart = 0;
+    } else {
+      const ratio = (pos - 0) / range;
+      const offset = ratio * (trackSize - virtualSize);
+      const lower = Math.floor(offset);
+      virtualStart = offset - lower < 0.5 ? lower : lower + 1;
+    }
+    const virtualEnd = virtualStart + virtualSize;
+    let out = "";
+    for (let i = 0; i < h; i++) {
+      const cellStart = 2 * i;
+      const start = Math.max(virtualStart, cellStart);
+      const coverage = Math.min(virtualEnd, cellStart + 2) - start;
+      if (coverage >= 2) {
+        out += "█";
+      } else if (axis === "x") {
+        out += start === cellStart ? "▌" : "▐";
+      } else if (coverage > 0) {
+        out += start === cellStart ? "▀" : "▄";
+      } else {
+        out += " ";
+      }
+    }
+    return out;
+  };
+
+  const verticalTrackHeight = scroll.height - 2 + (canScrollX ? 1 : 0);
+  const verticalGlyphs =
+    canScrollY && verticalTrackHeight > 0
+      ? trackPaint("y", scroll.offsetY, scroll.height, scroll.totalLines, verticalTrackHeight)
+      : "";
+
   return (
     <box
       border
@@ -103,35 +154,14 @@ function CustomPanel({ focused }: { focused: boolean }) {
     >
       <box flexDirection="row" flexGrow={1} flexShrink={1} minHeight={0}>
         <box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0}>
-          {LINES.map((line, i) => (
+          {/* The native <scrollbox> clips its content to the viewport: only the lines
+            in view are painted, and the rest are culled. Emulate that here by
+            rendering exactly the visible slice, so the two panels show the same
+            lines and the comparison is about the strip, not the content. */}
+          {LINES.slice(scroll.offsetY, scroll.offsetY + scroll.height).map((line, i) => (
             <text key={i}>{line}</text>
           ))}
         </box>
-        {canScrollX && (
-          <box flexDirection="row" height={1} flexShrink={0}>
-            <text fg={arrowColor} width={1} flexShrink={0}>
-              ◀
-            </text>
-            <box
-              flexDirection="row"
-              flexGrow={1}
-              flexShrink={0}
-              backgroundColor={trackColor}
-            >
-              <box flexGrow={scroll.offsetX} flexShrink={0} />
-              <box
-                flexGrow={Math.max(0, scroll.width)}
-                flexShrink={0}
-                minWidth={scroll.width > 0 ? 1 : 0}
-                backgroundColor={thumbColor}
-              />
-              <box flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)} flexShrink={0} />
-            </box>
-            <text fg={arrowColor} width={1} flexShrink={0}>
-              ▶
-            </text>
-          </box>
-        )}
         {canScrollY && (
           <box flexDirection="column" width={1} flexShrink={0}>
             <text fg={arrowColor} height={1} flexShrink={0}>
@@ -143,14 +173,11 @@ function CustomPanel({ focused }: { focused: boolean }) {
               flexShrink={0}
               backgroundColor={trackColor}
             >
-              <box flexGrow={scroll.offsetY} flexShrink={0} />
-              <box
-                flexGrow={Math.max(0, scroll.height)}
-                flexShrink={0}
-                minHeight={scroll.height > 0 ? 1 : 0}
-                backgroundColor={thumbColor}
-              />
-              <box flexGrow={Math.max(0, scroll.totalLines - scroll.offsetY - scroll.height)} flexShrink={0} />
+              {verticalGlyphs.split("").map((ch, i) => (
+                <text key={i} fg={thumbColor} height={1} flexShrink={0}>
+                  {ch}
+                </text>
+              ))}
             </box>
             <text fg={arrowColor} height={1} flexShrink={0}>
               ▼
