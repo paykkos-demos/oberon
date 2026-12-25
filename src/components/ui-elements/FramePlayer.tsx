@@ -1,12 +1,13 @@
 /**
  * The frames-based video player, drawn row-by-row like a CRT.
  *
- * Each source frame is a PNG. On every tick we prescale that PNG to the exact
- * pixel size the video area needs, slice the prescaled image into one row per
- * terminal row, and hand each row to its own `<image>` renderable. The rows all
- * live under a single parent container and are updated after another, the gap
- * between rows computed from the tick period, so the frame is written top-to-bottom
- * in a staggered sweep rather than blitted in one shot.
+ * Each source frame is a PNG. On every tick we lift the frame's black point to
+ * the palette's background level, prescale that PNG to the exact pixel size the
+ * video area needs, slice the prescaled image into one row per terminal row,
+ * and hand each row to its own `<image>` renderable. The rows all live under a
+ * single parent container and are updated after another, the gap between rows
+ * computed from the tick period, so the frame is written top-to-bottom in a
+ * staggered sweep rather than blitted in one shot.
  */
 import { useEffect, useRef } from "react";
 import { useAnimationTick, useRenderer } from "@opentui/react";
@@ -14,6 +15,8 @@ import { NativeImage, type ImageRenderable } from "@opentui/core";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { palette } from "../../theme";
+import { hexToRgb, matchBlackPoint } from "../../utils/image-levels";
 
 /**
  * Absolute path to the frames directory. Resolved from this module's URL so it
@@ -30,6 +33,13 @@ const FRAME_FPS = 30;
 
 /** The default flicker color: literal black, so the panel behind the image is never the terminal background. */
 const DEFAULT_BACKGROUND_COLOR = "#000000";
+
+/**
+ * The color each frame's black point is lifted to before display: the palette's
+ * background. Measuring the target from the palette keeps the video's blacks on
+ * the same level as the app's background instead of pure black.
+ */
+const TARGET_BLACK: readonly [number, number, number] = hexToRgb(palette.background);
 
 export interface FramePlayerProps {
   /** The width of the player, in terminal cells. */
@@ -61,7 +71,8 @@ interface Sweep {
  * time.
  *
  * Every frame's bytes are loaded into memory once, on mount. On each animation
- * tick the playhead advances one frame; the incoming PNG is prescaled to the
+ * tick the playhead advances one frame; the incoming PNG's black point is first
+ * lifted to the palette's background level, then the image is prescaled to the
  * exact pixel size the video area needs, sliced into one row per terminal row,
  * and each row is assigned to its own `<image>` renderable. The rows are updated
  * after another, the gap between them computed from the tick period, so the frame
@@ -112,10 +123,11 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Paint the current frame: prescale its PNG to the exact pixel size the video
-  // area needs, slice it into one row per terminal row, and hand each row to its
-  // own renderable, the gap between rows computed from the tick period, so the
-  // frame is written as a staggered top-to-bottom sweep.
+  // Paint the current frame: lift its black point to the palette's background
+  // level, prescale the PNG to the exact pixel size the video area needs, slice
+  // it into one row per terminal row, and hand each row to its own renderable,
+  // the gap between rows computed from the tick period, so the frame is written
+  // as a staggered top-to-bottom sweep.
   const paintCurrentFrame = () => {
     const frames = framesRef.current;
     if (frames.length === 0) return;
@@ -131,7 +143,19 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     const pixelWidth = Math.max(1, Math.round((width * resolution.width) / renderer.terminalWidth));
     const pixelHeight = Math.max(1, Math.round((height * resolution.height) / renderer.terminalHeight));
 
-    const frame = NativeImage.decode(frames[indexRef.current]);
+    const decoded = NativeImage.decode(frames[indexRef.current]);
+
+    // Adjust the frame before display: remap its [black, 255] range onto
+    // [palette background, 255], so the video's blacks sit on the same level as
+    // the app's background instead of pure black.
+    const pixels = decoded.raw("rgba8");
+    matchBlackPoint(pixels.data, TARGET_BLACK);
+    const frame = NativeImage.fromPixels(pixels.data, pixels.width, pixels.height, {
+      format: "rgba8",
+      alpha: "straight",
+    });
+    decoded.dispose();
+
     const prescaled = frame.resize({ width: pixelWidth, height: pixelHeight, kernel: "triangle" });
     frame.dispose();
 
