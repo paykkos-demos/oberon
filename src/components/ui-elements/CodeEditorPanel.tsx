@@ -490,6 +490,51 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   const canScrollX = scroll.totalCols > scroll.width;
   const canScrollY = scroll.totalLines > scroll.height;
 
+  // ── Per-cell track geometry ─────────────────────────────────────────────────
+  // The native library paints its tracks as a grid of virtual units: the track is
+  // scaled so S virtual units (S = the content's size, always a multiple of 2)
+  // span H real cells, i.e. every cell covers 2 virtual units and every virtual
+  // unit is half a cell. The thumb then covers a virtual range [VS, VE) of that
+  // space, and each cell decides on its own what to paint:
+  //   coverage = min(VE, 2·(i+1)) − max(VS, 2·i)
+  //   coverage ≥ 2 → solid (█); coverage 1 → half glyph, the top (▀) or bottom
+  //   (▄) half for a vertical track, the left (▌) or right (▐) half horizontally.
+  // The virtual range comes from the same formula the native slider uses:
+  // virtualSize = min(2H, max(1, floor(2H·V/S))) and
+  // virtualStart = round(P/(S−V) · (2H − virtualSize)), ties toward +∞. The
+  // floor and the half-away-from-zero round are exactly what the native code
+  // does, so the drawn strip matches it cell for cell.
+  const trackPaint = (pos: number, viewSize: number, totalSize: number, h: number): string => {
+    if (totalSize <= 0 || h <= 0) return "".repeat(h);
+    const virtualSize =
+      totalSize <= viewSize
+        ? 2 * h
+        : Math.max(1, Math.min(Math.floor((2 * h * viewSize) / totalSize), 2 * h));
+    const range = totalSize - viewSize;
+    // Round with ties toward +∞, matching the native slider's offset rounding.
+    const offset =
+      range <= 0
+        ? 0
+        : Math.round((pos / range) * (2 * h - virtualSize) + (pos >= 0 ? 0.000000001 : -0.000000001));
+    const start = Math.floor(offset);
+    let out = "";
+    for (let i = 0; i < h; i++) {
+      const s = 2 * i;
+      const e = s + 2;
+      const cover = Math.min(e, virtualSize) - Math.max(s, offset);
+      if (cover >= 2) {
+        out += "█";
+      } else if (cover === 1) {
+        // The top (▀) half of the cell is lit when the range covers the first
+        // virtual unit, the bottom (▄) half when it covers the second.
+        out += virtualSize === 1 ? "█" : cover === 1 && s === offset ? "▀" : "▄";
+      } else {
+        out += " ";
+      }
+    }
+    return out;
+  };
+
   // ── Gutter ────────────────────────────────────────────────────────────────
   // The gutter is a fixed-width column on the left that paints the numbers of the
   // lines currently in view. It reads the same scroll sample the tracks do, so the
