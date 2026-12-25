@@ -159,10 +159,14 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     const prescaled = frame.resize({ width: pixelWidth, height: pixelHeight, kernel: "triangle" });
     frame.dispose();
 
-    // Spread the rows evenly across the tick period: one frame at FRAME_FPS is
-    // 1000 / FRAME_FPS milliseconds, divided over the rows and rounded up, so
-    // consecutive rows are assigned at an even, whole-millisecond gap.
-    const rowStaggerMs = Math.ceil(1000 / FRAME_FPS / height);
+    // The whole sweep has to fit inside one tick period, or the next tick cancels
+    // it before the last rows are ever assigned. Spread the rows evenly across the
+    // tick period on an absolute schedule anchored at the sweep start, and schedule
+    // each row at its own absolute offset rather than waiting out the gap from the
+    // previous row, so the per-row work time never accumulates into the stagger.
+    const tickPeriodMs = 1000 / FRAME_FPS;
+    const rowGapMs = tickPeriodMs / height;
+    const sweepStart = performance.now();
 
     const rowHeight = pixelHeight / height;
     const sweep: Sweep = { prescaled, timer: null, alive: true };
@@ -182,12 +186,15 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
       const strip = prescaled.extract({ left: 0, top, width: pixelWidth, height: Math.max(1, bottom - top) });
       const renderable = rowRefs.current[row];
       if (renderable) renderable.source = strip;
-      // Wait the computed gap before the next row, so the rows are updated after
-      // another.
+      // Wait until this row's absolute slot on the sweep timeline before assigning
+      // the next one, so the rows are updated one after another at an even gap and
+      // the sweep always completes within the tick period.
+      const nextRowAt = sweepStart + (row + 1) * rowGapMs;
+      const delay = Math.max(0, nextRowAt - performance.now());
       sweep.timer = setTimeout(() => {
         sweep.timer = null;
         assignRow(row + 1);
-      }, rowStaggerMs);
+      }, delay);
     };
     assignRow(0);
   };
