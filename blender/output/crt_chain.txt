@@ -1,0 +1,8 @@
+eq=brightness=0.11:contrast=1.14:saturation=1.40:gamma=1.16,
+tmix=frames=5:weights='1 0.6 0.3 0.15 0.05',
+rgbashift=rh=3:rv=1:bh=-3:bv=-2,
+chromashift=cbh=2:crh=-2,
+noise=alls=22:allf=t+u,
+geq=lum='p(X,Y)*(if(eq(mod(Y,2),0),0.74,1.0))+20*sin(2*PI*(Y/192+T*1.6))+6':cb='cb(X,Y)':cr='cr(X,Y)',
+vignette=angle=PI/4.2,
+eq=brightness=0.0:contrast=1.04:saturation=1.10
