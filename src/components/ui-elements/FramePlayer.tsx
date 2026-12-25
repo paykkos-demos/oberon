@@ -1,28 +1,15 @@
 /**
- * The frames-based video player.
+ * The frames-based video player, drawn row-by-row like a CRT.
  *
- * The native `<video>` renderable decodes and clocks the media in a native scene
- * node, but on some terminals (iTerm2) that path repaints each frame line-by-line
- * and the video "flickers". This component sidesteps that entirely: it plays a
- * pre-extracted sequence of PNG frames through an `<image>` renderable, the same
- * pipeline the file-tree icons use, which repaints cleanly.
- *
- * The frames are pre-extracted to `assets/frames/` by the `extract-frames.ts`
- * tooling, so nothing is decoded on the fly. This component loads every frame's
- * PNG bytes into memory once, on mount, and keeps them resident.
- *
- * A single image renderable sits on a black, border-less panel. It stays visible
- * permanently and always holds the current frame: assigning a new source never
- * blanks it, because the previously committed frame stays on screen until the
- * next one is fully decoded. So the screen always shows a fully decoded frame and
- * the terminal background is never visible, not even for a millisecond.
- *
- * The sequence loops endlessly. When the component unmounts — the user activates
- * Continue and the view navigates away — the frame bytes are dropped and the
- * renderable is destroyed, so the video is fully out of RAM afterwards.
+ * Each source frame is a PNG. On every tick we prescale that PNG to the exact
+ * pixel size the video area needs, slice the prescaled image into one row per
+ * terminal row, and hand each row to its own `<image>` renderable. The rows all
+ * live under a single parent container and are updated after another, the gap
+ * between rows computed from the tick period, so the frame is written top-to-bottom
+ * in a staggered sweep rather than blitted in one shot.
  */
 import { useEffect, useRef } from "react";
-import { useAnimationTick } from "@opentui/react";
+import { useAnimationTick, useRenderer } from "@opentui/react";
 import { NativeImage, type ImageRenderable } from "@opentui/core";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -41,84 +28,171 @@ const FRAMES_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../../asset
  */
 const FRAME_FPS = 30;
 
-/** Literal black, so the panel behind the image is never the terminal background. */
-const PANEL_BLACK = "#000000";
+/** The default flicker color: literal black, so the panel behind the image is never the terminal background. */
+const DEFAULT_BACKGROUND_COLOR = "#000000";
 
 export interface FramePlayerProps {
   /** The width of the player, in terminal cells. */
   width: number;
   /** The height of the player, in terminal cells. */
   height: number;
+  /**
+   * The color shown in the panel behind the frame, in any CSS color syntax.
+   * This is the color that flickers through during the staggered sweep, so the
+   * default is literal black.
+   */
+  backgroundColor?: string;
 }
 
 /**
- * Plays a pre-extracted sequence of PNG frames on an endless loop.
- *
- * A single image renderable — the foreground — sits on a black, border-less panel
- * and stays visible permanently, always holding the current frame. Each tick the
- * next frame is assigned to it; the previously committed frame stays on screen
- * until the incoming one is fully decoded, so the terminal background is never
- * exposed.
- *
- * The frames live in memory for the lifetime of the component: a ref holds every
- * frame's PNG bytes, loaded once on mount. An animation tick at the source's frame
- * rate steps the playhead and hands the next frame to the renderable. When the
- * component unmounts the bytes are dropped and the renderable is destroyed, so
- * all frame data leaves RAM.
+ * One in-flight top-to-bottom sweep: the prescaled image being sliced, the timer
+ * that advances it, and a flag so the chain can be cancelled cleanly. A sweep is
+ * only ever released once its chain has finished, so the image is never disposed
+ * underneath a pending row assignment.
  */
-export function FramePlayer({ width, height }: FramePlayerProps) {
-  const imageRef = useRef<ImageRenderable>(null);
+interface Sweep {
+  prescaled: NativeImage;
+  timer: ReturnType<typeof setTimeout> | null;
+  alive: boolean;
+}
+
+/**
+ * Plays a pre-extracted sequence of PNG frames on an endless loop, one row at a
+ * time.
+ *
+ * Every frame's bytes are loaded into memory once, on mount. On each animation
+ * tick the playhead advances one frame; the incoming PNG is prescaled to the
+ * exact pixel size the video area needs, sliced into one row per terminal row,
+ * and each row is assigned to its own `<image>` renderable. The rows are updated
+ * after another, the gap between them computed from the tick period, so the frame
+ * is written as a staggered top-to-bottom sweep.
+ *
+ * The color that shows through in the panel behind the rows — the color that
+ * flickers during the sweep — is the `backgroundColor` option, defaulting to
+ * literal black.
+ *
+ * When the component unmounts the bytes are dropped, the sweep is cancelled and
+ * the renderables are destroyed, so the video is fully out of RAM afterwards.
+ */
+export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUND_COLOR }: FramePlayerProps) {
+  const renderer = useRenderer();
+  const rowRefs = useRef<(ImageRenderable | null)[]>([]);
   const framesRef = useRef<Uint8Array[]>([]);
   const indexRef = useRef(0);
+  // The sweep currently slicing the incoming frame into rows. Only one sweep runs
+  // at a time; a new tick cancels any leftover one before replacing its image.
+  const sweepRef = useRef<Sweep | null>(null);
 
-  // Load every frame's bytes into memory once, on mount, and hand the first frame
-  // to the renderable. On unmount the bytes are dropped so the video is
-  // fully out of RAM.
+  // Cancel the running sweep and release the prescaled image it was using.
+  const stopSweep = () => {
+    const sweep = sweepRef.current;
+    if (!sweep) return;
+    sweep.alive = false;
+    if (sweep.timer !== null) {
+      clearTimeout(sweep.timer);
+      sweep.timer = null;
+    }
+    sweep.prescaled.dispose();
+    sweepRef.current = null;
+  };
+
+  // Load every frame's bytes into memory once, on mount, and paint the first
+  // frame. On unmount the bytes are dropped, the sweep is cancelled and the
+  // renderables are destroyed, so the video is fully out of RAM afterwards.
   useEffect(() => {
     const names = readdirSync(FRAMES_DIR)
       .filter((name) => name.endsWith(".png"))
       .sort();
     framesRef.current = names.map((name) => readFileSync(join(FRAMES_DIR, name)));
-    const image = imageRef.current;
-    if (image && framesRef.current.length > 0) {
-      image.source = NativeImage.decode(framesRef.current[0]);
-    }
+    paintCurrentFrame();
     return () => {
       framesRef.current = [];
+      stopSweep();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Advance the playhead one frame per tick and hand the new frame to the
-  // renderable. Assigning a new source never blanks it — the previously committed
-  // frame stays on screen until the next one is fully decoded — so the screen
-  // never shows the terminal background.
+  // Paint the current frame: prescale its PNG to the exact pixel size the video
+  // area needs, slice it into one row per terminal row, and hand each row to its
+  // own renderable, the gap between rows computed from the tick period, so the
+  // frame is written as a staggered top-to-bottom sweep.
+  const paintCurrentFrame = () => {
+    const frames = framesRef.current;
+    if (frames.length === 0) return;
+
+    const resolution = renderer.resolution;
+    if (!resolution) return;
+
+    // Release any leftover sweep from a previous tick before replacing its image.
+    stopSweep();
+
+    // The exact pixel size the video area needs: the terminal's pixel resolution
+    // spread over its cells, times the player's cell count.
+    const pixelWidth = Math.max(1, Math.round((width * resolution.width) / renderer.terminalWidth));
+    const pixelHeight = Math.max(1, Math.round((height * resolution.height) / renderer.terminalHeight));
+
+    const frame = NativeImage.decode(frames[indexRef.current]);
+    const prescaled = frame.resize({ width: pixelWidth, height: pixelHeight, kernel: "triangle" });
+    frame.dispose();
+
+    // Spread the rows evenly across the tick period: one frame at FRAME_FPS is
+    // 1000 / FRAME_FPS milliseconds, divided over the rows and rounded up, so
+    // consecutive rows are assigned at an even, whole-millisecond gap.
+    const rowStaggerMs = Math.ceil(1000 / FRAME_FPS / height);
+
+    const rowHeight = pixelHeight / height;
+    const sweep: Sweep = { prescaled, timer: null, alive: true };
+    sweepRef.current = sweep;
+
+    const assignRow = (row: number) => {
+      if (!sweep.alive) return;
+      if (row >= height) {
+        // The last row is assigned; the sweep for this frame is complete, so the
+        // prescaled image is no longer needed and can be released.
+        sweepRef.current = null;
+        prescaled.dispose();
+        return;
+      }
+      const top = Math.round(row * rowHeight);
+      const bottom = Math.round((row + 1) * rowHeight);
+      const strip = prescaled.extract({ left: 0, top, width: pixelWidth, height: Math.max(1, bottom - top) });
+      const renderable = rowRefs.current[row];
+      if (renderable) renderable.source = strip;
+      // Wait the computed gap before the next row, so the rows are updated after
+      // another.
+      sweep.timer = setTimeout(() => {
+        sweep.timer = null;
+        assignRow(row + 1);
+      }, rowStaggerMs);
+    };
+    assignRow(0);
+  };
+
+  // Advance the playhead one frame per tick and repaint the rows after another.
   useAnimationTick(FRAME_FPS, () => {
     const frames = framesRef.current;
     if (frames.length === 0) return;
     indexRef.current = (indexRef.current + 1) % frames.length;
-    const frame = frames[indexRef.current];
-    const image = NativeImage.decode(frame);
-    const renderable = imageRef.current;
-    if (renderable) renderable.source = image;
+    paintCurrentFrame();
   });
 
   return (
-    <box
-      width={width}
-      height={height}
-      position="relative"
-      backgroundColor={PANEL_BLACK}
-    >
-      <image
-        ref={imageRef}
-        position="absolute"
-        top={0}
-        left={0}
-        width={width}
-        height={height}
-        protocol="auto"
-        fit="fit"
-      />
+    <box width={width} height={height} position="relative" backgroundColor={backgroundColor}>
+      {Array.from({ length: height }, (_, row) => (
+        <image
+          key={row}
+          ref={(el) => {
+            rowRefs.current[row] = el;
+          }}
+          position="absolute"
+          top={row}
+          left={0}
+          width={width}
+          height={1}
+          protocol="auto"
+          fit="fill"
+        />
+      ))}
     </box>
   );
 }
