@@ -899,7 +899,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
                 onMouseDragEnd={(e) => onBarMouse("x", e)}
               >
                 {horizontalGlyphs.split("").map((ch, i) => (
-                  <text key={i} fg={thumbColor} width={1} flexShrink={0}>
+                  <text key={i} fg={thumbColor} width={1} flexShrink={0} selectable={false}>
                     {ch}
                   </text>
                 ))}
@@ -951,7 +951,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
               onMouseDragEnd={(e) => onBarMouse("y", e)}
             >
               {verticalGlyphs.split("").map((ch, i) => (
-                <text key={i} fg={thumbColor} height={1} flexShrink={0}>
+                <text key={i} fg={thumbColor} height={1} flexShrink={0} selectable={false}>
                   {ch}
                 </text>
               ))}
