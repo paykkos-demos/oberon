@@ -495,10 +495,14 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   // scaled so S virtual units (S = the content's size, always a multiple of 2)
   // span H real cells, i.e. every cell covers 2 virtual units and every virtual
   // unit is half a cell. The thumb then covers a virtual range [VS, VE) of that
-  // space, and each cell decides on its own what to paint:
+  // space, and the native's paint loop only visits the cells that range spans —
+  // the first cell covering VS, the first cell past VE — and each visited cell
+  // decides on its own what to paint:
   //   coverage = min(VE, 2·(i+1)) − max(VS, 2·i)
   //   coverage ≥ 2 → solid (█); coverage 1 → half glyph, the top (▀) or bottom
   //   (▄) half for a vertical track, the left (▌) or right (▐) half horizontally.
+  // Cells outside the thumb's span are never touched, so they stay as the
+  // background fill (a space).
   //
   // This is a line-for-line mirror of the native `sliderThumb` + `paintSlider`:
   //   - track_size = 2·H (H = the track region's cell count),
@@ -541,8 +545,18 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
       virtualStart = offset - lower < 0.5 ? lower : lower + 1;
     }
     const virtualEnd = virtualStart + virtualSize;
+    // The native's paint loop only visits the cells the thumb actually spans: its
+    // leading edge is the first cell covering the thumb's start, its trailing edge
+    // the first cell past the thumb's end. Everything outside that span stays as
+    // the background fill — a space — never a half glyph.
+    const firstCell = Math.max(0, Math.floor(virtualStart / 2));
+    const endCell = Math.min(h, Math.ceil(virtualEnd / 2));
     let out = "";
     for (let i = 0; i < h; i++) {
+      if (i < firstCell || i >= endCell) {
+        out += " ";
+        continue;
+      }
       const cellStart = 2 * i;
       const start = Math.max(virtualStart, cellStart);
       const coverage = Math.min(virtualEnd, cellStart + 2) - start;
@@ -825,8 +839,8 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
             transparent surface), and only the track region between them carries the flat
             muted tone. A dim 1-cell row with a bright thumb, bookended by fixed 1-cell
             arrow buttons at its very left and right. The arrows are their own hit
-            targets; the three flex segments (left, thumb, right) live between them
-            inside a track-region box that owns the mouse handlers. */}
+            targets; the per-cell glyphs live between them inside a track-region box that
+            owns the mouse handlers, so an arrow can never overlap the thumb. */}
           {canScrollX && (
             <box
               flexDirection="row"
@@ -852,17 +866,11 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
                 onMouseDrag={(e) => onBarMouse("x", e)}
                 onMouseDragEnd={(e) => onBarMouse("x", e)}
               >
-                <box flexGrow={scroll.offsetX} flexShrink={0} />
-                <box
-                  flexGrow={Math.max(0, scroll.width)}
-                  flexShrink={0}
-                  minWidth={scroll.width > 0 ? 1 : 0}
-                  backgroundColor={thumbColor}
-                />
-                <box
-                  flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)}
-                  flexShrink={0}
-                />
+                {horizontalGlyphs.split("").map((ch, i) => (
+                  <text key={i} fg={thumbColor} width={1} flexShrink={0}>
+                    {ch}
+                  </text>
+                ))}
               </box>
               <text
                 fg={arrowColor}
