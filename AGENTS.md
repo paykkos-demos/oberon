@@ -35,14 +35,42 @@ view is composed of two panels. Read this before touching them.
 - Focus is owned by the **focus store** (`src/store/focus.ts`), read by the view
   (`src/components/views/CodeTreeView.tsx`), not by the panels: exactly one panel
   is focused at a time (`PanelId = "tree" | "editor"`, default `"tree"`).
+- **The app owns focus; OpenTUI's focus API does not.** There is no native
+  per-node focus manager to lean on, and panels must never call into one. The
+  focus store is the single source of truth, and the *only* writer to it is a
+  panel's `onSelect` callback turning into the store's `setFocus` action.
 - Each panel (`CodeEditorPanel`, `FileTreePanel`) only *renders* focus state from
   a `focused` prop and reports mouse interaction upward via an `onSelect`
   callback. **Any mouse interaction (click, scroll) on a panel gives it focus** —
   the view turns that into a focus change via the focus store's `setFocus`.
+- **Overlays never steal focus.** The menu bar and the context menu are modal
+  overlays, not panels: they are not part of the focus model, and their clicks
+  must never change the focus store or the `focused` prop of any panel. A panel
+  that was focused before an overlay opened stays focused while the overlay is
+  up, and when the overlay closes. Only a click that lands on a panel itself
+  (its `onSelect`) may change focus.
 - Visual states: focused = highlight border (`palette.highlight`), raised surface
   (`palette.surfaceFocus`), bright title/text (`palette.text`); unfocused = dim
   border (`palette.borderDim`), flat panel background (`palette.panel`), dim
   title/text (`palette.textDim`).
+
+### Hover on mouse-interactive things
+- **Every mouse-interactive element carries a hover effect**, the same way a
+  desktop menu highlights the option under the pointer: a hovered option is
+  painted on the raised hover surface (`palette.surfaceHover`) with a bright
+  label (`palette.text`), and an idle one on the flat surface
+  (`palette.panel` / the dropdown's own surface) with a dim label
+  (`palette.textDim`). This applies to the menu bar's title, the dropdown's
+  options, the tab bar's tabs, and the panels' own chrome.
+- The hover state is **local** to the component that renders the element (a
+  `useState` flag toggled by `onMouseOver` / `onMouseOut`), the same transient
+  interaction state a scroll mirror or a double-click timer is — it is not shared
+  state, so it never goes into a store. (The one exception is the dropdown's
+  highlight, which *is* shared, because the keyboard and the pointer drive one
+  highlighted option; that lives in the menu-bar store.)
+- An element's "active" / "open" state wins over a hover, so the thing the user
+  is acting on stays the most raised thing on screen even while the pointer rests
+  on an inactive one (the active tab, the open menu's title).
 
 ### Code editor (`src/components/ui-elements/CodeEditorPanel.tsx`)
 - Uses OpenTUI's `<textarea>` (native `TextareaRenderable`), which renders raw
@@ -67,9 +95,36 @@ view is composed of two panels. Read this before touching them.
   track, so they can't disappear into the rail.
 - Clicking a track jumps the scroll there; mouse coordinates are absolute
   terminal cells, so the track's origin is subtracted.
+- **When no file is open there is nothing to edit, so the editor renders empty.**
+  With no active tab the panel shows an empty, dimmed surface — no gutter, no
+  tracks, no textarea — rather than an empty `<textarea>` waiting for input. The
+  empty state is decided by the view (`activePath === null`), and the panel's
+  chrome (the tab bar) still renders so the editor's frame stays intact.
 
 ### File tree (`src/components/ui-elements/FileTreePanel.tsx`)
 - Same focus-state pattern: `focused` prop in, `onSelect` out.
+
+### Menu bar (`src/components/ui-elements/MenuBar.tsx`)
+- A one-row strip at the top of the app, above the views, carrying the "File"
+  menu. It is **hidden on the welcome view** and shown only on the code-tree
+  view, so the strip only appears once there is a workspace to act on.
+- The strip's state — whether the dropdown is open, which option is highlighted
+  — lives in the **menu-bar store** (`src/store/menu-bar.ts`), the single source
+  of truth, the same way every other piece of shared state does. The element is
+  fully props/store-driven and only renders state; the parent (`App`) owns the
+  global key handler and decides what each interaction means.
+- The dropdown is a **modal overlay**: while it is open it owns the keyboard, so
+  the app's global key handler routes the arrows, Enter, and Escape to it and no
+  key reaches the panels beneath. The strip and the dropdown both carry a hover
+  effect on the option under the pointer (see "Hover on mouse-interactive
+  things" above).
+- The menu is **not a panel and not part of the focus model**: a click on the
+  strip or on a dropdown option must never change the focus store or the
+  `focused` prop of any panel. A panel that was focused before the menu opened
+  stays focused while the menu is up and when it closes.
+- "Open Folder" opens the OS-native folder picker; a chosen folder changes the
+  workspace root and closes all tabs (the tabs belong to the folder being left).
+  "Exit" routes to the existing `onExit` / shutdown path.
 
 ### Terminal resize — a resize must never destroy panel state
 - **A terminal resize re-lays-out and repaints; it never re-mounts.** OpenTUI
@@ -103,6 +158,9 @@ view is composed of two panels. Read this before touching them.
 - **Never amend a commit.** When a fix is needed, make a **new commit** on top —
   never rewrite history with `git commit --amend` (or `git reflow`/history
   rewriting of any kind) unless the user explicitly asks for it.
-- **Never push to `main` without asking the user first.** Always confirm with the user before running `git push` (to any branch, and especially `main`/`master`).
+- **An explicit user request to "commit and push" is itself the approval — act on it
+  directly.** Stage, commit, and push without asking for confirmation again, and
+  without hesitation. Do not open a PR unless the user asks for one.
 - Do not commit or push unless the user has asked for it in the current conversation.
-- When pushing is approved, prefer feature branches with a PR over pushing directly to `main`.
+- Never push to `main`/`master` directly; always push to a feature branch and let the
+  user open the PR.

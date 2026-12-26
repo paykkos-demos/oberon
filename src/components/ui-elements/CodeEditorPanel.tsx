@@ -149,6 +149,14 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   const content = activeTab?.content ?? "";
   const filetype = activeTab?.filetype ?? "text";
 
+  // Whether there is nothing to edit: no tab is active, so there is no buffer to
+  // show. When empty the panel drops the textarea, the gutter, and the tracks
+  // entirely and shows a dimmed, empty surface, rather than an empty textarea
+  // waiting for input — the tab bar above still renders, so the editor's frame
+  // stays intact. This is the one piece of state the empty state turns on, read
+  // straight from the active path the parent owns.
+  const isEmpty = activePath === null;
+
   // The syntax style is a native resource owned by the renderer's scene, so it is
   // built once per renderer rather than per render. It is released when the panel
   // unmounts — after the buffer that reads from it has been torn down.
@@ -329,6 +337,12 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   // Create the highlighter, paint the initial content, and wire the debounced
   // re-tokenize to the buffer's content-change event. The cleanup cancels any
   // pending timer and releases the syntax style.
+  //
+  // The effect re-runs whenever the textarea's presence changes (`isEmpty`), so
+  // the wiring always follows the live instance: an empty panel has no textarea to
+  // wire, and a file opened after the empty state mounts a fresh renderable that
+  // this effect then hooks. A tab switch does not change `isEmpty`, so the wiring
+  // set up here persists across switches and is never rebuilt per tab.
   useEffect(() => {
     let cancelled = false;
 
@@ -368,7 +382,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
         timerRef.current = null;
       }
     };
-  }, [repaint, scheduleRepaint, syntaxStyle]);
+  }, [isEmpty, repaint, scheduleRepaint, syntaxStyle]);
 
   // ── Two-way sync: load on tab switch ───────────────────────────────────────
   // The textarea is uncontrolled: it holds whatever text it was last given. The
@@ -467,11 +481,11 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
 
   // ── Track / thumb geometry ────────────────────────────────────────────────
   // The track is the whole 1-cell strip; the thumb is the visible fraction of it.
-  // Both axes are laid out the same way: a dim track box whose children are three
-  // flex segments whose grow weights are the line (or column) counts above, within
-  // and below the visible window. Because the weights sum to the total, the
-  // distribution is exact and no parallel scroll state is kept — every number is read
-  // from the textarea on the tick above.
+  // Both axes are painted the same way: a dim track box whose children are per-cell
+  // glyphs, one per cell of the track region, each painted from the native
+  // `paintSlider` algorithm. Because the glyphs are computed from the scroll sample,
+  // no parallel scroll state is kept — every number is read from the textarea on the
+  // tick above.
   //
   // A strip is only drawn when its axis can actually scroll: an axis that fits
   // entirely shows no track at all, rather than an empty rail.
@@ -495,39 +509,79 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   // scaled so S virtual units (S = the content's size, always a multiple of 2)
   // span H real cells, i.e. every cell covers 2 virtual units and every virtual
   // unit is half a cell. The thumb then covers a virtual range [VS, VE) of that
-  // space, and each cell decides on its own what to paint:
+  // space, and the native's paint loop only visits the cells that range spans —
+  // the first cell covering VS, the first cell past VE — and each visited cell
+  // decides on its own what to paint:
   //   coverage = min(VE, 2·(i+1)) − max(VS, 2·i)
   //   coverage ≥ 2 → solid (█); coverage 1 → half glyph, the top (▀) or bottom
   //   (▄) half for a vertical track, the left (▌) or right (▐) half horizontally.
-  // The virtual range comes from the same formula the native slider uses:
-  // virtualSize = min(2H, max(1, floor(2H·V/S))) and
-  // virtualStart = round(P/(S−V) · (2H − virtualSize)), ties toward +∞. The
-  // floor and the half-away-from-zero round are exactly what the native code
-  // does, so the drawn strip matches it cell for cell.
-  const trackPaint = (pos: number, viewSize: number, totalSize: number, h: number): string => {
-    if (totalSize <= 0 || h <= 0) return "".repeat(h);
-    const virtualSize =
-      totalSize <= viewSize
-        ? 2 * h
-        : Math.max(1, Math.min(Math.floor((2 * h * viewSize) / totalSize), 2 * h));
+  // Cells outside the thumb's span are never touched, so they stay as the
+  // background fill (a space).
+  //
+  // This is a line-for-line mirror of the native `sliderThumb` + `paintSlider`:
+  //   - track_size = 2·H (H = the track region's cell count),
+  //   - size = floor(track_size·V/S) when the content overflows the viewport,
+  //   - start = the thumb's leading virtual unit, rounded with the native's
+  //     "floor, then compare the fraction to 0.5" rule (ties toward +∞, no
+  //     epsilon), and
+  //   - each cell picks its glyph from the coverage of the thumb's virtual range.
+  // The asymmetry between the axes is the native's, too: a horizontal track has
+  // no "coverage > 0" guard on its half glyphs, a vertical one does.
+  const trackPaint = (axis: "x" | "y", pos: number, viewSize: number, totalSize: number, h: number): string => {
+    if (totalSize <= 0 || h <= 0) return "";
+    // The track is scaled so S virtual units span H real cells: every cell covers
+    // 2 virtual units, so the whole track is 2·H virtual units wide.
+    const trackSize = 2 * h;
+    // The scroll range the thumb's leading edge can travel, in content units.
     const range = totalSize - viewSize;
-    // Round with ties toward +∞, matching the native slider's offset rounding.
-    const offset =
-      range <= 0
-        ? 0
-        : Math.round((pos / range) * (2 * h - virtualSize) + (pos >= 0 ? 0.000000001 : -0.000000001));
-    const start = Math.floor(offset);
+    // The thumb's size in virtual units. When the content fits the viewport there is
+    // no range to move along, so the thumb fills the whole track.
+    let virtualSize: number;
+    if (range <= 0) {
+      virtualSize = trackSize;
+    } else {
+      const viewport = Math.max(1, viewSize);
+      const content = range + viewport;
+      virtualSize =
+        content <= viewport
+          ? trackSize
+          : Math.max(1, Math.min(Math.floor((trackSize * viewport) / content), trackSize));
+    }
+    // The thumb's leading virtual unit. The native rounds with "floor, then compare
+    // the fraction to 0.5" — ties toward +∞, and no epsilon is added.
+    let virtualStart: number;
+    if (range <= 0) {
+      virtualStart = 0;
+    } else {
+      const ratio = (pos - 0) / range;
+      const offset = ratio * (trackSize - virtualSize);
+      const lower = Math.floor(offset);
+      virtualStart = offset - lower < 0.5 ? lower : lower + 1;
+    }
+    const virtualEnd = virtualStart + virtualSize;
+    // The native's paint loop only visits the cells the thumb actually spans: its
+    // leading edge is the first cell covering the thumb's start, its trailing edge
+    // the first cell past the thumb's end. Everything outside that span stays as
+    // the background fill — a space — never a half glyph.
+    const firstCell = Math.max(0, Math.floor(virtualStart / 2));
+    const endCell = Math.min(h, Math.ceil(virtualEnd / 2));
     let out = "";
     for (let i = 0; i < h; i++) {
-      const s = 2 * i;
-      const e = s + 2;
-      const cover = Math.min(e, virtualSize) - Math.max(s, offset);
-      if (cover >= 2) {
+      if (i < firstCell || i >= endCell) {
+        out += " ";
+        continue;
+      }
+      const cellStart = 2 * i;
+      const start = Math.max(virtualStart, cellStart);
+      const coverage = Math.min(virtualEnd, cellStart + 2) - start;
+      if (coverage >= 2) {
         out += "█";
-      } else if (cover === 1) {
-        // The top (▀) half of the cell is lit when the range covers the first
-        // virtual unit, the bottom (▄) half when it covers the second.
-        out += virtualSize === 1 ? "█" : cover === 1 && s === offset ? "▀" : "▄";
+      } else if (axis === "x") {
+        // A horizontal track has no "coverage > 0" guard: the half glyph is chosen
+        // purely from whether the thumb starts at the cell's leading virtual unit.
+        out += start === cellStart ? "▌" : "▐";
+      } else if (coverage > 0) {
+        out += start === cellStart ? "▀" : "▄";
       } else {
         out += " ";
       }
@@ -563,6 +617,34 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   // code itself, so the code stays the brightest thing on the surface: focused, the
   // numbers are the dim-text tone; unfocused, they collapse to the muted tone.
   const gutterColor = focused ? palette.textDim : palette.muted;
+
+  // ── Per-cell track geometry ────────────────────────────────────────────────
+  // The track region is a layout output, not a chosen size: the strip stretches to
+  // the panel's height, and the arrows are each 1 cell, so the region between them
+  // is however many cells the layout leaves. Both tracks are painted cell-for-cell
+  // from one read of the scroll sample on the same tick, so the glyphs and the
+  // arrows can never drift apart.
+  //
+  // The vertical track region is the rows between the two arrow cells. Its height is
+  // the strip's own height — the textarea's viewport plus the horizontal track's row
+  // when that is shown — minus the two arrow rows.
+  const verticalTrackHeight = scroll.height - 2 + (canScrollX ? 1 : 0);
+  const verticalGlyphs =
+    canScrollY && verticalTrackHeight > 0
+      ? trackPaint("y", scroll.offsetY, scroll.height, scroll.totalLines, verticalTrackHeight)
+      : "";
+
+  // The horizontal track region is the columns between the two arrow cells. Its
+  // width is the strip's own width — the textarea's viewport plus the gutter's
+  // column, which is the full content column the track spans — minus the two arrow
+  // columns. The vertical strip is a sibling column, not a child of the content
+  // column, so the cell it takes is already gone from the textarea's viewport and
+  // `scroll.width` reads it out: there is nothing left to add back here.
+  const horizontalTrackWidth = scroll.width + gutterWidth - 2;
+  const horizontalGlyphs =
+    canScrollX && horizontalTrackWidth > 0
+      ? trackPaint("x", scroll.offsetX, scroll.width, scroll.totalCols, horizontalTrackWidth)
+      : "";
 
   // ── Track / thumb interaction ──────────────────────────────────────────────
   // One handler owns the whole strip and dispatches on the event's type, exactly
@@ -709,13 +791,31 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
         onClose={onClose}
       />
       {/*
-        The content column is the editor's own area: the gutter + text row on top,
-        the horizontal track on its bottom edge. The vertical track is a sibling of
-        this column, so the two tracks are structurally symmetric — each is a
-        sibling of the content, each on its own edge, and neither reaches under the
-        other's column.
+        When no file is open there is nothing to edit, so the panel drops the
+        textarea, the gutter, and the tracks entirely and shows an empty, dimmed
+        surface rather than an empty textarea waiting for input. The tab bar above
+        still renders, so the editor's frame stays intact.
       */}
-      <box flexDirection="row" flexGrow={1} minHeight={0}>
+      {isEmpty ? (
+        <box
+          flexDirection="column"
+          alignItems="center"
+          justifyContent="center"
+          flexGrow={1}
+          minHeight={0}
+        >
+          <text fg={palette.muted}>no file open</text>
+        </box>
+      ) : (
+        <>
+          {/*
+            The content column is the editor's own area: the gutter + text row on
+            top, the horizontal track on its bottom edge. The vertical track is a
+            sibling of this column, so the two tracks are structurally symmetric —
+            each is a sibling of the content, each on its own edge, and neither
+            reaches under the other's column.
+          */}
+          <box flexDirection="row" flexGrow={1} minHeight={0}>
         <box flexDirection="column" flexGrow={1} minHeight={0}>
           <box flexDirection="row" flexGrow={1} minHeight={0}>
             {/*
@@ -771,8 +871,8 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
             transparent surface), and only the track region between them carries the flat
             muted tone. A dim 1-cell row with a bright thumb, bookended by fixed 1-cell
             arrow buttons at its very left and right. The arrows are their own hit
-            targets; the three flex segments (left, thumb, right) live between them
-            inside a track-region box that owns the mouse handlers. */}
+            targets; the per-cell glyphs live between them inside a track-region box that
+            owns the mouse handlers, so an arrow can never overlap the thumb. */}
           {canScrollX && (
             <box
               flexDirection="row"
@@ -798,17 +898,11 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
                 onMouseDrag={(e) => onBarMouse("x", e)}
                 onMouseDragEnd={(e) => onBarMouse("x", e)}
               >
-                <box flexGrow={scroll.offsetX} flexShrink={0} />
-                <box
-                  flexGrow={Math.max(0, scroll.width)}
-                  flexShrink={0}
-                  minWidth={scroll.width > 0 ? 1 : 0}
-                  backgroundColor={thumbColor}
-                />
-                <box
-                  flexGrow={Math.max(0, scroll.totalCols - scroll.offsetX - scroll.width)}
-                  flexShrink={0}
-                />
+                {horizontalGlyphs.split("").map((ch, i) => (
+                  <text key={i} fg={thumbColor} width={1} flexShrink={0}>
+                    {ch}
+                  </text>
+                ))}
               </box>
               <text
                 fg={arrowColor}
@@ -828,9 +922,9 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
           native bar's arrows sit on the scrollbox's transparent surface), and only the
           track region between them carries the flat muted tone. A dim 1-cell column
           with a bright thumb, bookended by fixed 1-cell arrow buttons. The arrows are
-          their own hit targets at the very top and bottom of the strip; the three flex
-          segments (above, thumb, below) live between them inside a track-region box
-          that owns the mouse handlers, so an arrow can never overlap the thumb. */}
+          their own hit targets at the very top and bottom of the strip; the per-cell
+          glyphs live between them inside a track-region box that owns the mouse
+          handlers, so an arrow can never overlap the thumb. */}
         {canScrollY && (
           <box
             flexDirection="column"
@@ -856,17 +950,11 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
               onMouseDrag={(e) => onBarMouse("y", e)}
               onMouseDragEnd={(e) => onBarMouse("y", e)}
             >
-              <box flexGrow={scroll.offsetY} flexShrink={0} />
-              <box
-                flexGrow={Math.max(0, scroll.height)}
-                flexShrink={0}
-                minHeight={scroll.height > 0 ? 1 : 0}
-                backgroundColor={thumbColor}
-              />
-              <box
-                flexGrow={Math.max(0, scroll.totalLines - scroll.offsetY - scroll.height)}
-                flexShrink={0}
-              />
+              {verticalGlyphs.split("").map((ch, i) => (
+                <text key={i} fg={thumbColor} height={1} flexShrink={0}>
+                  {ch}
+                </text>
+              ))}
             </box>
             <text
               fg={arrowColor}
@@ -879,7 +967,9 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
             </text>
           </box>
         )}
-      </box>
+        </box>
+        </>
+      )}
     </box>
   );
 }
