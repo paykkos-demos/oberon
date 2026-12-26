@@ -9,8 +9,9 @@
  *
  * ## What the store owns
  *
- * - The tree root (the project's root folder, i.e. the process's working
- *   directory).
+ * - The tree root (the workspace folder), which "Open Folder" can replace: the
+ *   root starts as the process's working directory, and the `openFolder` action
+ *   points the tree at a new folder.
  * - Which directories are open (expanded), as a set of absolute paths.
  * - A cache of each open directory's direct children, so a re-render never
  *   re-reads the disk and a collapsed directory's subtree is simply not listed.

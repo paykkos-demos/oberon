@@ -4,8 +4,9 @@
  *
  * ## What it owns
  *
- * - The tree root (the project's root folder, i.e. the process's working
- *   directory).
+ * - The tree root (the workspace folder), which "Open Folder" can replace: the
+ *   root starts as the process's working directory, and the `openFolder` action
+ *   points the tree at a new folder, dropping the old tree's open set and cache.
  * - Which directories are open (expanded), as a set of absolute paths.
  * - A cache of each open directory's direct children, so a re-render never
  *   re-reads the disk and a collapsed directory's subtree is simply not listed.
@@ -61,20 +62,33 @@ export interface TreeEntry {
  * exactly when the tree changed and never otherwise.
  */
 export interface TreeSnapshot {
+  /** The absolute path of the folder the tree is rooted at — the workspace. */
+  root: string;
   /** The visible rows, top to bottom: children of each open directory, in order. */
   entries: TreeEntry[];
   /** Absolute paths of the directories currently open. */
   openPaths: ReadonlySet<string>;
 }
 
-/** The tree store's state: the visible rows, the open directories, and the action. */
+/** The tree store's state: the visible rows, the open directories, and the actions. */
 export type TreeState = TreeSnapshot & {
   /** Open or close a directory, then re-read it and rebuild the tree. */
   toggle: (dir: string) => void;
+  /**
+   * Point the tree at a new folder — the workspace changes. The new root is
+   * read fresh, the previous tree's open set and cache are dropped, and its
+   * watchers are torn down, so the tree reappears around the new folder
+   * exactly as it did on first paint.
+   */
+  openFolder: (dir: string) => void;
 };
 
-/** The tree root: the project's root folder. */
-export const treeRoot = process.cwd();
+/**
+ * The tree root: the workspace folder the tree is rooted at. Mutable — "Open
+ * Folder" replaces it — so the helpers below always read the current value
+ * rather than a snapshot taken at module load.
+ */
+export let treeRoot: string = process.cwd();
 
 /**
  * A path relative to the tree root, `/`-separated — the domain the exclusion
@@ -200,6 +214,7 @@ function snapshotOf(): TreeSnapshot {
     entries.map((entry) => entry.path),
   );
   return {
+    root: treeRoot,
     entries: entries.map((entry) => ({
       ...entry,
       ignored: ignored.has(entry.path),
@@ -284,8 +299,8 @@ function syncWatchers(): void {
 
 /**
  * The tree store: the live, sorted, lazily-read directory tree. Its state is the
- * visible rows and the set of open directories; its single action, `toggle`,
- * opens or closes a directory and re-syncs the watcher.
+ * root, the visible rows, and the set of open directories; its actions, `toggle`
+ * and `openFolder`, change what it lists and where it is rooted.
  *
  * The store reads the root and starts its watchers on first access, so the first
  * render already lists the project's top-level entries, and it re-reads an open
@@ -314,6 +329,17 @@ export const useTreeStore = create<TreeState>((set) => {
       syncWatchers();
       set(snapshotOf());
     },
+    openFolder: (dir: string) => {
+      // The workspace changes: the new root is read fresh, and the previous
+      // tree's open set and cache are dropped, so the tree reappears around the
+      // new folder exactly as it did on first paint. `syncWatchers` below tears
+      // down the watchers on the old tree and starts the new root's.
+      treeRoot = dir;
+      openPaths.clear();
+      contents.clear();
+      syncWatchers();
+      set(snapshotOf());
+    },
   };
 });
 
@@ -321,14 +347,14 @@ export const useTreeStore = create<TreeState>((set) => {
  * The tree view's entry point: the live, sorted, lazily-read directory tree.
  *
  * The returned object is stable across renders except when the tree actually
- * changed (a toggle, or a filesystem event), because the underlying snapshot is
- * only rebuilt on mutation.
+ * changed (a toggle, an open-folder, or a filesystem event), because the
+ * underlying snapshot is only rebuilt on mutation.
  */
-export function useDirectoryTree(): TreeSnapshot & {
-  toggle: (dir: string) => void;
-} {
+export function useDirectoryTree(): TreeState {
+  const root = useTreeStore((s) => s.root);
   const entries = useTreeStore((s) => s.entries);
   const openPathsSet = useTreeStore((s) => s.openPaths);
   const toggle = useTreeStore((s) => s.toggle);
-  return { entries, openPaths: openPathsSet, toggle };
+  const openFolder = useTreeStore((s) => s.openFolder);
+  return { root, entries, openPaths: openPathsSet, toggle, openFolder };
 }

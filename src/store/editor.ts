@@ -88,6 +88,12 @@ export interface EditorState {
   open: (file: string) => void;
   /** Close a tab and activate a neighbour. */
   close: (file: string) => void;
+  /**
+   * Close every open tab at once, dropping all buffers and scroll positions. Used
+   * when the workspace changes: the tabs belong to the folder being left, so they
+   * do not travel to the new one.
+   */
+  closeAll: () => void;
   /** Make an already-open tab active. */
   activate: (file: string) => void;
   /** Replace a tab's content; the panel writes back on every keystroke. */
@@ -158,6 +164,16 @@ export const useEditorStore = create<EditorState>((set) => ({
       // dropped: a reopened file starts at the top, not where it was left.
       const { [file]: _dropped, ...scrollOffsets } = state.scrollOffsets;
       return { tabs, activePath, scrollOffsets };
+    }),
+
+  closeAll: () =>
+    set((state) => {
+      // Nothing open means nothing to close, and returning the same state object
+      // makes zustand skip the notification, so an empty editor never re-renders.
+      if (state.tabs.length === 0) return state;
+      // Every tab's buffer and scroll position are dropped together: the tabs
+      // belong to the folder being left, so none of them travel to the new one.
+      return { tabs: [], activePath: null, scrollOffsets: {} };
     }),
 
   activate: (file) =>

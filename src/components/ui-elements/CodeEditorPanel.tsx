@@ -149,6 +149,14 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   const content = activeTab?.content ?? "";
   const filetype = activeTab?.filetype ?? "text";
 
+  // Whether there is nothing to edit: no tab is active, so there is no buffer to
+  // show. When empty the panel drops the textarea, the gutter, and the tracks
+  // entirely and shows a dimmed, empty surface, rather than an empty textarea
+  // waiting for input — the tab bar above still renders, so the editor's frame
+  // stays intact. This is the one piece of state the empty state turns on, read
+  // straight from the active path the parent owns.
+  const isEmpty = activePath === null;
+
   // The syntax style is a native resource owned by the renderer's scene, so it is
   // built once per renderer rather than per render. It is released when the panel
   // unmounts — after the buffer that reads from it has been torn down.
@@ -329,6 +337,12 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   // Create the highlighter, paint the initial content, and wire the debounced
   // re-tokenize to the buffer's content-change event. The cleanup cancels any
   // pending timer and releases the syntax style.
+  //
+  // The effect re-runs whenever the textarea's presence changes (`isEmpty`), so
+  // the wiring always follows the live instance: an empty panel has no textarea to
+  // wire, and a file opened after the empty state mounts a fresh renderable that
+  // this effect then hooks. A tab switch does not change `isEmpty`, so the wiring
+  // set up here persists across switches and is never rebuilt per tab.
   useEffect(() => {
     let cancelled = false;
 
@@ -368,7 +382,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
         timerRef.current = null;
       }
     };
-  }, [repaint, scheduleRepaint, syntaxStyle]);
+  }, [isEmpty, repaint, scheduleRepaint, syntaxStyle]);
 
   // ── Two-way sync: load on tab switch ───────────────────────────────────────
   // The textarea is uncontrolled: it holds whatever text it was last given. The
@@ -777,13 +791,31 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
         onClose={onClose}
       />
       {/*
-        The content column is the editor's own area: the gutter + text row on top,
-        the horizontal track on its bottom edge. The vertical track is a sibling of
-        this column, so the two tracks are structurally symmetric — each is a
-        sibling of the content, each on its own edge, and neither reaches under the
-        other's column.
+        When no file is open there is nothing to edit, so the panel drops the
+        textarea, the gutter, and the tracks entirely and shows an empty, dimmed
+        surface rather than an empty textarea waiting for input. The tab bar above
+        still renders, so the editor's frame stays intact.
       */}
-      <box flexDirection="row" flexGrow={1} minHeight={0}>
+      {isEmpty ? (
+        <box
+          flexDirection="column"
+          alignItems="center"
+          justifyContent="center"
+          flexGrow={1}
+          minHeight={0}
+        >
+          <text fg={palette.muted}>no file open</text>
+        </box>
+      ) : (
+        <>
+          {/*
+            The content column is the editor's own area: the gutter + text row on
+            top, the horizontal track on its bottom edge. The vertical track is a
+            sibling of this column, so the two tracks are structurally symmetric —
+            each is a sibling of the content, each on its own edge, and neither
+            reaches under the other's column.
+          */}
+          <box flexDirection="row" flexGrow={1} minHeight={0}>
         <box flexDirection="column" flexGrow={1} minHeight={0}>
           <box flexDirection="row" flexGrow={1} minHeight={0}>
             {/*
@@ -935,7 +967,9 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
             </text>
           </box>
         )}
-      </box>
+        </box>
+        </>
+      )}
     </box>
   );
 }

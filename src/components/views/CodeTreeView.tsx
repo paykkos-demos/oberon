@@ -28,6 +28,7 @@ import { useFocusStore } from "../../store/focus";
 import { useEditorStore } from "../../store/editor";
 import { useSelectionStore } from "../../store/selection";
 import { useContextMenuStore, isContextMenuOpen } from "../../store/context-menu";
+import { isMenuBarOpen } from "../../store/menu-bar";
 import { palette } from "../../theme";
 import { TREE_PANEL_WIDTH, PANEL_GAP } from "../../layout";
 import { bumpRepaint } from "../../utils/repaint";
@@ -160,14 +161,18 @@ export function CodeTreeView() {
 
   // The keyboard model, routed here rather than in the panel: the panel stays
   // presentational and the view decides what each key means, the same way it
-  // decides what a click means. Two gates decide where a key goes, in order:
+  // decides what a click means. Three gates decide where a key goes, in order:
   //
+  //  - the menu bar: while its dropdown is open it is modal and owns the
+  //    keyboard, so the arrows move its highlight, Enter activates, and Escape
+  //    closes, and no key reaches the panels beneath it (the routing itself
+  //    lives in the app's global handler, so this view only has to yield);
   //  - the context menu: while it is open it is modal and owns the keyboard, so
   //    the arrows move its highlight, Enter activates, and Escape closes, and no
   //    key reaches the panels beneath it;
-  //  - the focus store: when the menu is closed, the tree only acts on keys while
-  //    it holds focus; when the editor holds it, the very same keys type into the
-  //    buffer instead.
+  //  - the focus store: when the menus are closed, the tree only acts on keys
+  //    while it holds focus; when the editor holds it, the very same keys type
+  //    into the buffer instead.
   //
   // The tree's model is one-shot, with no "extend mode" to enter or leave: the
   // arrows move the cursor and leave the selection alone, while Space, the range
@@ -176,6 +181,15 @@ export function CodeTreeView() {
   // the way a mouse's modifier keys carry it, so the two input devices drive one
   // shared state.
   useKeyboard((key) => {
+    // The menu bar's dropdown is modal: while it is open, it owns the keyboard,
+    // and the keys below never run. The app's global handler routes the arrows,
+    // Enter, and Escape to the menu, so this view only has to yield — every key
+    // is consumed here, and nothing leaks into the panels beneath it.
+    if (isMenuBarOpen()) {
+      key.preventDefault();
+      return;
+    }
+
     // The context menu is modal: while it is open, it owns the keyboard, and the
     // keys below never run. The arrows move the highlight, Enter activates the
     // highlighted option, and Escape closes the menu; every other key is consumed,
