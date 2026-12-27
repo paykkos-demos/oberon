@@ -167,6 +167,26 @@ view is composed of two panels. Read this before touching them.
 - `src/syntax.ts` — the style table the highlighter paints with.
 - `src/token-style.ts` — maps a tokenizer token to a style id.
 
+## Documentation: keep the docs up to date
+
+The repo keeps design docs for its **custom approaches** under `docs/`. Whenever
+you choose — or change — a custom approach (building something by hand instead of
+using the native/stock component), **write or update the matching doc in the same
+change**, so the docs always describe what the code actually does. A custom
+approach without a doc is incomplete work.
+
+Current custom approaches and their docs:
+- `docs/code-editor-panel.md` — the code editor panel's **custom scrollbars**,
+  **sticky line-number gutter**, and **focus** state. OpenTUI's `<textarea>` ships
+  no scrollbar (and no "scrolled" event), so the panel paints its own
+  track/thumb and gutter and polls the viewport to keep them in step.
+- `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
+  cursor** channels, **focus** state, and **native** scrollbar. The panel colors
+  the native `<scrollbox>`'s scrollbar through `verticalScrollbarOptions`, the
+  mirror of the editor's custom one.
+- `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
+  `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
+
 ## Git workflow rules
 
 - **Never amend a commit.** When a fix is needed, make a **new commit** on top —
