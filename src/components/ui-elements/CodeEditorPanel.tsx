@@ -37,6 +37,12 @@ import { palette } from "../../theme";
 import { tokenStyleId } from "../../token-style";
 import type { EditorTab, ScrollOffset } from "../../store/editor";
 import { TabBar } from "./TabBar";
+// Importing the module for its side effect registers the `independent-scroll-editor`
+// tag with the reconciler's component catalogue. This import must survive as a
+// bare side-effect import: the class is only ever used as a type below, and a
+// binding used solely in type positions is erased at transpile time, which would
+// leave the tag unregistered.
+import "./IndependentScrollEditor";
 
 /**
  * How long the buffer must stay quiet before it is re-tokenized. Re-painting the
@@ -264,12 +270,12 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
     const target = Math.max(0, Math.min(max, Math.round(fraction * max)));
     if (axis === "y") {
       if (target !== vp.offsetY) {
-        view.setViewport(vp.offsetX, target, vp.width, vp.height, true);
+        view.setViewport(vp.offsetX, target, vp.width, vp.height, false);
         textarea.requestRender();
       }
     } else {
       if (target !== vp.offsetX) {
-        view.setViewport(target, vp.offsetY, vp.width, vp.height, true);
+        view.setViewport(target, vp.offsetY, vp.width, vp.height, false);
         textarea.requestRender();
       }
     }
@@ -437,7 +443,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
             Math.max(0, Math.min(maxY, saved.y)),
             vp.width,
             vp.height,
-            true,
+            false,
           );
           textarea.requestRender();
         }
@@ -738,7 +744,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
       const max = Math.max(0, view.getTotalVirtualLineCount() - vp.height);
       const next = Math.max(0, Math.min(max, vp.offsetY + delta));
       if (next !== vp.offsetY) {
-        view.setViewport(vp.offsetX, next, vp.width, vp.height, true);
+        view.setViewport(vp.offsetX, next, vp.width, vp.height, false);
         textarea.requestRender();
       }
     } else {
@@ -746,7 +752,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
       const max = Math.max(0, lineWidthMax - vp.width);
       const next = Math.max(0, Math.min(max, vp.offsetX + delta));
       if (next !== vp.offsetX) {
-        view.setViewport(next, vp.offsetY, vp.width, vp.height, true);
+        view.setViewport(next, vp.offsetY, vp.width, vp.height, false);
         textarea.requestRender();
       }
     }
@@ -849,7 +855,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
               minHeight={0}
               paddingX={0}
             >
-              <textarea
+              <independent-scroll-editor
                 ref={textareaRef}
                 focused={focused}
                 initialValue={content}
