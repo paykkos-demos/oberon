@@ -95,6 +95,20 @@ view is composed of two panels. Read this before touching them.
   track, so they can't disappear into the rail.
 - Clicking a track jumps the scroll there; mouse coordinates are absolute
   terminal cells, so the track's origin is subtracted.
+- **Scrolling is decoupled from the caret** by `IndependentScrollEditor`
+  (`src/components/ui-elements/IndependentScrollEditor.ts`), a subclass of OpenTUI's
+  `TextareaRenderable`, and it exists only for this editor. The stock textarea couples
+  the two — its scroll handler always calls `setViewport(..., moveCursor = true)`,
+  dragging the caret along, and nudges the caret toward the edge via
+  `_keepCursorOutside`. This subclass rewrites only that policy: every `setViewport` it
+  makes passes `moveCursor = false` and it drops both nudges, so the viewport moves and
+  the caret does not. **The component's purpose is control:** it lets the editor decide,
+  per interaction, when to scroll *with* the caret in mind and when *not* — pointer-
+  driven scrolling (wheel, track/thumb drag, arrow nudge) moves the window over the
+  document while the caret stays anchored to its document position, while caret-driven
+  interactions (typing, cursor movement, selection dragging) keep the caret visible. The
+  caret-independent scroll *policy* lives in the renderable, so the panel never
+  re-derives a caret-coupled scroll of its own.
 - **When no file is open there is nothing to edit, so the editor renders empty.**
   With no active tab the panel shows an empty, dimmed surface — no gutter, no
   tracks, no textarea — rather than an empty `<textarea>` waiting for input. The
