@@ -14,6 +14,13 @@
  *    the caret does not.
  *  - `onMouseEvent` runs the same wheel step, but drops the `_keepCursorOutside`
  *    nudge on both the scroll and the press, so nothing ever pulls the caret.
+ *  - `onUpdate` re-checks, every frame, whether the caret's line is still inside
+ *    the visible window, and toggles the native `showCursor` option to match.
+ *    The stock editor paints the caret whenever `showCursor` is on, clamping it
+ *    to the viewport edge when its line has scrolled away, so the caret "sticks"
+ *    on the edge instead of disappearing. Hiding it the moment its line leaves
+ *    the window — and showing it again the moment it returns — is what makes the
+ *    caret behave like a real editor's: gone when you scroll it out of sight.
  *
  * Everything else — the native `EditBuffer` and `EditorView`, text layout,
  * wrapping, measurement, keybindings, mouse selection, clipboard, placeholder,
@@ -117,6 +124,45 @@ export class IndependentScrollEditor extends TextareaRenderable {
         const after = this.editorView.getViewport();
         return after.offsetX !== before.offsetX || after.offsetY !== before.offsetY;
       });
+    }
+  }
+
+  /**
+   * The stock editor paints the caret whenever `showCursor` is on, and when the
+   * caret's line has scrolled out of the visible window it clamps the caret to the
+   * viewport edge, so it never truly disappears — it "sticks" on the edge. This
+   * override turns that off. Every frame it re-checks whether the caret's line is
+   * still inside the visible window and toggles the native `showCursor` option to
+   * match, so the caret vanishes the moment it is scrolled out of sight and
+   * reappears the moment it comes back, instead of clinging to the edge.
+   *
+   * The check is pure geometry. The caret sits on a logical line, and the viewport
+   * shows a window of lines starting at the scroll offset. With `wrapMode = "none"`
+   * (what the panel configures) there is no wrapping, so a visual line is a logical
+   * line and the window is `[offsetY, offsetY + height)`. The caret is visible
+   * exactly when its logical line falls inside that window.
+   *
+   * The base class's `onUpdate` runs the selection auto-scroll, so it is called
+   * first to keep that behavior; the visibility sync then layers on top without
+   * touching any of it.
+   */
+  protected onUpdate(deltaTime: number): void {
+    super.onUpdate(deltaTime);
+    this._syncCaretVisibility();
+  }
+
+  /**
+   * Compares the caret's line against the visible window and toggles the native
+   * `showCursor` option to match. The setter is a no-op when the value is
+   * unchanged, so this never schedules a render on its own; a frame only repaints
+   * when the caret actually crossed the boundary.
+   */
+  private _syncCaretVisibility(): void {
+    const { offsetY, height } = this.editorView.getViewport();
+    const { row } = this.logicalCursor;
+    const visible = row >= offsetY && row < offsetY + height;
+    if (this.showCursor !== visible) {
+      this.showCursor = visible;
     }
   }
 }
