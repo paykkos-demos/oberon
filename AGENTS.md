@@ -1,5 +1,21 @@
 # Agent instructions
 
+## Read the docs first
+
+**Before touching any code in this repo, read the matching doc under `docs/`** —
+the docs are the authoritative description of the custom approaches, and they
+describe what the code actually does. The docs, and what each covers:
+
+- `docs/code-editor-panel.md` — the code editor panel's **custom scrollbars**,
+  **sticky line-number gutter**, and **focus** state.
+- `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
+  cursor** channels, **focus** state, and **native** scrollbar.
+- `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
+  `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
+
+If a change touches a custom approach, read its doc **and** update the doc in the
+same change, so the docs always describe what the code actually does.
+
 ## Project notes: the panels (code editor & file tree)
 
 The app is built on **OpenTUI** (`@opentui/core` / `@opentui/react`). The editor
