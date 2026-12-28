@@ -135,12 +135,66 @@ the caret toward the edge via `_keepCursorOutside`. The panel overrides that wit
 `IndependentScrollEditor` (`src/components/ui-elements/IndependentScrollEditor.ts`),
 a subclass of `TextareaRenderable` that exists only for this editor.
 
+### The policy
+
 Every `setViewport` call the panel makes (track/thumb drag, arrow nudge, tab-switch
 restore) passes `moveCursor = false`, so the viewport moves and the caret stays
 anchored to its document position. Pointer-driven scrolling (wheel, track/thumb
 drag, arrow nudge) moves the window over the document while the caret does not
 move; caret-driven interactions (typing, cursor movement, selection dragging) keep
-the caret visible. The full policy — and the reasoning behind it — lives in
+the caret visible.
+
+The decoupling lives in three overrides on the renderable, and nothing else is
+touched — the native `EditBuffer` and `EditorView`, text layout, wrapping,
+measurement, keybindings, mouse selection, clipboard, placeholder, focus and blur
+are all inherited from `TextareaRenderable` untouched:
+
+- **`handleScroll`** keeps the base class's offset math and clamping, but every
+  `setViewport` call passes `moveCursor = false`, so the viewport moves and the
+  caret does not.
+- **`onMouseEvent`** runs the same wheel step, but drops the `_keepCursorOutside`
+  nudge on both the scroll and the press, so nothing ever pulls the caret. A press
+  is left to the selection machinery; it no longer re-anchors the caret.
+- **`onUpdate`** calls `super.onUpdate` first so the selection auto-scroll keeps
+  running, then layers the caret-visibility sync on top without touching any of it.
+
+### The caret-visibility flag
+
+The stock editor paints the caret whenever `showCursor` is on, and when the caret's
+line has scrolled out of the visible window it clamps the caret to the viewport
+edge, so it never truly disappears — it "sticks" on the edge. The subclass turns
+that off.
+
+`showCursor` is a plain boolean on the renderable; its default is `true`. The
+setter is a no-op when the value is unchanged, so toggling it never schedules a
+render on its own — a frame only repaints when the caret actually crossed the
+boundary.
+
+The subclass decides the flag's value every frame from pure geometry. The caret sits
+at a logical position — a logical line and a logical column — and the viewport shows
+a window over the document: `[offsetX, offsetX + width)` horizontally, `[offsetY,
+offsetY + height)` vertically. With `wrapMode = "none"` (what the panel configures)
+there is no wrapping, so a visual line is a logical line and the window is exactly
+that rectangle. The caret is visible exactly when its position falls inside the
+window on **both** axes:
+
+```ts
+const { offsetX, offsetY, width, height } = this.editorView.getViewport();
+const { row, col } = this.logicalCursor;
+const visible =
+  row >= offsetY && row < offsetY + height &&
+  col >= offsetX && col < offsetX + width;
+if (this.showCursor !== visible) {
+  this.showCursor = visible;
+}
+```
+
+Hiding the caret the moment it leaves the window on either axis — vertically, when
+its line scrolls out of sight, or horizontally, when its column does — and showing
+it again the moment it returns, is what makes the caret behave like a real editor's:
+gone when you scroll it out of sight, instead of clinging to the edge.
+
+The full policy — and the reasoning behind it — lives in
 `IndependentScrollEditor.ts`'s header comment.
 
 ## The sticky line-count gutter
