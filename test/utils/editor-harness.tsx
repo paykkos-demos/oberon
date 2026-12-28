@@ -1,0 +1,184 @@
+/**
+ * Headless test harness for the code editor panel.
+ *
+ * Mounts `CodeEditorPanel` in a real (headless) OpenTUI renderer — the same
+ * test renderer the library itself uses to drive its widgets — and drives it
+ * the way a user would: typing, clicking, and scrolling through the mock input
+ * devices, and reading back the frame the panel draws, as text or as colored
+ * spans.
+ *
+ * The panel polls the textarea's viewport on a shared animation tick
+ * (`SCROLL_POLL_FPS = 30`), and the first tick lands up to one period after
+ * mount, so every interaction here waits two full tick periods plus slack
+ * before reading the frame back. That way the frame read is the frame the
+ * panel has settled on, and no poll tick can fire between the read and the
+ * next change.
+ */
+import { act } from "react";
+import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import { createRoot } from "@opentui/react";
+import { CodeEditorPanel, type CodeEditorPanelProps } from "../../src/components/ui-elements/CodeEditorPanel";
+import type { EditorTab, ScrollOffset } from "../../src/store/editor";
+
+/**
+ * The panel's scroll poll runs on a 30 fps animation tick. Waiting two periods
+ * plus slack guarantees at least two ticks have fired and the scheduler has
+ * drained, so the frame read back is the frame the panel has settled on.
+ */
+const TICK_PERIOD_MS = 1000 / 30;
+const SETTLE_MS = 2 * TICK_PERIOD_MS + 40;
+
+/** Every callback the panel reports, recorded as it fires. */
+export interface RecordedEditorCalls {
+  /** Paths passed to `onActivate`, in order. */
+  onActivate: string[];
+  /** Paths passed to `onClose`, in order. */
+  onClose: string[];
+  /** Contents passed to `onContent`, one entry per write-back, in order. */
+  onContent: string[];
+  /** Offsets passed to `onScrollOffset`, in order. */
+  onScrollOffset: Array<{ path: string; offset: ScrollOffset }>;
+  /** How many times `onSelect` fired. */
+  onSelect: number;
+}
+
+export interface MountEditorOptions {
+  /** The open tabs, as the parent's store would hand them. */
+  tabs?: EditorTab[];
+  /** The path of the tab the editor shows, or null for the empty state. */
+  activePath?: string | null;
+  /** Whether the panel holds focus. */
+  focused?: boolean;
+  /** Each tab's saved scroll position, keyed by path. */
+  scrollOffsets?: Record<string, ScrollOffset>;
+  /** The terminal's width, in cells. */
+  width?: number;
+  /** The terminal's height, in rows. */
+  height?: number;
+}
+
+/**
+ * A mounted panel, plus the devices to drive it and the frame it draws.
+ */
+export interface EditorHarness {
+  /** The plain-text frame currently on screen. */
+  frame(): string;
+  /** The frame with per-cell color and attribute spans. */
+  spans(): import("@opentui/core").CapturedFrame;
+  /** Re-render with patched props, and wait for the frame to settle. */
+  setProps(patch: Partial<CodeEditorPanelProps>): Promise<void>;
+  /** Type text into the panel, as a user would, and wait for the frame. */
+  type(text: string): Promise<void>;
+  /** Click a terminal cell, and wait for the frame to settle. */
+  click(x: number, y: number): Promise<void>;
+  /** Scroll the wheel at a terminal cell. */
+  scroll(x: number, y: number, direction: "up" | "down" | "left" | "right"): Promise<void>;
+  /** The callbacks the panel has reported so far. */
+  calls(): RecordedEditorCalls;
+  /** Unmount the panel and destroy the renderer. */
+  unmount(): Promise<void>;
+}
+
+/**
+ * Wait for the panel's frame to settle: long enough for the scroll poll's
+ * animation ticks to fire, then drained, so the next read sees the frame the
+ * panel has settled on.
+ */
+async function settle(setup: TestRendererSetup): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  await setup.flush();
+}
+
+/**
+ * Mount the code editor panel in a headless renderer, with the given tabs,
+ * active path, and focus state, and wait for its first frame.
+ */
+export async function mountEditor(options: MountEditorOptions = {}): Promise<EditorHarness> {
+  const {
+    tabs = [],
+    activePath = null,
+    focused = true,
+    scrollOffsets = {},
+    width = 80,
+    height = 24,
+  } = options;
+
+  const setup = await createTestRenderer({ width, height });
+  const root = createRoot(setup.renderer);
+
+  const recorded: RecordedEditorCalls = {
+    onActivate: [],
+    onClose: [],
+    onContent: [],
+    onScrollOffset: [],
+    onSelect: 0,
+  };
+
+  let props: CodeEditorPanelProps = {
+    focused,
+    tabs,
+    activePath,
+    scrollOffsets,
+    onActivate: (path) => {
+      recorded.onActivate.push(path);
+    },
+    onClose: (path) => {
+      recorded.onClose.push(path);
+    },
+    onContent: (content) => {
+      recorded.onContent.push(content);
+    },
+    onScrollOffset: (path, offset) => {
+      recorded.onScrollOffset.push({ path, offset });
+    },
+    onSelect: () => {
+      recorded.onSelect += 1;
+    },
+  };
+
+  const render = () => {
+    act(() => {
+      root.render(<CodeEditorPanel {...props} />);
+    });
+  };
+
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    render();
+    await settle(setup);
+  } catch (error) {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    await setup.dispose();
+    throw error;
+  }
+
+  return {
+    frame: () => setup.captureCharFrame(),
+    spans: () => setup.captureSpans(),
+    async setProps(patch) {
+      props = { ...props, ...patch };
+      render();
+      await settle(setup);
+    },
+    async type(text) {
+      await setup.mockInput.typeText(text);
+      await settle(setup);
+    },
+    async click(x, y) {
+      await setup.mockMouse.click(x, y);
+      await settle(setup);
+    },
+    async scroll(x, y, direction) {
+      await setup.mockMouse.scroll(x, y, direction);
+      await settle(setup);
+    },
+    calls: () => recorded,
+    async unmount() {
+      act(() => {
+        root.unmount();
+      });
+      await setup.dispose();
+      globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    },
+  };
+}

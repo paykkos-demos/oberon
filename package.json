@@ -11,7 +11,8 @@
   "scripts": {
     "start": "bun run src/index.tsx",
     "dev": "bun --watch src/index.tsx",
-    "typecheck": "bun x tsc --noEmit"
+    "typecheck": "bun x tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@opentui/core": "^0.9.17",
@@ -24,6 +25,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/bun": "^1.5.0",
     "@types/node": "^22.10.0",
     "@types/react": "^19.2.0",
     "typescript": "^5.9.0"

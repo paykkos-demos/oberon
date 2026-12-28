@@ -203,6 +203,18 @@ Current custom approaches and their docs:
 - `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
   `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
 
+## Testing
+
+Unit tests live under `test/` and run with `bun test` (the `test` script in
+`package.json`). They mount the panels in a headless OpenTUI test renderer, drive
+them with mock input devices, and assert on the frame the panel draws — both as
+plain text and as colored spans.
+
+**Run the unit tests before proposing a PR.** A change that touches a panel — or
+anything the panels depend on (stores, theme, the icon pipeline) — must keep the
+suite green. `bun test` must pass before the change is proposed; a PR that breaks
+the unit tests is not ready.
+
 ## Git workflow rules
 
 - **Never amend a commit.** When a fix is needed, make a **new commit** on top —

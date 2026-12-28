@@ -221,3 +221,28 @@ When no file is open (`activePath === null`) there is nothing to edit, so the
 panel drops the textarea, the gutter, and the tracks entirely and shows a dimmed,
 empty surface rather than an empty `<textarea>` waiting for input. The tab bar
 above still renders, so the editor's frame stays intact.
+
+## Testing
+
+The panel is tested in a headless OpenTUI test renderer (`@opentui/core/testing`),
+mounted with `createRoot` and driven through the renderer's mock input devices
+(`mockInput`, `mockMouse`) — the same devices a real terminal's keyboard and mouse
+would feed the renderable. The suite lives in `test/code-editor-panel.test.tsx`,
+and the mount/settle/settled-frame helper in `test/utils/editor-harness.tsx`.
+
+The tests assert on the frame the panel draws — both as plain text
+(`captureCharFrame`) and as colored spans (`captureSpans`) — never on React
+internals. Every interaction (typing, clicking, scrolling, switching tabs) is
+followed by a settle wait of two animation-tick periods plus slack, so the frame
+read back is the frame the panel has settled on and no poll tick can fire between
+the read and the next change.
+
+Two findings shape what the tests can safely assert on:
+
+- The **arrows** (`▲▼◀▶`) are the track's unique marker: no other element in the
+  panel draws them, so their presence or absence is an unambiguous signal that a
+  track is (or is not) drawn.
+- The thumb's solid block (`█`) is **ambiguous**: the tab-bar icon also falls back
+  to block glyphs when there is no image protocol, so a `█` in the frame does not
+  by itself prove the thumb is drawn. Tests that need to know whether the track is
+  present key off the arrows, never off the `█`.
