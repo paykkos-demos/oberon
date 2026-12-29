@@ -10,6 +10,8 @@ describe what the code actually does. The docs, and what each covers:
   **sticky line-number gutter**, and **focus** state.
 - `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
   cursor** channels, **focus** state, and **native** scrollbar.
+- `docs/markdown-highlighting.md` — how **Markdown** buffers are tokenized: code
+  blocks in their own language, wrapped text, tables.
 - `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
   `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
 
@@ -178,6 +180,8 @@ view is composed of two panels. Read this before touching them.
 - `src/theme.ts` — the `palette` (Tokyo Night), single source of truth for all
   panel colors.
 - `src/syntax.ts` — the style table the highlighter paints with.
+- `src/tokenize.ts` — turns a buffer into tokens; corrects the highlighter's output
+  for Markdown.
 - `src/token-style.ts` — maps a tokenizer token to a style id: by token type for
   code, by scope for Markdown (whose tokens all have the type `text`).
 
@@ -196,6 +200,8 @@ Current custom approaches and their docs:
 - `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
   cursor** channels, **focus** state, and **native** scrollbar. The panel colors
   the native `<scrollbox>`'s scrollbar through `verticalScrollbarOptions`.
+- `docs/markdown-highlighting.md` — how **Markdown** buffers are tokenized: code
+  blocks in their own language, wrapped text, tables.
 - `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
   `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
 

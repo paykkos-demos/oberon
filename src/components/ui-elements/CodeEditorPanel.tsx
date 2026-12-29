@@ -12,6 +12,7 @@ import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
 import { tokenStyleId } from "../../token-style";
+import { tokenizeSource } from "../../tokenize";
 import type { CaretPosition, EditorTab, ScrollOffset } from "../../store/editor";
 import { TabBar } from "./TabBar";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
@@ -169,8 +170,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
     textarea.clearAllHighlights();
 
     const painted: HighlightCacheEntry["lines"] = lines.map(() => []);
-    const result = highlighter.highlightSync(source, filetypeRef.current);
-    for (const tokenLine of result.tokens) {
+    for (const tokenLine of tokenizeSource(highlighter, source, filetypeRef.current)) {
       const line = lines[tokenLine.line - 1];
       if (line === undefined) continue;
       for (const token of tokenLine.tokens) {

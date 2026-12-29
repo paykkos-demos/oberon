@@ -2,8 +2,8 @@
  * The bridge between the tokenizer's vocabulary and the style table.
  *
  * `ts-syntax-highlighter` emits coarse `Token.type` values (`double`, `single`,
- * `template` for strings; `block` and `line` for comments; `numeric`, `keyword`,
- * `text`, `punctuation`, `operator`, `function`). The style table in `syntax.ts`
+ * `template`, `string` for strings; `block`, `line`, `comment` for comments;
+ * `numeric`, `keyword`, `text`, `punctuation`, `operator`, `function`, …). The style table in `syntax.ts`
  * is keyed by base names (`string`, `comment`, `number`, …). This module owns the
  * mapping between the two vocabularies: it reads a token and returns the style
  * name it should be painted with.
@@ -48,8 +48,8 @@ export type TokenStyleName =
   | "default";
 
 /**
- * Markdown scope prefix → style name; the first match wins. Table rows and plain
- * prose have no entry and keep the default style.
+ * Markdown scope prefix → style name; the first match wins. Plain prose has no
+ * entry and keeps the default style.
  */
 const markupStyles: ReadonlyArray<readonly [scope: string, style: TokenStyleName]> = [
   // A `---` line: a rule, or the underline of a heading.
@@ -86,10 +86,12 @@ export function tokenStyleName(token: Token): TokenStyleName {
     case "double":
     case "single":
     case "template":
+    case "string":
       return "string";
     // Comments: block (`/* … */`) and line (`// …`).
     case "block":
     case "line":
+    case "comment":
       return "comment";
     case "numeric":
       return "number";
@@ -101,6 +103,12 @@ export function tokenStyleName(token: Token): TokenStyleName {
       return "operator";
     case "punctuation":
       return "punctuation";
+    // Kinds that only some languages have, such as HTML tags and Python's `None`.
+    case "constant":
+    case "variable":
+    case "tag":
+    case "attribute":
+      return token.type;
     // Markdown markup, identifiers, and anything the tokenizer could not classify.
     case "text":
     default:
