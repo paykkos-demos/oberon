@@ -236,7 +236,7 @@ describe("CodeEditorPanel", () => {
       await editor.release(up.x, up.y + 1);
     });
 
-    it("keeps one empty cell around both bars", async () => {
+    it("keeps one empty cell at the ends of each bar, and none along its sides", async () => {
       const editor = await mountBig();
       const rows = editor.frame().split("\n").map((row) => [...row]);
       const up = cellOf(editor, "▲");
@@ -244,23 +244,19 @@ describe("CodeEditorPanel", () => {
       const left = cellOf(editor, "◀");
       const right = cellOf(editor, "▶");
 
-      // Beside the vertical bar, the whole way down; then the text and the border.
-      for (let y = up.y; y <= down.y; y++) {
-        expect(rows[y]![up.x - 1]).toBe(" ");
-        expect(rows[y]![up.x + 1]).toBe(" ");
-        expect(rows[y]![up.x + 2]).toBe("│");
-      }
-      expect(rows[up.y]![up.x - 2]).toBe("x");
+      // Vertical: empty above and below, touching the text and the border.
       expect(rows[up.y - 1]![up.x]).toBe(" ");
+      expect(rows[up.y - 1]![up.x - 1]).toBe("x");
       expect(rows[down.y + 1]![down.x]).toBe(" ");
+      expect(rows[up.y]![up.x - 1]).toBe("x");
+      expect(rows[up.y]![up.x + 1]).toBe("│");
 
-      // Above and below the horizontal bar, and at its two ends.
-      const inner = (y: number) => rows[y]!.slice(1, -1).join("").trim();
-      expect(inner(left.y - 1).replace(/[█▀▄]/g, "").trim()).toBe("");
-      expect(inner(left.y + 1)).toBe("");
-      expect(inner(left.y + 2)).toMatch(/^─+$/);
+      // Horizontal: empty left and right, touching the text and the border.
+      expect(rows[left.y]![left.x - 2]).toBe("│");
       expect(rows[left.y]![left.x - 1]).toBe(" ");
-      expect(down.x - right.x).toBe(2);
+      expect(rows[right.y]![right.x + 1]).toBe(" ");
+      expect(rows[right.y - 1]![right.x]).toBe("x");
+      expect(rows[right.y + 1]![right.x]).toBe("─");
     });
 
     it("leaves a gap between the horizontal track and its arrows", async () => {

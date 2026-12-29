@@ -75,11 +75,9 @@ the two:
 
 ### Spacing
 
-Each bar has a margin of one empty cell on every side (`BAR_MARGIN`), so it doesn't
-touch the text, the border or the other bar. The horizontal bar drops its right
-margin while the vertical bar is showing, because that bar's left margin already
-separates the two. A hidden bar takes its margin with it, so a file that fits still
-gets the full panel.
+Each bar has one empty cell at its two ends (`BAR_MARGIN`): left and right of the
+horizontal bar, above and below the vertical one. Along its sides a bar touches the
+text and the border, so it costs a single row or column.
 
 ### The slim horizontal track
 

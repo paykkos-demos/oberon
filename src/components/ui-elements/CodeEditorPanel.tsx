@@ -401,9 +401,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
             orientation="horizontal"
             showArrows
             height={1}
-            margin={BAR_MARGIN}
-            // The vertical bar's own margin already separates the two.
-            marginRight={scroll.totalLines > scroll.height ? 0 : BAR_MARGIN}
+            marginX={BAR_MARGIN}
             flexShrink={0}
             onChange={scrollHorizontal}
             arrowOptions={barOptions.arrowOptions}
@@ -415,7 +413,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
           orientation="vertical"
           showArrows
           width={1}
-          margin={BAR_MARGIN}
+          marginY={BAR_MARGIN}
           flexShrink={0}
           onChange={scrollVertical}
           {...barOptions}
