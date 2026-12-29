@@ -65,6 +65,19 @@ On Windows, `Oberon.exe` is WezTerm itself. It reads the `wezterm.lua` next to i
 
 To update WezTerm, change the version and the checksums in `scripts/wezterm.ts`.
 
+## The icon
+
+The icon shows Uranus' moon Oberon, from the Blender scene of the welcome video.
+`assets/icon/icon.svg` adds the background and the stars. `scripts/icon.ts` draws every
+size, `scripts/mac-app.ts` adds them to `Oberon.app`, and `scripts/windows-app.ts` puts the
+icon and the name into `Oberon.exe`.
+
+To render the moon again, run:
+
+```bash
+blender -b --factory-startup blender/oberon_uranus_v3.blend -P assets/icon/render-moon.py
+```
+
 ## Limits
 
 - The macOS and Windows apps are not signed by a registered developer. After a download,
@@ -77,4 +90,4 @@ To update WezTerm, change the version and the checksums in `scripts/wezterm.ts`.
   draws them with block characters.
 - The Linux apps need glibc 2.35 or newer, and OpenSSL 3, Fontconfig and the X11 and Wayland
   client libraries. Desktop systems from 2022 on usually have them.
-- `Oberon.app` has no icon of its own.
+- The Linux apps have no icon. Linux programs cannot contain one.

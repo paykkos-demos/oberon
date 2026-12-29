@@ -5,6 +5,7 @@ import { layoutFor, type Layout } from "./layout";
 import { finishMacApp } from "./mac-app";
 import { targets, type Target } from "./targets";
 import { wezTermFiles } from "./wezterm";
+import { brandWindowsProgram } from "./windows-app";
 
 const ROOT = join(import.meta.dir, "..");
 const DIST = join(ROOT, "dist");
@@ -52,8 +53,9 @@ function copyLicenses(target: Target, licenses: string): void {
 async function addWezTerm(target: Target, layout: Layout): Promise<void> {
   if (!target.wezterm) return;
   for (const [name, bytes] of await wezTermFiles(target.wezterm)) {
-    const file = join(layout.terminal, name === "wezterm-gui.exe" ? "Oberon.exe" : name);
-    await Bun.write(file, bytes);
+    const isWindowsProgram = name === "wezterm-gui.exe";
+    const file = join(layout.terminal, isWindowsProgram ? "Oberon.exe" : name);
+    await Bun.write(file, isWindowsProgram ? brandWindowsProgram(bytes) : bytes);
     chmodSync(file, 0o755);
   }
   cpSync(join(ROOT, "assets/wezterm.lua"), layout.settings);
