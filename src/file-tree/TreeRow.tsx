@@ -94,6 +94,7 @@ export function TreeRow({
         width={INDICATOR_WIDTH}
         flexShrink={0}
         onMouseUp={(e) => {
+          if (!entry.isDirectory) return;
           if (e.button === 2) {
             onRowContextMenu(entry.path, e.x, e.y);
           } else {

@@ -14,6 +14,32 @@ describe("icons", () => {
     ]);
   });
 
+  it("knows files by name in any case", () => {
+    expect(["Dockerfile", "Makefile", "LICENSE", "README"].map(iconNameForFile)).toEqual([
+      "docker",
+      "makefile",
+      "license",
+      "markdown",
+    ]);
+  });
+
+  it("knows Kotlin and Perl by their real extensions", () => {
+    expect(["a.kt", "b.kts", "c.pl"].map(iconNameForFile)).toEqual(["kotlin", "kotlin", "perl"]);
+  });
+
+  it("uses the default for names that exist on every object", () => {
+    expect(["constructor", "a.constructor", "toString"].map(iconNameForFile)).toEqual(["default", "default", "default"]);
+  });
+
+  it("has an image for every icon it can pick", () => {
+    const extensions = "ts tsx js css scss less json yaml toml xml csv md html vue svelte py rb go rs java c cpp cs php swift kt dart lua pl sh ps1 sql png svg mp3 mp4 pdf zip git lock log env tex graphql proto tf";
+    const names = [
+      ...extensions.split(" ").map((extension) => `file.${extension}`),
+      ..."package.json yarn.lock tsconfig.json .gitignore .gitattributes .editorconfig dockerfile license readme makefile docker-compose.yml other".split(" "),
+    ];
+    expect(names.filter((name) => iconSourceForFile(name) === undefined)).toEqual([]);
+  });
+
   it("renders PNG files and reuses them until the next repaint", () => {
     const first = iconSourceForFile("/a/b.ts", 32, "#112233")!;
     expect([...first.slice(1, 4)]).toEqual([..."PNG"].map((char) => char.charCodeAt(0)));
