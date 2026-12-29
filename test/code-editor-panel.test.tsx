@@ -60,6 +60,16 @@ describe("CodeEditorPanel", () => {
     expect(frame).toContain("3");
   });
 
+  it("highlights a Markdown file", async () => {
+    const file = mockFile("notes.md", "# Heading\n\nplain `code`\n", "markdown");
+    harness = await mountEditor({ tabs: [file], activePath: file.path });
+
+    const tone = (text: string) => rgbToHex(spanWith(harness!.spans(), text)!.fg).toLowerCase();
+    expect(tone("# Heading")).toBe("#7aa2f7");
+    expect(tone("`code`")).toBe("#9ece6a");
+    expect(tone("plain")).toBe("#c0caf5");
+  });
+
   it("shows the empty state when no file is open", async () => {
     harness = await mountEditor({ tabs: [], activePath: null });
 

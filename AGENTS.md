@@ -178,7 +178,8 @@ view is composed of two panels. Read this before touching them.
 - `src/theme.ts` — the `palette` (Tokyo Night), single source of truth for all
   panel colors.
 - `src/syntax.ts` — the style table the highlighter paints with.
-- `src/token-style.ts` — maps a tokenizer token to a style id.
+- `src/token-style.ts` — maps a tokenizer token to a style id: by token type for
+  code, by scope for Markdown (whose tokens all have the type `text`).
 
 ## Documentation: keep the docs up to date
 
