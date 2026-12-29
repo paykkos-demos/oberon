@@ -194,22 +194,8 @@ function TreeRow({
     ? iconSourceForDirectory(32, surface)
     : iconSourceForFile(entry.path, 32, surface);
 
-  // OpenTUI has no native double-click, so the row measures the gap between its
-  // own clicks. A click that lands inside the window of the previous one is the
-  // second half of a pair, and the pair's meaning depends on the row's kind: a
-  // double-click on a folder toggles it, a double-click on a file opens it. The
-  // pair is consumed on completion, so a further rapid click has to begin a new
-  // pair rather than firing a second action.
-  //
-  // Every click also reports the selection, plain, extended, or toggled: the
-  // first click of a pair acts on the row on its way to the pair's action,
-  // and the second click reports it again on top of firing that action.
   const lastClick = useRef(0);
   const handleClick = (event: MouseEvent) => {
-    // A right-click is a gesture for the context menu, not for the row's own
-    // actions: it never toggles a folder or opens a file, and it never joins the
-    // double-click timer. The row simply reports the gesture, with the pointer's
-    // position, and the parent decides what it means.
     if (event.button === 2) {
       onRowContextMenu(entry.path, event.x, event.y);
       return;
@@ -242,25 +228,11 @@ function TreeRow({
       backgroundColor={surface}
       onMouseUp={handleClick}
     >
-      {/*
-        The indicator is its own single-click target: one click on it toggles the
-        folder, without needing the second click of a pair, and reports the
-        selection on the way, the same as a click on the rest of the row. The
-        event is stopped here so it never reaches the row's double-click timer
-        above — a click on the indicator is a whole action, not the first half
-        of a pair. Stopping the event also keeps it from bubbling to the
-        panel's focus handler, so the indicator reports the selection itself
-        before halting propagation.
-      */}
       <text
         fg={indicatorColor}
         width={INDICATOR_WIDTH}
         flexShrink={0}
         onMouseUp={(e) => {
-          // The indicator is its own single-click target, and it stops propagation,
-          // so a right-click here is a whole gesture on its own: it reports the
-          // context-menu gesture directly, and the event never reaches the row's
-          // handler. A left-click keeps its existing meaning — select, then toggle.
           if (e.button === 2) {
             onRowContextMenu(entry.path, e.x, e.y);
           } else {
@@ -284,13 +256,6 @@ function TreeRow({
         height={ICON_HEIGHT}
         flexShrink={0}
       />
-      {/*
-        The name's foreground is the cursor's channel: the row the keyboard is on
-        paints in the accent tone, a foreground of its own, so the cursor reads
-        differently from a selection even when both land on the same row. An
-        ignored entry loses its muted tone to the cursor — the cursor is the
-        stronger signal, the row the keyboard is on.
-      */}
       <text
         fg={nameColor}
         flexGrow={1}
@@ -303,20 +268,6 @@ function TreeRow({
   );
 }
 
-/**
- * The file-tree panel: a bordered, titled pane listing the given entries.
- *
- * The panel is fully presentational. It is handed the entries, the set of open
- * directories, the selected paths, the cursor, and the callbacks, and it renders
- * exactly what it is given. All tree state — which directories are open, what
- * each directory contains, which rows are selected, which row the cursor is on —
- * lives in the stores, so the panel never owns or mutates it.
- *
- * The one thing the panel owns is the scroll position: when the cursor moves to a
- * row that is out of view — a keypress, a jump, or a mouse click — the panel
- * scrolls the cursor's row into view, so the row the keyboard is on is never
- * hidden above or below the fold.
- */
 export function FileTreePanel({
   entries,
   openPaths,
@@ -333,27 +284,11 @@ export function FileTreePanel({
   const borderColor = focused ? palette.highlight : palette.borderDim;
   const titleColor = focused ? palette.text : palette.textDim;
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
-
-  // The scrollbar's three tones, decided by focus, mirroring the editor panel's
-  // focus-aware palette: the track is always the muted "empty rail" the thumb
-  // slides along; the thumb takes the accent when focused and collapses to the
-  // muted tone when unfocused; the arrows keep a bright tone of their own in both
-  // states, so the controls never disappear into the rail.
   const trackColor = palette.muted;
   const thumbColor = focused ? palette.accent : palette.muted;
   const arrowColor = focused ? palette.accent : palette.textDim;
-
-  // The scroll position lives here, on the panel, the one piece of state the
-  // panel owns: the cursor is decided by the parent, but keeping the cursor's row
-  // in view is the panel's job, the same way the editor panel keeps the caret's
-  // line in view.
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
 
-  // When the cursor moves, scroll its row into view. The effect runs after the
-  // rows have re-rendered with the new cursor, so the row the cursor names is
-  // already on screen (or in the scrollbox's content) by the time this runs, and
-  // "nearest" moves it the least — a row already in view is left alone, so moving
-  // the cursor within the visible rows never jitters the scroll.
   useEffect(() => {
     if (cursorPath !== null) {
       scrollRef.current?.scrollChildIntoView(cursorPath, { align: "nearest" });
