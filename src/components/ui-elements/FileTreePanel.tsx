@@ -285,7 +285,7 @@ export function FileTreePanel({
   const titleColor = focused ? palette.text : palette.textDim;
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
   const trackColor = palette.muted;
-  const thumbColor = focused ? palette.accent : palette.muted;
+  const thumbColor = focused ? palette.accent : palette.textDim;
   const arrowColor = focused ? palette.accent : palette.textDim;
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
 

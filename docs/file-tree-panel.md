@@ -100,7 +100,7 @@ The `focused` flag drives the whole visual state, one tone per channel:
 | Title | `palette.text` | `palette.textDim` |
 | Background | `palette.surfaceFocus` | `palette.panel` |
 | Scrollbar track | `palette.muted` (always) | `palette.muted` (always) |
-| Scrollbar thumb | `palette.accent` | `palette.muted` |
+| Scrollbar thumb | `palette.accent` | `palette.textDim` |
 | Scrollbar arrows | `palette.accent` | `palette.textDim` |
 
 The same `focused` flag also decides the scrollbar's thumb and arrows, so the
@@ -115,15 +115,12 @@ The panel uses the native `<scrollbox>` and colors its scrollbar through
 
 - The **track** is always the muted tone (`palette.muted`) — the "empty rail" the
   thumb slides along.
-- The **thumb** takes the accent (`palette.accent`) when focused and collapses to
-  the muted tone when unfocused, so it fades into the rail once the panel loses
-  focus.
-- The **arrows** (▲▼) keep a bright tone of their own in both states (accent when
-  focused, `palette.textDim` when unfocused), so the controls never disappear into
-  the rail.
+- The **thumb** and the **arrows** (▲▼) take the accent (`palette.accent`) when
+  focused and `palette.textDim` when unfocused, so they never disappear into the
+  rail.
 
 The code editor panel uses the same native scrollbar component with the same tones,
-except that its unfocused thumb is `palette.textDim`, so it stays visible.
+so the two panels match.
 
 ## Scrolling the cursor into view
 
