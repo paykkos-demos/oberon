@@ -158,7 +158,6 @@ export function CodeTreeView() {
       gap={PANEL_GAP}
       backgroundColor={palette.background}
     >
-      {/* Left: the live file tree */}
       <FileTreePanel
         entries={entries}
         openPaths={openPaths}

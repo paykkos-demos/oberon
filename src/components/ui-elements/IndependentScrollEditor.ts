@@ -1,4 +1,3 @@
-
 import {
   TextareaRenderable,
   type KeyEvent,
@@ -33,19 +32,12 @@ export class IndependentScrollEditor extends TextareaRenderable {
   private _viewportHeld = false;
   private _restoring: { x: number; y: number } | null = null;
 
-  /**
-   * Keep the viewport where the wheel or the scrollbar puts it. On every render the native
-   * view scrolls back to the caret unless a selection exists, so the hold is an
-   * empty selection, as a plain click leaves behind: it selects and paints nothing. It
-   * lasts until the next key or paste the editor handles, or a new selection.
-   */
   private _holdViewport(): void {
     this._viewportHeld = true;
     this._restoring = null;
     this._applyHold();
   }
 
-  /** Scroll one axis to a line or column, leaving the caret alone. */
   scrollAxisTo(axis: ScrollAxis, offset: number): void {
     const { offsetX, offsetY, width, height } = this.editorView.getViewport();
     const target = Math.max(0, Math.min(this._maxOffset(axis), offset));
@@ -55,11 +47,6 @@ export class IndependentScrollEditor extends TextareaRenderable {
     this.requestRender();
   }
 
-  /**
-   * Put the viewport back at a saved offset, leaving the caret alone. The size
-   * can still change right after a file loads (its gutter and tracks are laid out
-   * a tick later), so the offset is re-applied on resize until the next scroll.
-   */
   restoreScroll(x: number, y: number): void {
     this._holdViewport();
     this._restoring = { x, y };
@@ -94,16 +81,13 @@ export class IndependentScrollEditor extends TextareaRenderable {
 
   private _applyHold(): void {
     const selection = this.getSelection();
-    // A mouse selection never follows the caret, and must keep its anchor mid-drag.
     if (selection && this._ctx.getSelection()?.isDragging) return;
-    // Local, so that `followCursor` is reset too: a Shift+arrow selection leaves it on.
     this.editorView.setLocalSelection(0, 0, 0, 0, undefined, undefined, false, false);
     if (selection) {
       this.editorView.setSelection(selection.start, selection.end, this._selectionBg, this._selectionFg);
     }
   }
 
-  /** End the hold, so the view follows the caret again. */
   releaseViewport(): void {
     if (!this._viewportHeld) return;
     this._viewportHeld = false;
@@ -124,8 +108,6 @@ export class IndependentScrollEditor extends TextareaRenderable {
   }
 
   onSelectionChanged(selection: Selection | null): boolean {
-    // A new selection takes over from the hold. A cleared one (the renderer
-    // clears it after a press on a tab) must not take the hold with it.
     if (selection?.isActive) {
       this._viewportHeld = false;
       this._restoring = null;

@@ -56,9 +56,6 @@ function syncBar(bar: ScrollBarRenderable | null, scrollSize: number, viewportSi
   bar.scrollSize = scrollSize;
   bar.viewportSize = viewportSize;
   bar.scrollPosition = position;
-  // The slider caps its viewport size to the scroll range it has when the size is
-  // set, and never revisits it, so the thumb comes out too small for content under
-  // twice the viewport or after a smaller file. Set it against the full size.
   const { slider } = bar;
   if (scrollSize > viewportSize && slider.viewPortSize !== viewportSize) {
     const range = slider.max;
@@ -68,13 +65,6 @@ function syncBar(bar: ScrollBarRenderable | null, scrollSize: number, viewportSi
   }
 }
 
-/**
- * Redraw a horizontal slider at half a cell's height, as the lower half block. A
- * cell is about twice as tall as it is wide, so this matches the thickness of the
- * vertical bar. The thumb is placed as the slider places its own, in half columns,
- * then rounded to whole ones: a cell holds two colors, and the surface above the
- * bar already takes one.
- */
 function paintSlim(slider: SliderRenderable, buffer: OptimizedBuffer, surface: string): void {
   const { x, y, width, min, max, value, viewPortSize } = slider;
   const span = thumbSpan(width, viewPortSize, max - min, value - min);
@@ -87,7 +77,6 @@ function paintSlim(slider: SliderRenderable, buffer: OptimizedBuffer, surface: s
   }
 }
 
-/** The part of a bar the pointer is on, or null for the bare track. */
 function partAt(bar: ScrollBarRenderable, event: MouseEvent): ScrollBarPart | null {
   const { startArrow, endArrow, slider } = bar;
   const isOn = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) =>
@@ -139,8 +128,6 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
 
   const verticalBarRef = useRef<ScrollBarRenderable | null>(null);
   const horizontalBarRef = useRef<ScrollBarRenderable | null>(null);
-  // Set while the tick copies the viewport into the bars: they report that as a
-  // change too, and only a change the user made may scroll the editor.
   const syncingRef = useRef(false);
 
   useAnimationTick(SCROLL_POLL_FPS, () => {
@@ -301,7 +288,6 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
   const [barHover, setBarHover] = useState<{ x: ScrollBarPart | null; y: ScrollBarPart | null }>({ x: null, y: null });
   const draggingRef = useRef(false);
 
-  // The bar stops a press from reaching the panel, so it reports focus itself.
   const barOptions = useMemo(() => {
     const onMouse = (event: MouseEvent) => {
       if (event.type === "down") onSelectRef.current();
@@ -311,7 +297,6 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
       if (!bar) return;
       if (event.type === "down") draggingRef.current = event.button === 0 && target === bar.slider;
       if (event.type === "up") draggingRef.current = false;
-      // A drag keeps its hold on the thumb wherever the pointer goes.
       const part = draggingRef.current ? "thumb" : event.type === "out" ? null : partAt(bar, event);
       const axis = bar.orientation === "vertical" ? "y" : "x";
       setBarHover((hover) => (hover[axis] === part ? hover : { ...hover, [axis]: part }));
@@ -326,8 +311,6 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
       },
     };
   }, [focused]);
-  // ▲▼ leave a sliver of their tall cell empty, but ◀▶ fill their narrow one and
-  // touch the track, so the horizontal track gets a one-column gap at each end.
   const horizontalTrackOptions = useMemo(
     () => ({
       ...barOptions.trackOptions,
@@ -340,7 +323,6 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
     [barOptions, backgroundColor],
   );
 
-  // The bars' options color both arrows alike, so a hover is painted part by part.
   useEffect(() => {
     for (const [bar, hovered] of [
       [verticalBarRef.current, barHover.y],

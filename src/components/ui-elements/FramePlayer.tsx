@@ -1,14 +1,3 @@
-/**
- * The frames-based video player, drawn row-by-row like a CRT.
- *
- * Each source frame is a PNG. On every tick we lift the frame's black point to
- * the palette's background level, prescale that PNG to the exact pixel size the
- * video area needs, slice the prescaled image into one row per terminal row,
- * and hand each row to its own `<image>` renderable. The rows all live under a
- * single parent container and are updated after another, the gap between rows
- * computed from the tick period, so the frame is written top-to-bottom in a
- * staggered sweep rather than blitted in one shot.
- */
 import { useEffect, useRef } from "react";
 import { useAnimationTick, useRenderer } from "@opentui/react";
 import { NativeImage, type ImageRenderable } from "@opentui/core";
@@ -18,83 +7,33 @@ import { fileURLToPath } from "node:url";
 import { palette } from "../../theme";
 import { hexToRgb, matchBlackPoint } from "../../utils/image-levels";
 
-/**
- * Absolute path to the frames directory. Resolved from this module's URL so it
- * works no matter what the process's working directory is when the app starts.
- */
 const FRAMES_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../../assets/frames");
 
-/**
- * The source video's frame rate. The playback cadence matches it exactly: each
- * animation tick advances the playhead by one frame, so a 30 fps source plays at
- * 30 fps rather than at some fixed rate that would drift out of step with it.
- */
 const FRAME_FPS = 30;
 
-/** The default flicker color: literal black, so the panel behind the image is never the terminal background. */
 const DEFAULT_BACKGROUND_COLOR = "#000000";
 
-/**
- * The color each frame's black point is lifted to before display: the palette's
- * background. Measuring the target from the palette keeps the video's blacks on
- * the same level as the app's background instead of pure black.
- */
 const TARGET_BLACK: readonly [number, number, number] = hexToRgb(palette.background);
 
 export interface FramePlayerProps {
-  /** The width of the player, in terminal cells. */
   width: number;
-  /** The height of the player, in terminal cells. */
   height: number;
-  /**
-   * The color shown in the panel behind the frame, in any CSS color syntax.
-   * This is the color that flickers through during the staggered sweep, so the
-   * default is literal black.
-   */
   backgroundColor?: string;
 }
 
-/**
- * One in-flight top-to-bottom sweep: the prescaled image being sliced, the timer
- * that advances it, and a flag so the chain can be cancelled cleanly. A sweep is
- * only ever released once its chain has finished, so the image is never disposed
- * underneath a pending row assignment.
- */
 interface Sweep {
   prescaled: NativeImage;
   timer: ReturnType<typeof setTimeout> | null;
   alive: boolean;
 }
 
-/**
- * Plays a pre-extracted sequence of PNG frames on an endless loop, one row at a
- * time.
- *
- * Every frame's bytes are loaded into memory once, on mount. On each animation
- * tick the playhead advances one frame; the incoming PNG's black point is first
- * lifted to the palette's background level, then the image is prescaled to the
- * exact pixel size the video area needs, sliced into one row per terminal row,
- * and each row is assigned to its own `<image>` renderable. The rows are updated
- * after another, the gap between them computed from the tick period, so the frame
- * is written as a staggered top-to-bottom sweep.
- *
- * The color that shows through in the panel behind the rows — the color that
- * flickers during the sweep — is the `backgroundColor` option, defaulting to
- * literal black.
- *
- * When the component unmounts the bytes are dropped, the sweep is cancelled and
- * the renderables are destroyed, so the video is fully out of RAM afterwards.
- */
 export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUND_COLOR }: FramePlayerProps) {
   const renderer = useRenderer();
   const rowRefs = useRef<(ImageRenderable | null)[]>([]);
   const framesRef = useRef<Uint8Array[]>([]);
   const indexRef = useRef(0);
-  // The sweep currently slicing the incoming frame into rows. Only one sweep runs
-  // at a time; a new tick cancels any leftover one before replacing its image.
   const sweepRef = useRef<Sweep | null>(null);
 
-  // Cancel the running sweep and release the prescaled image it was using.
   const stopSweep = () => {
     const sweep = sweepRef.current;
     if (!sweep) return;
@@ -107,9 +46,6 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     sweepRef.current = null;
   };
 
-  // Load every frame's bytes into memory once, on mount, and paint the first
-  // frame. On unmount the bytes are dropped, the sweep is cancelled and the
-  // renderables are destroyed, so the video is fully out of RAM afterwards.
   useEffect(() => {
     const names = readdirSync(FRAMES_DIR)
       .filter((name) => name.endsWith(".png"))
@@ -120,14 +56,8 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
       framesRef.current = [];
       stopSweep();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Paint the current frame: lift its black point to the palette's background
-  // level, prescale the PNG to the exact pixel size the video area needs, slice
-  // it into one row per terminal row, and hand each row to its own renderable,
-  // the gap between rows computed from the tick period, so the frame is written
-  // as a staggered top-to-bottom sweep.
   const paintCurrentFrame = () => {
     const frames = framesRef.current;
     if (frames.length === 0) return;

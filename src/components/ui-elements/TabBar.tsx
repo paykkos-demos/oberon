@@ -128,18 +128,6 @@ function Tab({
   );
 }
 
-/**
- * The tab bar: a strip of tabs, one per open file, with the active one raised and
- * bold, wrapping into as many rows as the open files need.
- *
- * The bar is fully presentational. It is handed the tabs, the active path, and the
- * callbacks, and it renders exactly what it is given. The rows are packed by hand,
- * from the columns the strip actually has, rather than by the layout engine, so
- * the topmost row can be drawn without a top border of its own: the panel above
- * already carries that line, in its title. When no file is open, the bar is an
- * empty strip rather than a row of nothing, so the editor's chrome stays intact
- * with no tabs to show.
- */
 export function TabBar({ focused, tabs, activePath, onActivate, onClose }: TabBarProps) {
   const available = useStripWidth();
   const rows = intoRows(tabs, available);

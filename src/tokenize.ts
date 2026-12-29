@@ -1,18 +1,11 @@
-/**
- * Turns a buffer into the tokens the editor paints: the highlighter's own output
- * for code, and a corrected version of it for Markdown. See
- * `docs/markdown-highlighting.md`.
- */
 import { findLanguage, type Highlighter, type Token, type TokenLine } from "ts-syntax-highlighter";
 
 const FENCE_SCOPES = ["text.html.markdown", "markup.fenced_code.block.markdown"];
 const FENCE = /^\s*(`{3,}|~{3,})\s*([\w+#-]*)/;
 const TABLE_ROW = /^\s*\|/;
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
-/** A line that is never the continuation of the paragraph above it. */
 const BLOCK_START = /^\s*(?:$|#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||=+\s*$|(?:[-*_]\s*){3,}$)/;
 
-/** Tokenize a buffer, line by line. Offsets are UTF-16 columns on their line. */
 export function tokenizeSource(highlighter: Highlighter, source: string, language: string): TokenLine[] {
   if (findLanguage(language)?.id === "markdown") return tokenizeMarkdown(highlighter, source);
   return highlighter.highlightSync(source, language).tokens;
@@ -21,7 +14,6 @@ export function tokenizeSource(highlighter: Highlighter, source: string, languag
 function tokenizeMarkdown(highlighter: Highlighter, source: string): TokenLine[] {
   const lines = source.split("\n");
   const tokens: Token[][] = lines.map(() => []);
-  /** Runs of lines the highlighter sees as one line each. */
   const runs: Array<{ first: number; text: string }> = [];
   let inParagraph = false;
 
@@ -45,14 +37,10 @@ function tokenizeMarkdown(highlighter: Highlighter, source: string): TokenLine[]
       continue;
     }
 
-    // The highlighter matches one line at a time, so join a wrapped paragraph with
-    // spaces. Each space stands in for a newline, which keeps every offset valid.
     if (inParagraph && !BLOCK_START.test(line)) {
       runs[runs.length - 1]!.text += ` ${line}`;
       continue;
     }
-    // It also takes a table row as a single token. Hiding the leading pipe behind a
-    // plain character makes it look inside the cells.
     runs.push({ first: i, text: TABLE_ROW.test(line) ? line.replace("|", ".") : line });
     inParagraph = LIST_ITEM.test(line) || !BLOCK_START.test(line);
   }
@@ -65,7 +53,6 @@ function tokenizeMarkdown(highlighter: Highlighter, source: string): TokenLine[]
   return tokens.map((lineTokens, i) => ({ line: i + 1, tokens: lineTokens }));
 }
 
-/** The index of the line that closes a fence, or the line count if none does. */
 function fenceEnd(lines: string[], open: number, marker: string): number {
   for (let i = open + 1; i < lines.length; i++) {
     const text = lines[i]!.trim();
@@ -74,7 +61,6 @@ function fenceEnd(lines: string[], open: number, marker: string): number {
   return lines.length;
 }
 
-/** Hand the tokens of a joined run back to the lines they came from. */
 function splitRun(first: number, runTokens: Token[], lines: string[], out: Token[][]): void {
   let index = first;
   let lineStart = 0;
@@ -87,7 +73,6 @@ function splitRun(first: number, runTokens: Token[], lines: string[], out: Token
       if (to > from) {
         out[index]!.push({ ...token, content: line.slice(from, to), line: index + 1, offset: from });
       }
-      // Stay on this line until a token reaches past its end.
       if (end <= lineStart + line.length) break;
       lineStart += line.length + 1;
       index++;
