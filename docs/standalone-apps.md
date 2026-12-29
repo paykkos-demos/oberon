@@ -3,7 +3,7 @@
 `bun run build` turns Oberon into one executable per platform with `bun build --compile`.
 It contains Bun, the code, the native libraries, the icons and the welcome video, so
 the user installs nothing. It is still a terminal app: start it from a terminal, in the
-folder to open.
+folder to open, or double-click it on a Mac, which opens the home folder.
 
 | Target | For |
 |---|---|
@@ -36,7 +36,24 @@ Embedded files are in a different place than in the source tree. Read them throu
 `src/shared/asset-paths.ts`, and add new ones to `assets` in `scripts/build.ts` too. Native
 code cannot open them: pass it `fileOnDisk(path)` from `src/shared/file-on-disk.ts`.
 
+## Opened from Finder
+
+A double-click runs the app in a new Terminal window, with the user's Terminal settings:
+often too short for the welcome screen, and left open after the app ends.
+`src/app/finder-window.ts` handles both without changing those settings:
+
+- It only acts when the app is standalone, runs in Terminal in the home folder, and its
+  shell is less than ten seconds old. A window the user already works in is left alone.
+- It asks Terminal for 45 rows with an escape sequence, if the window has fewer.
+- It looks up the window's id at the start. Finished windows keep the name of their old
+  terminal device, so looking it up at the end could find the wrong window.
+- On exit, a separate `osascript` process waits up to three seconds for the shell to end,
+  then closes that window, unless it has other tabs. Terminal itself keeps running.
+
 ## Limits
+
+- Only Terminal windows opened by Finder are resized and closed, not those of other
+  terminals.
 
 - The macOS and Windows apps are not signed by a registered developer. After a download,
   macOS and Windows warn before opening them. Signing needs an Apple Developer account
