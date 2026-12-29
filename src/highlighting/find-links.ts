@@ -10,10 +10,10 @@ const CLOSING: Record<string, string> = { ")": "(", "]": "[" };
 function endOfBalancedText(text: string): number {
   const depth: Record<string, number> = { "(": 0, "[": 0 };
   for (let i = 0; i < text.length; i++) {
-    const char = text[i]!;
-    if (char in depth) depth[char]!++;
+    const char = text[i];
+    if (char in depth) depth[char]++;
     const opening = CLOSING[char];
-    if (opening !== undefined && --depth[opening]! < 0) return i;
+    if (opening !== undefined && --depth[opening] < 0) return i;
   }
   return text.length;
 }

@@ -3,7 +3,7 @@ import type { MouseEvent, OptimizedBuffer, ScrollBarRenderable, SliderRenderable
 import { NO_HOVER, partColor, type ScrollBarHover } from "../shared/scroll-bar";
 import { palette } from "../shared/theme";
 import { paintSlimTrack, partAt } from "./editor-scroll-bars";
-import { useLatest } from "./use-latest";
+import { useLatest } from "../shared/use-latest";
 
 interface BarOptionsInput {
   verticalBarRef: RefObject<ScrollBarRenderable | null>;
@@ -36,7 +36,7 @@ export function useBarOptions({ verticalBarRef, horizontalBarRef, focused, surfa
       arrowOptions: { foregroundColor, onMouse },
       trackOptions: { backgroundColor: palette.muted, foregroundColor, onMouse },
     };
-  }, [focused]);
+  }, [focused, onSelectRef, verticalBarRef, horizontalBarRef]);
 
   const horizontal = useMemo(
     () => ({
@@ -63,7 +63,7 @@ export function useBarOptions({ verticalBarRef, horizontalBarRef, focused, surfa
       bar.endArrow.foregroundColor = partColor("end", hovered, focused);
       bar.slider.foregroundColor = partColor("thumb", hovered, focused);
     }
-  }, [hover, focused]);
+  }, [hover, focused, verticalBarRef, horizontalBarRef]);
 
   return { vertical, horizontal };
 }

@@ -5,7 +5,7 @@ import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../highlighting/syntax-styles";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { paintHighlights, repaintLines, type PaintedLine } from "./highlight-painter";
-import { useLatest } from "./use-latest";
+import { useLatest } from "../shared/use-latest";
 
 const DEBOUNCE_MS = 150;
 
@@ -39,7 +39,7 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty,
     const lines = paintHighlights(textarea, highlighter, filetypeRef.current, (name) => syntaxStyle.getStyleId(name));
     const path = loadedPathRef.current;
     if (path !== null) cacheRef.current[path] = { content, lines };
-  }, [syntaxStyle]);
+  }, [syntaxStyle, textareaRef, loadedPathRef, filetypeRef]);
 
   const cancelPaint = useCallback(() => {
     if (timerRef.current !== null) clearTimeout(timerRef.current);
@@ -61,10 +61,15 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty,
     textarea.editBuffer.setSyntaxStyle(syntaxStyle);
 
     let cancelled = false;
-    createHighlighter({ cache: false }).then((highlighter) => {
-      highlighterRef.current = highlighter;
-      if (!cancelled) paint();
-    });
+    createHighlighter({ cache: false }).then(
+      (highlighter) => {
+        highlighterRef.current = highlighter;
+        if (!cancelled) paint();
+      },
+      () => {
+        highlighterRef.current = null;
+      },
+    );
 
     const existing = textarea.onContentChange;
     textarea.onContentChange = (event) => {
@@ -77,14 +82,14 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty,
       cancelled = true;
       cancelPaint();
     };
-  }, [isEmpty, paint, schedulePaint, cancelPaint, syntaxStyle]);
+  }, [isEmpty, paint, schedulePaint, cancelPaint, syntaxStyle, textareaRef, onContentRef]);
 
   useEffect(() => () => syntaxStyle.destroy(), [syntaxStyle]);
 
   const paintFromCache = useCallback((path: string, content: string) => {
     const cached = cacheRef.current[path];
     if (textareaRef.current && cached?.content === content) repaintLines(textareaRef.current, cached.lines);
-  }, []);
+  }, [textareaRef]);
 
   return { syntaxStyle, paintFromCache };
 }

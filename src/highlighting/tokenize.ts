@@ -18,19 +18,19 @@ function tokenizeMarkdown(highlighter: Highlighter, source: string): TokenLine[]
   let inParagraph = false;
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
+    const line = lines[i];
     const fence = FENCE.exec(line);
     if (fence) {
-      const end = fenceEnd(lines, i, fence[1]!);
+      const end = fenceEnd(lines, i, fence[1]);
       const body = lines.slice(i + 1, end);
-      const inner = findLanguage(fence[2]!.toLowerCase());
+      const inner = findLanguage(fence[2].toLowerCase());
       const code = inner ? tokenizeSource(highlighter, body.join("\n"), inner.id) : null;
       for (let n = i; n <= Math.min(end, lines.length - 1); n++) {
         const isBody = n > i && n < end;
         tokens[n] =
           isBody && code
             ? (code[n - i - 1]?.tokens ?? [])
-            : [{ type: "text", content: lines[n]!, scopes: FENCE_SCOPES, line: n + 1, offset: 0 }];
+            : [{ type: "text", content: lines[n], scopes: FENCE_SCOPES, line: n + 1, offset: 0 }];
       }
       i = end;
       inParagraph = false;
@@ -38,7 +38,7 @@ function tokenizeMarkdown(highlighter: Highlighter, source: string): TokenLine[]
     }
 
     if (inParagraph && !BLOCK_START.test(line)) {
-      runs[runs.length - 1]!.text += ` ${line}`;
+      runs[runs.length - 1].text += ` ${line}`;
       continue;
     }
     runs.push({ first: i, text: TABLE_ROW.test(line) ? line.replace("|", ".") : line });
@@ -55,8 +55,8 @@ function tokenizeMarkdown(highlighter: Highlighter, source: string): TokenLine[]
 
 function fenceEnd(lines: string[], open: number, marker: string): number {
   for (let i = open + 1; i < lines.length; i++) {
-    const text = lines[i]!.trim();
-    if (text.length >= marker.length && text === marker[0]!.repeat(text.length)) return i;
+    const text = lines[i].trim();
+    if (text.length >= marker.length && text === marker[0].repeat(text.length)) return i;
   }
   return lines.length;
 }
@@ -67,11 +67,11 @@ function splitRun(first: number, runTokens: Token[], lines: string[], out: Token
   for (const token of runTokens) {
     const end = token.offset + token.content.length;
     while (index < lines.length) {
-      const line = lines[index]!;
+      const line = lines[index];
       const from = Math.max(token.offset, lineStart) - lineStart;
       const to = Math.min(end - lineStart, line.length);
       if (to > from) {
-        out[index]!.push({ ...token, content: line.slice(from, to), line: index + 1, offset: from });
+        out[index].push({ ...token, content: line.slice(from, to), line: index + 1, offset: from });
       }
       if (end <= lineStart + line.length) break;
       lineStart += line.length + 1;

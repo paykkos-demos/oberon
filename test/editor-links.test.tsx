@@ -15,7 +15,7 @@ async function open(name = "a.md") {
   await Bun.sleep(300);
   const rows = editor.frame().split("\n");
   const y = rows.findIndex((row) => row.includes("https://"));
-  return { x: rows[y]!.indexOf("https://"), y };
+  return { x: rows[y].indexOf("https://"), y };
 }
 
 function urlLook() {

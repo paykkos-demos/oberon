@@ -13,7 +13,6 @@
 | `use-bar-options.ts` | Scrollbar colors, hover and focus |
 | `editor-scroll-bars.ts` | Scrollbar size, hit test and slim track |
 | `LineNumbers.tsx` | The gutter |
-| `use-latest.ts` | Keeps the newest value of a prop for use in callbacks |
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
 

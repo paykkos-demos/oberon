@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ImageRenderable } from "@opentui/core";
 import { useAnimationTick, useRenderer } from "@opentui/react";
+import { useLatest } from "../shared/use-latest";
 import { loadFrames, renderFrame } from "./frame-image";
 import { startRowSweep } from "./row-sweep";
 
@@ -41,14 +42,16 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     });
   };
 
+  const showCurrentFrameRef = useLatest(showCurrentFrame);
+
   useEffect(() => {
     framesRef.current = loadFrames();
-    showCurrentFrame();
+    showCurrentFrameRef.current();
     return () => {
       framesRef.current = [];
       stopSweepRef.current();
     };
-  }, []);
+  }, [showCurrentFrameRef]);
 
   useAnimationTick(FRAME_FPS, () => {
     const count = framesRef.current.length;

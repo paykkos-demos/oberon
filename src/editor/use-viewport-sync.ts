@@ -37,10 +37,10 @@ export function useViewportSync(
 
   const scrollVertical = useCallback((position: number) => {
     if (!syncingRef.current) textareaRef.current?.scrollAxisTo("y", position);
-  }, []);
+  }, [textareaRef]);
   const scrollHorizontal = useCallback((position: number) => {
     if (!syncingRef.current) textareaRef.current?.scrollAxisTo("x", position);
-  }, []);
+  }, [textareaRef]);
 
   return { visibleLines, scrollVertical, scrollHorizontal };
 }

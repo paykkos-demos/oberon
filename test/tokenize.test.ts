@@ -16,7 +16,7 @@ async function styled(source: string, language = "markdown"): Promise<Array<Arra
       expect(token.offset).toBe(column);
       column += token.content.length;
     }
-    expect(tokens.map((token) => token.content).join("")).toBe(lines[line - 1]!);
+    expect(tokens.map((token) => token.content).join("")).toBe(lines[line - 1]);
     return tokens.map((token) => [tokenStyleName(token), token.content]);
   });
 }

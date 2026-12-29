@@ -175,13 +175,13 @@ describe("CodeEditorPanel", () => {
       const rows = editor.frame().split("\n");
       const y = rows.findIndex((row) => row.includes(text));
       expect(y).toBeGreaterThanOrEqual(0);
-      const row = rows[y]!;
+      const row = rows[y];
       return { x: [...row.slice(0, row.indexOf(text))].length, y };
     }
 
     /** One row of the frame, cell by cell, with its colors. */
     function rowCells(editor: EditorHarness, y: number): Array<{ char: string; fg: string; bg: string }> {
-      return editor.spans().lines[y]!.spans.flatMap((span) =>
+      return editor.spans().lines[y].spans.flatMap((span) =>
         [...span.text].map((char) => ({
           char,
           fg: rgbToHex(span.fg).toLowerCase(),
@@ -255,18 +255,18 @@ describe("CodeEditorPanel", () => {
       const right = cellOf(editor, "▶");
 
       // Vertical: empty above and below, touching the text and the border.
-      expect(rows[up.y - 1]![up.x]).toBe(" ");
-      expect(rows[up.y - 1]![up.x - 1]).toBe("x");
-      expect(rows[down.y + 1]![down.x]).toBe(" ");
-      expect(rows[up.y]![up.x - 1]).toBe("x");
-      expect(rows[up.y]![up.x + 1]).toBe("│");
+      expect(rows[up.y - 1][up.x]).toBe(" ");
+      expect(rows[up.y - 1][up.x - 1]).toBe("x");
+      expect(rows[down.y + 1][down.x]).toBe(" ");
+      expect(rows[up.y][up.x - 1]).toBe("x");
+      expect(rows[up.y][up.x + 1]).toBe("│");
 
       // Horizontal: empty left and right, touching the text and the border.
-      expect(rows[left.y]![left.x - 2]).toBe("│");
-      expect(rows[left.y]![left.x - 1]).toBe(" ");
-      expect(rows[right.y]![right.x + 1]).toBe(" ");
-      expect(rows[right.y - 1]![right.x]).toBe("x");
-      expect(rows[right.y + 1]![right.x]).toBe("─");
+      expect(rows[left.y][left.x - 2]).toBe("│");
+      expect(rows[left.y][left.x - 1]).toBe(" ");
+      expect(rows[right.y][right.x + 1]).toBe(" ");
+      expect(rows[right.y - 1][right.x]).toBe("x");
+      expect(rows[right.y + 1][right.x]).toBe("─");
     });
 
     it("leaves a gap between the horizontal track and its arrows", async () => {
@@ -277,8 +277,8 @@ describe("CodeEditorPanel", () => {
       for (const gap of [left.x + 1, right.x - 1]) {
         expect(cells[gap]).toMatchObject({ char: " ", bg: palette.surfaceFocus });
       }
-      expect(cells[left.x + 2]!.char).toBe("▄");
-      expect(cells[right.x - 2]!.char).toBe("▄");
+      expect(cells[left.x + 2].char).toBe("▄");
+      expect(cells[right.x - 2].char).toBe("▄");
     });
 
     it("draws the horizontal track and thumb at half height", async () => {
@@ -320,7 +320,7 @@ describe("CodeEditorPanel", () => {
         horizontalThumb: { x: left.x + 2, y: left.y },
       };
       const tones = () =>
-        Object.fromEntries(Object.entries(parts).map(([name, { x, y }]) => [name, rowCells(editor, y)[x]!.fg]));
+        Object.fromEntries(Object.entries(parts).map(([name, { x, y }]) => [name, rowCells(editor, y)[x].fg]));
 
       for (const focused of [true, false]) {
         await editor.setProps({ focused });
@@ -345,7 +345,7 @@ describe("CodeEditorPanel", () => {
       const down = cellOf(editor, "▼");
       const thumbTone = () => {
         for (let y = up.y + 1; y < down.y; y++) {
-          const cell = rowCells(editor, y)[up.x]!;
+          const cell = rowCells(editor, y)[up.x];
           if (cell.char === "█") return cell.fg;
         }
         return null;
@@ -366,12 +366,12 @@ describe("CodeEditorPanel", () => {
       await editor.setProps({ focused: false });
 
       const up = cellOf(editor, "▲");
-      const vertical = rowCells(editor, up.y + 1)[up.x]!;
+      const vertical = rowCells(editor, up.y + 1)[up.x];
       expect(vertical).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
 
       const left = cellOf(editor, "◀");
       const horizontal = rowCells(editor, left.y).slice(left.x + 2, cellOf(editor, "▶").x - 1);
-      expect(horizontal[0]!.fg).toBe(palette.textDim);
+      expect(horizontal[0].fg).toBe(palette.textDim);
       expect(horizontal.at(-1)!.fg).toBe(palette.muted);
       expect(palette.textDim).not.toBe(palette.muted);
     });
@@ -431,7 +431,7 @@ describe("CodeEditorPanel", () => {
       await editor.type("Q");
       const written = editor.calls().onContent;
       expect(written.length).toBeGreaterThan(before);
-      expect(written[written.length - 1]!.split("\n").length).toBe(98);
+      expect(written[written.length - 1].split("\n").length).toBe(98);
     });
 
     it("scrolls away from the caret after a Shift+arrow selection", async () => {
@@ -516,8 +516,8 @@ describe("CodeEditorPanel", () => {
 
       it("stays right after a tab that fits the panel", async () => {
         const tabs = [file(3), file(60)];
-        harness = await mountEditor({ tabs, activePath: tabs[0]!.path });
-        await harness.setProps({ activePath: tabs[1]!.path });
+        harness = await mountEditor({ tabs, activePath: tabs[0].path });
+        await harness.setProps({ activePath: tabs[1].path });
         expectProportional(harness, 60);
       });
 

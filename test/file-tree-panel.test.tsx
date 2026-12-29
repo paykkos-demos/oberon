@@ -93,22 +93,22 @@ describe("FileTreePanel", () => {
     const top = rows.findIndex((row) => row.some(({ char }) => char === "▲"));
     const bottom = rows.findIndex((row) => row.some(({ char }) => char === "▼"));
     expect(top).toBeGreaterThanOrEqual(0);
-    return { x: rows[top]!.findIndex(({ char }) => char === "▲"), top, bottom };
+    return { x: rows[top].findIndex(({ char }) => char === "▲"), top, bottom };
   }
 
   it("keeps the scrollbar thumb visible with and without focus", async () => {
     await render(true);
     const { x, top } = bar();
-    expect(cells()[top + 1]![x]).toEqual({ char: "█", fg: palette.accent, bg: palette.muted });
+    expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.accent, bg: palette.muted });
     await render(false);
-    expect(cells()[top + 1]![x]).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
+    expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
   });
 
   it("highlights the scrollbar part under the pointer, focused or not", async () => {
     for (const focused of [true, false]) {
       await render(focused);
       const { x, top, bottom } = bar();
-      const column = () => [top, top + 1, bottom].map((y) => cells()[y]![x]!);
+      const column = () => [top, top + 1, bottom].map((y) => cells()[y][x]);
       const idle = column();
       const hoverAt = async (toX: number, toY: number) => {
         await setup!.mockMouse.moveTo(toX, toY);
@@ -129,11 +129,11 @@ describe("FileTreePanel", () => {
   it("keeps the thumb highlighted while it is dragged", async () => {
     await render(true);
     const { x, top, bottom } = bar();
-    const thumbTone = () => cells().slice(top + 1, bottom).map((row) => row[x]!).find(({ char }) => char === "█")?.fg;
+    const thumbTone = () => cells().slice(top + 1, bottom).map((row) => row[x]).find(({ char }) => char === "█")?.fg;
     await setup!.mockMouse.pressDown(x, top + 1);
     await setup!.mockMouse.emitMouseEvent("drag", 5, top + 6);
     await settle();
-    expect(cells()[top + 1]![x]!.char).toBe(" ");
+    expect(cells()[top + 1][x].char).toBe(" ");
     expect(thumbTone()).toBe(palette.highlight);
     await setup!.mockMouse.release(5, top + 6);
     await settle();
@@ -141,7 +141,7 @@ describe("FileTreePanel", () => {
   });
 
   describe("horizontal scrolling", () => {
-    const text = (y: number) => cells()[y]!.map(({ char }) => char).join("");
+    const text = (y: number) => cells()[y].map(({ char }) => char).join("");
     const rowOf = (part: string) => cells().findIndex((_, y) => text(y).includes(part));
     const wheel = async (direction: "left" | "right", times: number) => {
       for (let i = 0; i < times; i++) await setup!.mockMouse.scroll(8, 6, direction);
@@ -176,7 +176,7 @@ describe("FileTreePanel", () => {
       const { x, top } = bar();
       await wheel("right", 100);
       // Row 2 is the second file; the first two cells are the border and padding.
-      expect(cells()[top + 1]!.slice(2, x).every(({ bg }) => bg === palette.surfaceHover)).toBe(true);
+      expect(cells()[top + 1].slice(2, x).every(({ bg }) => bg === palette.surfaceHover)).toBe(true);
     });
 
     it("keeps the sideways position when the cursor moves", async () => {
@@ -193,11 +193,11 @@ describe("FileTreePanel", () => {
       for (const focused of [true, false]) {
         await render(focused, LONG_NAME);
         const { y, left, right } = horizontalBar();
-        const track = cells()[y]!.slice(left + 1, right);
+        const track = cells()[y].slice(left + 1, right);
         expect(track.map(({ char }) => char).join("")).toBe(`▗${"▄".repeat(track.length - 2)}▖`);
         const surface = focused ? palette.surfaceFocus : palette.panel;
         expect(track.every(({ bg }) => bg === surface)).toBe(true);
-        expect(track[0]!.fg).toBe(focused ? palette.accent : palette.textDim);
+        expect(track[0].fg).toBe(focused ? palette.accent : palette.textDim);
         expect(track.at(-1)!.fg).toBe(palette.muted);
       }
     });
@@ -205,7 +205,7 @@ describe("FileTreePanel", () => {
     it("highlights the part under the pointer, and the thumb while dragged", async () => {
       await render(true, LONG_NAME);
       const { y, left, right } = horizontalBar();
-      const tones = () => [left, left + 1, right].map((x) => cells()[y]![x]!.fg);
+      const tones = () => [left, left + 1, right].map((x) => cells()[y][x].fg);
       const idle = tones();
       for (const [i, x] of [left, left + 1, right].entries()) {
         await setup!.mockMouse.moveTo(x, y);
@@ -217,7 +217,7 @@ describe("FileTreePanel", () => {
       expect(tones()).toEqual(idle);
 
       const thumb = () =>
-        cells()[y]!.slice(left + 1, right).flatMap(({ fg }, i) => (fg === palette.highlight ? [i] : []));
+        cells()[y].slice(left + 1, right).flatMap(({ fg }, i) => (fg === palette.highlight ? [i] : []));
       await setup!.mockMouse.pressDown(left + 1, y);
       await setup!.mockMouse.emitMouseEvent("drag", right - 1, 5);
       await settle();

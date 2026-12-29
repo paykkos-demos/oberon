@@ -92,7 +92,7 @@ describe("editor store", () => {
 
   it("opens an unreadable file as an empty tab", () => {
     store().open(path.join(dir, "missing.ts"));
-    expect(store().tabs[0]!.content).toBe("");
+    expect(store().tabs[0].content).toBe("");
   });
 
   it("activates the neighbor of a closed tab and drops its positions", () => {

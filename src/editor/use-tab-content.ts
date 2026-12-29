@@ -1,7 +1,7 @@
-import { useEffect, type RefObject } from "react";
+import { useCallback, useEffect, type RefObject } from "react";
 import type { CaretPosition, ScrollOffset } from "./editor-store";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
-import { useLatest } from "./use-latest";
+import { useLatest } from "../shared/use-latest";
 
 interface TabContentOptions {
   textareaRef: RefObject<IndependentScrollEditor | null>;
@@ -19,7 +19,7 @@ export function useTabContent(options: TabContentOptions): void {
   const { textareaRef, loadedPathRef, activePath, content } = options;
   const latest = useLatest(options);
 
-  const savePosition = () => {
+  const savePosition = useCallback(() => {
     const path = loadedPathRef.current;
     const textarea = textareaRef.current;
     if (path === null || !textarea) return;
@@ -27,7 +27,7 @@ export function useTabContent(options: TabContentOptions): void {
     const { row, col } = textarea.logicalCursor;
     latest.current.onScrollOffset(path, { x: offsetX, y: offsetY });
     latest.current.onCaret(path, { row, col });
-  };
+  }, [latest, loadedPathRef, textareaRef]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -45,7 +45,7 @@ export function useTabContent(options: TabContentOptions): void {
     const scroll = scrollOffsets[activePath];
     if (scroll) textarea.restoreScroll(scroll.x, scroll.y);
     paintFromCache(activePath, content);
-  }, [activePath, content]);
+  }, [activePath, content, latest, loadedPathRef, savePosition, textareaRef]);
 
-  useEffect(() => savePosition, []);
+  useEffect(() => savePosition, [savePosition]);
 }

@@ -37,7 +37,7 @@ describe("App", () => {
     const lines = frame().split("\n");
     const y = lines.findIndex((line) => line.includes(text));
     expect(y).toBeGreaterThanOrEqual(0);
-    return { x: lines[y]!.indexOf(text), y };
+    return { x: lines[y].indexOf(text), y };
   };
   const inProject = (...names: string[]) => names.map((name) => path.join(project, name));
   const selected = () => [...useSelectionStore.getState().selectedPaths];
@@ -84,12 +84,12 @@ describe("App", () => {
 
   it("drives the tree with the keyboard", async () => {
     await press("ARROW_DOWN");
-    expect(cursor()).toBe(inProject("alpha")[0]!);
+    expect(cursor()).toBe(inProject("alpha")[0]);
     await press("RETURN");
     expect(frame()).toContain("one.ts");
     await press("END");
     await press("RETURN");
-    expect(useEditorStore.getState().activePath).toBe(inProject("README.md")[0]!);
+    expect(useEditorStore.getState().activePath).toBe(inProject("README.md")[0]);
     expect(frame()).toContain("Some **bold** text.");
     await press("HOME");
     await press(" ");
@@ -115,18 +115,18 @@ describe("App", () => {
     const one = find("one.ts");
     await setup.mockMouse.doubleClick(one.x, one.y);
     await settle();
-    expect(useEditorStore.getState().activePath).toBe(inProject("alpha/one.ts")[0]!);
+    expect(useEditorStore.getState().activePath).toBe(inProject("alpha/one.ts")[0]);
     expect(useFocusStore.getState().focused).toBe("tree");
   });
 
   it("moves focus to the panel that is clicked, and types there", async () => {
-    act(() => useEditorStore.getState().open(inProject("b.ts")[0]!));
+    act(() => useEditorStore.getState().open(inProject("b.ts")[0]));
     await settle();
     const text = find("const b");
     await click(text.x, text.y);
     expect(useFocusStore.getState().focused).toBe("editor");
     await press("a");
-    expect(useEditorStore.getState().tabs[0]!.content).toBe("aconst b = 1;\n");
+    expect(useEditorStore.getState().tabs[0].content).toBe("aconst b = 1;\n");
     expect(selected()).toEqual([]);
   });
 
@@ -137,7 +137,7 @@ describe("App", () => {
     expect(useContextMenuStore.getState().targetPaths).toEqual(inProject("b.ts"));
     await press("ARROW_DOWN");
     expect(useContextMenuStore.getState().highlightedIndex).toBe(1);
-    expect(cursor()).toBe(inProject("b.ts")[0]!);
+    expect(cursor()).toBe(inProject("b.ts")[0]);
     await press("ESCAPE");
     expect(frame()).not.toContain("Rename");
     await click(file.x, file.y, 2);
@@ -169,9 +169,9 @@ describe("App", () => {
     await settle();
     const lines = frame().split("\n");
     const y = lines.findIndex((line) => line.lastIndexOf("b.ts") > 35);
-    const x = lines[y]!.lastIndexOf("b.ts");
+    const x = lines[y].lastIndexOf("b.ts");
     await click(x, y);
-    expect(useEditorStore.getState().activePath).toBe(inProject("b.ts")[0]!);
+    expect(useEditorStore.getState().activePath).toBe(inProject("b.ts")[0]);
     expect(frame()).toContain("const b = 1;");
     const close = find("×");
     await click(close.x, close.y);

@@ -22,10 +22,10 @@ export function handleTreeKey(key: KeyEvent): boolean {
       selection.moveCursor(1, order);
       return true;
     case "home":
-      if (order.length > 0) selection.setCursor(order[0]!);
+      if (order.length > 0) selection.setCursor(order[0]);
       return true;
     case "end":
-      if (order.length > 0) selection.setCursor(order[order.length - 1]!);
+      if (order.length > 0) selection.setCursor(order[order.length - 1]);
       return true;
     case "space":
       if (cursorPath !== null) selection.toggle(cursorPath);
