@@ -296,6 +296,71 @@ describe("CodeEditorPanel", () => {
       expect(editor.caretVisible()).toBe(true);
     });
 
+    describe("across tab switches", () => {
+      const small = mockFile("small.ts", "small file\n");
+      const other = mockFile("other.ts", Array.from({ length: 60 }, (_, i) => `other${i + 1}.`).join("\n"));
+
+      /** Switch tabs the way the view does: saved offsets come back as props. */
+      async function switchTo(editor: EditorHarness, tab: EditorTab): Promise<void> {
+        const scrollOffsets = Object.fromEntries(
+          editor.calls().onScrollOffset.map(({ path, offset }) => [path, offset]),
+        );
+        await editor.setProps({ activePath: tab.path, scrollOffsets });
+      }
+
+      async function mountTabs(): Promise<EditorHarness> {
+        harness = await mountEditor({ tabs: [big, other, small], activePath: big.path });
+        return harness;
+      }
+
+      it("restores each tab's own position", async () => {
+        const editor = await mountTabs();
+        for (let i = 0; i < 12; i++) await editor.scroll(20, 10, "down");
+        for (let i = 0; i < 3; i++) await editor.scroll(20, 10, "right");
+        const bigFrame = editor.frame();
+        expect(topLine(editor)).toBe(13);
+
+        await switchTo(editor, other);
+        expect(topLine(editor)).toBe(1);
+        for (let i = 0; i < 7; i++) await editor.scroll(20, 10, "down");
+        expect(topLine(editor)).toBe(8);
+
+        await switchTo(editor, big);
+        // Same rows, same columns, same thumbs.
+        expect(editor.frame()).toBe(bigFrame);
+        await switchTo(editor, other);
+        expect(topLine(editor)).toBe(8);
+      });
+
+      it("restores the very end, though the other tab has no tracks", async () => {
+        const editor = await mountTabs();
+        await dragToBottom(editor);
+        const down = cellOf(editor, "▼");
+        await editor.release(down.x, down.y - 1);
+        const right = cellOf(editor, "▶");
+        await editor.press(right.x - 1, right.y);
+        await editor.release(right.x - 1, right.y);
+        const atEnd = editor.frame();
+
+        await switchTo(editor, small);
+        expect(editor.frame()).toContain("small file");
+        await switchTo(editor, big);
+        expect(editor.frame()).toBe(atEnd);
+      });
+
+      it("scrolls on from the restored position", async () => {
+        const editor = await mountTabs();
+        for (let i = 0; i < 12; i++) await editor.scroll(20, 10, "down");
+        await switchTo(editor, small);
+        await switchTo(editor, big);
+        await editor.scroll(20, 10, "down");
+        expect(topLine(editor)).toBe(14);
+        await editor.scroll(20, 10, "up");
+        await editor.scroll(20, 10, "up");
+        expect(topLine(editor)).toBe(12);
+      });
+    });
+
     it("opens another tab at its own top after a scrollbar drag", async () => {
       const other = mockFile("other.ts", Array.from({ length: 60 }, (_, i) => `other${i + 1}.`).join("\n"));
       harness = await mountEditor({ tabs: [big, other], activePath: big.path });

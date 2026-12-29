@@ -196,19 +196,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
       loadedPathRef.current = activePath;
       if (activePath !== null) {
         const saved = scrollOffsets[activePath];
-        if (saved) {
-          const vp = view.getViewport();
-          const maxX = Math.max(0, view.getLogicalLineInfo().lineWidthColsMax - vp.width);
-          const maxY = Math.max(0, view.getTotalVirtualLineCount() - vp.height);
-          view.setViewport(
-            Math.max(0, Math.min(maxX, saved.x)),
-            Math.max(0, Math.min(maxY, saved.y)),
-            vp.width,
-            vp.height,
-            false,
-          );
-          textarea.requestRender();
-        }
+        if (saved) textarea.restoreScroll(saved.x, saved.y);
         const cached = highlightCacheRef.current[activePath];
         if (cached && cached.content === content) {
           for (let lineIdx = 0; lineIdx < cached.lines.length; lineIdx++) {

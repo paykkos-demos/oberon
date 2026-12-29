@@ -138,7 +138,7 @@ a subclass of `TextareaRenderable` that exists only for this editor.
 ### The policy
 
 Every `setViewport` call the renderable makes (wheel, track/thumb drag, arrow
-nudge), and the panel's own tab-switch restore, passes `moveCursor = false`, so the
+nudge, tab-switch restore) passes `moveCursor = false`, so the
 viewport moves and the caret stays anchored to its document position. Pointer-driven scrolling (wheel, track/thumb
 drag, arrow nudge) moves the window over the document while the caret does not
 move; caret-driven interactions (typing, cursor movement, selection dragging) keep
@@ -166,6 +166,7 @@ renderable:
 - **`scrollToFraction(axis, fraction)`** — a track click or a thumb drag.
 - **`scrollByCells(axis, delta)`** — an arrow nudge, one line or one column.
 - **`holdViewport()`** — a press on a track, before anything has moved.
+- **`restoreScroll(x, y)`** — the saved position of a tab that becomes active again.
 
 `moveCursor = false` is not enough on its own. On every render the native
 `EditorView` scrolls back until the caret is in view, **unless a selection
@@ -186,6 +187,20 @@ back to the caret. It ends when:
 - the editor handles a key or a paste, so the view returns to the caret;
 - a new selection or a click in the text replaces it;
 - the panel loads another tab (`releaseViewport()`).
+
+### Scroll position per tab
+
+When the active tab changes, the panel saves the outgoing tab's offset through
+`onScrollOffset` (the editor store's `scrollOffsets`), loads the incoming buffer,
+and restores its saved offset with `restoreScroll`. A tab with no saved offset opens
+at the top. Closing a tab drops its offset.
+
+Loading a buffer puts the caret at the start of the file, so the restored position
+needs the hold too: without it the first render would scroll back to line 1. The
+viewport can also change size a tick after the load, when the gutter and the tracks
+are laid out for the new file. `restoreScroll` therefore remembers its target and
+re-applies it on resize, until the next scroll, handled key, paste or selection.
+Only the scroll position is kept per tab, not the caret's.
 
 ### The caret-visibility flag
 

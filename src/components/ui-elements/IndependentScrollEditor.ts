@@ -31,6 +31,7 @@ export type ScrollAxis = "x" | "y";
 
 export class IndependentScrollEditor extends TextareaRenderable {
   private _viewportHeld = false;
+  private _restoring: { x: number; y: number } | null = null;
 
   /**
    * Keep the viewport where the wheel or the scrollbar puts it. On every render the native
@@ -40,6 +41,7 @@ export class IndependentScrollEditor extends TextareaRenderable {
    */
   holdViewport(): void {
     this._viewportHeld = true;
+    this._restoring = null;
     this._applyHold();
   }
 
@@ -52,6 +54,36 @@ export class IndependentScrollEditor extends TextareaRenderable {
   scrollByCells(axis: ScrollAxis, delta: number): void {
     const { offsetX, offsetY } = this.editorView.getViewport();
     this._scrollAxisTo(axis, (axis === "y" ? offsetY : offsetX) + delta);
+  }
+
+  /**
+   * Put the viewport back at a saved offset, leaving the caret alone. The size
+   * can still change right after a file loads (its gutter and tracks are laid out
+   * a tick later), so the offset is re-applied on resize until the next scroll.
+   */
+  restoreScroll(x: number, y: number): void {
+    this.holdViewport();
+    this._restoring = { x, y };
+    this._applyRestore();
+  }
+
+  private _applyRestore(): void {
+    if (!this._restoring) return;
+    const { x, y } = this._restoring;
+    const { width, height } = this.editorView.getViewport();
+    this.editorView.setViewport(
+      Math.max(0, Math.min(this._maxOffset("x"), x)),
+      Math.max(0, Math.min(this._maxOffset("y"), y)),
+      width,
+      height,
+      false,
+    );
+    this.requestRender();
+  }
+
+  protected onResize(width: number, height: number): void {
+    super.onResize(width, height);
+    this._applyRestore();
   }
 
   private _maxOffset(axis: ScrollAxis): number {
@@ -81,6 +113,7 @@ export class IndependentScrollEditor extends TextareaRenderable {
   releaseViewport(): void {
     if (!this._viewportHeld) return;
     this._viewportHeld = false;
+    this._restoring = null;
     if (!this.hasSelection()) this.editorView.resetLocalSelection();
     this.requestRender();
   }
@@ -99,7 +132,10 @@ export class IndependentScrollEditor extends TextareaRenderable {
   onSelectionChanged(selection: Selection | null): boolean {
     // A new selection takes over from the hold. A cleared one (the renderer
     // clears it after a press on the track) must not take the hold with it.
-    if (selection?.isActive) this._viewportHeld = false;
+    if (selection?.isActive) {
+      this._viewportHeld = false;
+      this._restoring = null;
+    }
     const result = super.onSelectionChanged(selection);
     if (this._viewportHeld) this._applyHold();
     return result;
