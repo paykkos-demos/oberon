@@ -134,6 +134,8 @@ view is composed of two panels. Read this before touching them.
 
 ### File tree (`src/components/ui-elements/FileTreePanel.tsx`)
 - Same focus-state pattern: `focused` prop in, `onSelect` out.
+- Names are never truncated; the tree scrolls on both axes. Each name sets its own
+  `minWidth`, because the native text is never measured wider than the visible area.
 
 ### Menu bar (`src/components/ui-elements/MenuBar.tsx`)
 - A one-row strip at the top of the app, above the views, carrying the "File"

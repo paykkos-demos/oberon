@@ -28,15 +28,20 @@ describe("FileTreePanel", () => {
     bg: string;
   }
 
-  /** Mount a tree of 60 files, or re-render it with another focus state. */
-  async function render(focused: boolean): Promise<void> {
+  const LONG_NAME = "a-very-long-file-name-that-does-not-fit-in-the-view.ts";
+
+  /**
+   * Mount a tree of 60 files, or re-render it with other props. `longName` replaces
+   * the name of the fourth file, and the second file is selected.
+   */
+  async function render(focused: boolean, longName?: string, cursorPath: string | null = null): Promise<void> {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     if (setup === null) {
       setup = await createTestRenderer({ width: 40, height: 20 });
       root = createRoot(setup.renderer);
     }
     const entries = Array.from({ length: 60 }, (_, i) => ({
-      name: `file${i}.txt`,
+      name: i === 3 && longName ? longName : `file${i}.txt`,
       path: `/mock/file${i}.txt`,
       isDirectory: false,
       depth: 0,
@@ -49,8 +54,8 @@ describe("FileTreePanel", () => {
           <FileTreePanel
             entries={entries}
             openPaths={new Set()}
-            selectedPaths={new Set()}
-            cursorPath={null}
+            selectedPaths={new Set(["/mock/file1.txt"])}
+            cursorPath={cursorPath}
             width={36}
             focused={focused}
             onToggle={noop}
@@ -133,5 +138,94 @@ describe("FileTreePanel", () => {
     await setup!.mockMouse.release(5, top + 6);
     await settle();
     expect(thumbTone()).toBe(palette.accent);
+  });
+
+  describe("horizontal scrolling", () => {
+    const text = (y: number) => cells()[y]!.map(({ char }) => char).join("");
+    const rowOf = (part: string) => cells().findIndex((_, y) => text(y).includes(part));
+    const wheel = async (direction: "left" | "right", times: number) => {
+      for (let i = 0; i < times; i++) await setup!.mockMouse.scroll(8, 6, direction);
+      await settle();
+    };
+
+    /** The bar's row, and the columns of its two arrows. */
+    function horizontalBar(): { y: number; left: number; right: number } {
+      const y = rowOf("◀");
+      expect(y).toBeGreaterThanOrEqual(0);
+      return { y, left: text(y).indexOf("◀"), right: text(y).indexOf("▶") };
+    }
+
+    it("shows no bar when every name fits", async () => {
+      await render(true);
+      expect(rowOf("◀")).toBe(-1);
+    });
+
+    it("cuts no name short and reaches its end", async () => {
+      for (const name of [LONG_NAME, "日本語のとても長いファイル名はここまで続きます-end.ts"]) {
+        await render(true, name);
+        expect(setup!.captureCharFrame()).not.toContain("…");
+        await wheel("right", 100);
+        expect(rowOf(name.slice(-6))).toBeGreaterThan(0);
+        await wheel("left", 100);
+        expect(rowOf(name.slice(0, 5))).toBeGreaterThan(0);
+      }
+    });
+
+    it("paints the selection across the row at any position", async () => {
+      await render(true, LONG_NAME);
+      const { x, top } = bar();
+      await wheel("right", 100);
+      // Row 2 is the second file; the first two cells are the border and padding.
+      expect(cells()[top + 1]!.slice(2, x).every(({ bg }) => bg === palette.surfaceHover)).toBe(true);
+    });
+
+    it("keeps the sideways position when the cursor moves", async () => {
+      await render(true, LONG_NAME);
+      await wheel("right", 4);
+      const scrolled = text(rowOf("very"));
+      await render(true, LONG_NAME, "/mock/file40.txt");
+      expect(rowOf("very")).toBe(-1);
+      await render(true, LONG_NAME, "/mock/file0.txt");
+      expect(text(rowOf("very")).slice(0, 30)).toBe(scrolled.slice(0, 30));
+    });
+
+    it("draws a slim bar with the editor's colors", async () => {
+      for (const focused of [true, false]) {
+        await render(focused, LONG_NAME);
+        const { y, left, right } = horizontalBar();
+        const track = cells()[y]!.slice(left + 1, right);
+        expect(track.map(({ char }) => char).join("")).toBe(`▗${"▄".repeat(track.length - 2)}▖`);
+        const surface = focused ? palette.surfaceFocus : palette.panel;
+        expect(track.every(({ bg }) => bg === surface)).toBe(true);
+        expect(track[0]!.fg).toBe(focused ? palette.accent : palette.textDim);
+        expect(track.at(-1)!.fg).toBe(palette.muted);
+      }
+    });
+
+    it("highlights the part under the pointer, and the thumb while dragged", async () => {
+      await render(true, LONG_NAME);
+      const { y, left, right } = horizontalBar();
+      const tones = () => [left, left + 1, right].map((x) => cells()[y]![x]!.fg);
+      const idle = tones();
+      for (const [i, x] of [left, left + 1, right].entries()) {
+        await setup!.mockMouse.moveTo(x, y);
+        await settle();
+        expect(tones()).toEqual(idle.map((tone, n) => (n === i ? palette.highlight : tone)));
+      }
+      await setup!.mockMouse.moveTo(right - 1, y);
+      await settle();
+      expect(tones()).toEqual(idle);
+
+      const thumb = () =>
+        cells()[y]!.slice(left + 1, right).flatMap(({ fg }, i) => (fg === palette.highlight ? [i] : []));
+      await setup!.mockMouse.pressDown(left + 1, y);
+      await setup!.mockMouse.emitMouseEvent("drag", right - 1, 5);
+      await settle();
+      expect(thumb().at(-1)).toBe(right - left - 2);
+      expect(rowOf(LONG_NAME.slice(-6))).toBeGreaterThan(0);
+      await setup!.mockMouse.release(right - 1, 5);
+      await settle();
+      expect(thumb()).toEqual([]);
+    });
   });
 });
