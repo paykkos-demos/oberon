@@ -22,6 +22,7 @@
 | `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
 | `test/stores.test.ts` | Selection, editor and menu stores |
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
+| `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
 | `test/icons.test.ts` | Icon choice, caching, image black point |
 
 The panel tests mount a real panel in OpenTUI's headless renderer, send mouse and key

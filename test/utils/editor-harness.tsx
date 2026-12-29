@@ -29,6 +29,11 @@ import type { EditorTab } from "../../src/editor/editor-tab";
 const TICK_PERIOD_MS = 1000 / 30;
 const SETTLE_MS = 2 * TICK_PERIOD_MS + 40;
 
+/** Modifier keys held during a mouse action. */
+export interface Modifiers {
+  ctrl?: boolean;
+}
+
 /** Every callback the panel reports, recorded as it fires. */
 export interface RecordedEditorCalls {
   /** Paths passed to `onActivate`, in order. */
@@ -41,6 +46,8 @@ export interface RecordedEditorCalls {
   onScrollOffset: Array<{ path: string; offset: ScrollOffset }>;
   /** Carets passed to `onCaret`, in order. */
   onCaret: Array<{ path: string; caret: CaretPosition }>;
+  /** URLs passed to `onOpenLink`, in order. */
+  onOpenLink: string[];
   /** How many times `onSelect` fired. */
   onSelect: number;
 }
@@ -73,11 +80,13 @@ export interface EditorHarness {
   /** Type text into the panel, as a user would, and wait for the frame. */
   type(text: string): Promise<void>;
   /** Click a terminal cell, and wait for the frame to settle. */
-  click(x: number, y: number): Promise<void>;
+  click(x: number, y: number, modifiers?: Modifiers): Promise<void>;
   /** Scroll the wheel at a terminal cell. */
   scroll(x: number, y: number, direction: "up" | "down" | "left" | "right"): Promise<void>;
   /** Move the pointer to a terminal cell, with no button held. */
-  hover(x: number, y: number): Promise<void>;
+  hover(x: number, y: number, modifiers?: Modifiers): Promise<void>;
+  /** Hand the renderer the bytes a terminal would send. */
+  sendKeys(bytes: string): Promise<void>;
   /** Press the left button at a terminal cell and hold it. */
   press(x: number, y: number): Promise<void>;
   /** Move the pointer to a terminal cell with the left button held. */
@@ -118,7 +127,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     height = 24,
   } = options;
 
-  const setup = await createTestRenderer({ width, height });
+  const setup = await createTestRenderer({ width, height, kittyKeyboard: true });
   const root = createRoot(setup.renderer);
 
   const recorded: RecordedEditorCalls = {
@@ -127,6 +136,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     onContent: [],
     onScrollOffset: [],
     onCaret: [],
+    onOpenLink: [],
     onSelect: 0,
   };
 
@@ -150,6 +160,9 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     },
     onCaret: (path, caret) => {
       recorded.onCaret.push({ path, caret });
+    },
+    onOpenLink: (url) => {
+      recorded.onOpenLink.push(url);
     },
     onSelect: () => {
       recorded.onSelect += 1;
@@ -184,16 +197,20 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
       await setup.mockInput.typeText(text);
       await settle(setup);
     },
-    async click(x, y) {
-      await setup.mockMouse.click(x, y);
+    async click(x, y, modifiers) {
+      await setup.mockMouse.click(x, y, undefined, { modifiers });
       await settle(setup);
     },
     async scroll(x, y, direction) {
       await setup.mockMouse.scroll(x, y, direction);
       await settle(setup);
     },
-    async hover(x, y) {
-      await setup.mockMouse.moveTo(x, y);
+    async hover(x, y, modifiers) {
+      await setup.mockMouse.moveTo(x, y, { modifiers });
+      await settle(setup);
+    },
+    async sendKeys(bytes) {
+      setup.renderer.stdin.emit("data", Buffer.from(bytes));
       await settle(setup);
     },
     async press(x, y) {

@@ -59,6 +59,16 @@ its × to close it. A tab remembers its scroll position and caret until it is cl
 Scrolling does not move the caret. The view goes back to the caret when you type,
 paste or press a key the editor handles.
 
+### Links
+
+In Markdown files, web and mail addresses have their own color. Hold Ctrl and point at
+one: it turns orange and gets an underline. Ctrl+click opens it in the browser or mail
+app. Links to files, such as `docs/a.md`, cannot be opened.
+
+Some terminals only report Ctrl together with the mouse. There the link changes once
+the pointer moves. Terminals usually keep Cmd+click for themselves. In iTerm2, enable
+**Settings → Pointer → "Ctrl-click reported to apps, does not open menu"**.
+
 ## Scrolling
 
 Both panels scroll the same way:

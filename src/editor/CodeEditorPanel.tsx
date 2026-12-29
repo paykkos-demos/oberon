@@ -9,6 +9,7 @@ import { LineNumbers } from "./LineNumbers";
 import { TabBar } from "./TabBar";
 import { useBarOptions } from "./use-bar-options";
 import { useHighlighting } from "./use-highlighting";
+import { useLinks } from "./use-links";
 import { useTabContent } from "./use-tab-content";
 import { useViewportSync } from "./use-viewport-sync";
 
@@ -25,6 +26,7 @@ export interface CodeEditorPanelProps {
   onContent: (content: string) => void;
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
   onCaret: (path: string, caret: CaretPosition) => void;
+  onOpenLink: (url: string) => void;
   onSelect: () => void;
 }
 
@@ -65,6 +67,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     onCaret,
     paintFromCache,
   });
+  const onLinkMouse = useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink: props.onOpenLink });
   const barOptions = useBarOptions({ verticalBarRef, horizontalBarRef, focused, surface, onSelect });
 
   return (
@@ -101,6 +104,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
               <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
                 <independent-scroll-editor
                   ref={textareaRef}
+                  onMouse={onLinkMouse}
                   focused={focused}
                   initialValue={content}
                   syntaxStyle={syntaxStyle}

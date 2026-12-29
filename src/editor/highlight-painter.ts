@@ -1,13 +1,17 @@
 import type { Highlighter } from "ts-syntax-highlighter";
 import { tokenStyleId } from "../highlighting/token-style";
 import { tokenizeSource } from "../highlighting/tokenize";
+import { hasLinks, linksInLine } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 
 export interface PaintedSpan {
   start: number;
   end: number;
   styleId: number;
+  priority?: number;
 }
+
+const LINK_PRIORITY = 1;
 
 export type PaintedLine = PaintedSpan[];
 
@@ -37,6 +41,17 @@ export function paintHighlights(
       textarea.addHighlight(lineIndex, span);
       painted[lineIndex]?.push(span);
     }
+  }
+
+  const linkStyleId = hasLinks(filetype) ? resolveStyleId("markup.link.url") : null;
+  if (linkStyleId !== null) {
+    lines.forEach((line, lineIndex) => {
+      for (const { start, end } of linksInLine(textarea, line, lineIndex)) {
+        const span = { start, end, styleId: linkStyleId, priority: LINK_PRIORITY };
+        textarea.addHighlight(lineIndex, span);
+        painted[lineIndex]?.push(span);
+      }
+    });
   }
   return painted;
 }

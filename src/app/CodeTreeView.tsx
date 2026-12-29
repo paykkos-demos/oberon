@@ -8,6 +8,7 @@ import { ContextMenu } from "../menus/ContextMenu";
 import { palette } from "../shared/theme";
 import { useFocusStore } from "./focus-store";
 import { PANEL_GAP, TREE_PANEL_WIDTH } from "../shared/layout";
+import { openUrl } from "./open-url";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
 import { useRepaintAfterResize } from "./use-repaint-after-resize";
 
@@ -48,6 +49,7 @@ export function CodeTreeView() {
         }}
         onScrollOffset={editor.setScrollOffset}
         onCaret={editor.setCaret}
+        onOpenLink={openUrl}
         onSelect={() => setFocus("editor")}
       />
       <ContextMenu />

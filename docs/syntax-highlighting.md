@@ -35,4 +35,7 @@ blocks or table rows. `tokenizeSource` handles these before and after calling it
 - **Table rows** have their leading `|` replaced for the grammar only, so the text in
   the cells is formatted.
 
+Web and mail addresses are painted separately, see
+[Links](code-editor.md#links).
+
 A code block inside a quote is not recognized and gets the quote's color.

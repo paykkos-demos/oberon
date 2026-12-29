@@ -7,6 +7,8 @@
 | `wheel.ts` | Wheel direction, and one scroll per event |
 | `use-tab-content.ts` | Loads the active tab, saves and restores positions |
 | `use-highlighting.ts`, `highlight-painter.ts` | When to paint highlights, and the painting |
+| `use-links.ts`, `editor-links.ts` | Highlighting and opening links, and finding the one under the pointer |
+| `use-modifier-reports.ts` | Makes the terminal report Ctrl on its own |
 | `use-viewport-sync.ts` | Reads the viewport and keeps the scrollbars in step |
 | `use-bar-options.ts` | Scrollbar colors, hover and focus |
 | `editor-scroll-bars.ts` | Scrollbar size, hit test and slim track |
@@ -89,3 +91,20 @@ do not wrap, so one row is always one line.
 
 A repaint runs 150 ms after the last edit and covers the whole text. See
 [Syntax highlighting](syntax-highlighting.md).
+
+## Links
+
+`findLinks` in `src/highlighting/find-links.ts` finds the addresses in a line. Only
+`http`, `https` and `mailto` count, and only in Markdown files (`hasLinks`). The painter
+gives them the `markup.link.url` style on top of the syntax colors.
+
+`useLinks` tracks the link under the pointer and whether Ctrl is held. With both, it adds
+a `markup.link.active` highlight, and releasing the button calls `onOpenLink`. A drag
+does not open a link. `src/app/open-url.ts` passes the address to `open` or `xdg-open`.
+
+- **Ctrl on its own** is only reported in a stricter keyboard mode, which can lose
+  characters typed with Option. `useModifierReports` turns it on when the pointer enters
+  a link, and off when it leaves, at a click without Ctrl, or at a key press. Mouse
+  events also carry Ctrl, so terminals without that mode still work.
+- **Selection:** OpenTUI extends the current selection on Ctrl+click. While a link is
+  active, `selectionLocked` makes the editor ignore that.

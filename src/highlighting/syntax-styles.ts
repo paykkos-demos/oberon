@@ -1,4 +1,5 @@
 import type { StyleDefinitionInput } from "@opentui/core";
+import { palette } from "../shared/theme";
 
 const token = {
   keyword: "#bb9af7",
@@ -17,6 +18,7 @@ const token = {
   boolean: "#ff9e64",
   constructor: "#7aa2f7",
   property: "#7aa2f7",
+  url: "#73daca",
   default: "#c0caf5",
 } as const;
 
@@ -92,7 +94,8 @@ export const syntaxStyles: Record<string, StyleDefinitionInput> = {
   "markup.strikethrough": { fg: token.variable, strikethrough: true },
   "markup.link": { fg: token.type },
   "markup.link.label": { fg: token.type },
-  "markup.link.url": { fg: token.type, underline: true },
+  "markup.link.url": { fg: token.url },
+  "markup.link.active": { fg: palette.highlight, underline: true },
   "markup.list": { fg: token.keyword },
   "markup.list.bullet": { fg: token.keyword },
   "markup.quote": { fg: token.comment, italic: true },

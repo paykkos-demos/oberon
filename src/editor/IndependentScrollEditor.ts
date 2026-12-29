@@ -11,6 +11,7 @@ import { scrollOnce, wheelDirection } from "./wheel";
 export type ScrollAxis = "x" | "y";
 
 export class IndependentScrollEditor extends TextareaRenderable {
+  selectionLocked = false;
   private _viewportHeld = false;
   private _restoring: { x: number; y: number } | null = null;
 
@@ -90,6 +91,7 @@ export class IndependentScrollEditor extends TextareaRenderable {
   }
 
   onSelectionChanged(selection: Selection | null): boolean {
+    if (this.selectionLocked) return this.hasSelection();
     if (selection?.isActive) {
       this._viewportHeld = false;
       this._restoring = null;
