@@ -2,14 +2,14 @@
 
 ```
 text ── tokenizeSource ──> tokens ── tokenStyleName ──> style name ── syntaxStyles ──> color
-        src/tokenize.ts              src/token-style.ts                src/syntax.ts
+        tokenize.ts                  token-style.ts                    syntax-styles.ts
 ```
 
-`ts-syntax-highlighter` finds the tokens. The language comes from the file name
-(`filetypeFor` in `src/store/editor.ts`), with `text` for unknown files.
-`CodeEditorPanel` paints each token onto the text.
+The files are in `src/highlighting/`. `ts-syntax-highlighter` finds the tokens. The language comes from the file name
+(`readTab` in `src/editor/editor-tab.ts`), with `text` for unknown files.
+`src/editor/highlight-painter.ts` paints each token onto the text.
 
-Token offsets count UTF-16 units and highlights count screen columns, so the panel
+Token offsets count UTF-16 units and highlights count screen columns, so the painter
 converts them with `measureText`. That keeps lines with wide characters aligned.
 
 ## Styles
@@ -18,8 +18,8 @@ For code, the token's `type` selects the style. For Markdown, every token has th
 `text`, so `markupStyles` looks at the token's scopes instead. A token without a match
 is painted in the default color.
 
-To change a color, edit `src/syntax.ts`. To style a new kind of token, add its type or
-scope to `src/token-style.ts`.
+To change a color, edit `src/highlighting/syntax-styles.ts`. To style a new kind of token, add its type or
+scope to `src/highlighting/token-style.ts`.
 
 ## Markdown
 

@@ -3,27 +3,31 @@
 ## Overview
 
 ```
-src/index.tsx            renderer, signals, shutdown
-└── App.tsx              active view, File menu, global keys
-    ├── MenuBar          only on the code-tree view
-    ├── WelcomeView      FramePlayer, Button
-    └── CodeTreeView     connects the stores to the panels, tree keys
-        ├── FileTreePanel
-        ├── CodeEditorPanel
-        │   └── TabBar
-        └── ContextMenu
+src/index.tsx                renderer, signals, shutdown
+└── app/App.tsx              active view, File menu
+    ├── menus/MenuBar        only on the code-tree view
+    ├── welcome/WelcomeView  FramePlayer, Button
+    └── app/CodeTreeView     connects the stores to the panels
+        ├── file-tree/FileTreePanel ── TreeRow
+        ├── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
+        └── menus/ContextMenu
 ```
 
-| Path | Contents |
+Code is grouped by feature. A folder holds its components, store, hooks and helpers.
+
+| Folder | Contents |
 |---|---|
-| `src/components/views/` | The two screens |
-| `src/components/ui-elements/` | Panels, menus, tabs, buttons, the custom editor element |
-| `src/store/` | Shared state, one Zustand store per concern |
-| `src/utils/` | Icons, folder picker, glob matching, image levels, store adapters |
-| `src/config.ts` | Which paths the tree hides |
-| `src/theme.ts`, `src/syntax.ts` | Interface colors and token colors |
-| `src/tokenize.ts`, `src/token-style.ts` | Text to tokens, tokens to styles |
-| `src/layout.ts` | The tree's width and the gap between the panels |
+| `src/app/` | The root, the main view, global keys, focus, the active view |
+| `src/editor/` | The code editor panel, its tabs and their store |
+| `src/file-tree/` | The file tree panel, the tree and selection stores, folder reading |
+| `src/highlighting/` | Text to tokens, tokens to styles |
+| `src/icons/` | File icons as PNG |
+| `src/menus/` | File menu, context menu, folder picker |
+| `src/shared/` | Colors, layout sizes, scrollbar geometry, the repaint counter |
+| `src/welcome/` | The welcome screen and its animation |
+
+File names say what is inside: `PascalCase.tsx` is a component, `use-*.ts` a hook,
+`*-store.ts` a Zustand store, and any other name a set of plain functions.
 
 ## State
 
@@ -32,20 +36,20 @@ Hover, drags and timers stay local to the component.
 
 | Store | Holds |
 |---|---|
-| `view.ts` | The active view: `welcome` or `code-tree` |
-| `focus.ts` | The focused panel: `tree` or `editor` |
-| `tree.ts` | The root folder, visible entries and open folders |
-| `selection.ts` | Selected rows, the cursor, and the anchor for ranges |
-| `editor.ts` | Open tabs with their text, the active tab, and scroll and caret per file |
-| `menu-bar.ts` | Whether the File menu is open, and its highlighted entry |
-| `context-menu.ts` | The same for the context menu, with its target rows and position |
-| `repaint.ts` | A counter that makes icons redraw after a resize |
+| `app/view-store.ts` | The active view: `welcome` or `code-tree` |
+| `app/focus-store.ts` | The focused panel: `tree` or `editor` |
+| `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
+| `file-tree/selection-store.ts` | Selected rows, the cursor, and the anchor for ranges |
+| `editor/editor-store.ts` | Open tabs with their text, the active tab, and scroll and caret per file |
+| `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
+| `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
+| `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |
 
 The panels get their data and callbacks as props from `CodeTreeView`. They do not read
 the focus, tree, selection or editor stores, so tests can mount them alone. `MenuBar`
 and `ContextMenu` read their own store.
 
-`src/utils/fs-tree.ts` and `src/utils/repaint.ts` only re-export store functions.
+Functions outside React, such as `handleTreeKey`, read a store with `getState()`.
 
 ## Focus
 
@@ -61,23 +65,26 @@ menu, so opening or closing one does not change focus.
 
 Two `useKeyboard` handlers see each key:
 
-1. `App` handles the File menu while it is open, then Ctrl+Q, then Enter and Space on
+1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the File menu while it is open, then Ctrl+Q, then Enter and Space on
    the welcome screen.
-2. `CodeTreeView` ignores keys while the File menu is open, then handles the context
-   menu, then the tree's keys if the tree has focus.
+2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while the File menu
+   is open, then handles the context menu, then calls `handleTreeKey` if the tree has
+   focus.
+
+Both menus use `handleMenuKey`.
 
 A handler calls `preventDefault` on a key it used, which keeps the key from the focused
 editor.
 
-`CodeTreeView` tests whether the File menu is open, not whether the key was used. Enter
-and Escape close the menu in `App` first, so the tree then acts on the same key. This is
+`useCodeTreeKeys` tests whether the File menu is open, not whether the key was used. Enter
+and Escape close the menu in `useAppKeys` first, so the tree then acts on the same key. This is
 a known bug.
 
 ## Resize
 
 OpenTUI lays out and redraws everything itself, and no component is remounted, so
 scroll positions and text survive. Only the icons need help: 100 ms after the last
-resize, `CodeTreeView` bumps the repaint counter. See
+resize, `useRepaintAfterResize` bumps the repaint counter. See
 [Icons and images](icons-and-images.md#redrawing-after-a-resize).
 
 ## Shutdown
@@ -89,7 +96,7 @@ Ctrl+Q, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP` all call `shutdown` in
 
 ## Colors
 
-`palette` in `src/theme.ts` holds every interface color.
+`palette` in `src/shared/theme.ts` holds every interface color.
 
 | State | Border | Surface | Text |
 |---|---|---|---|

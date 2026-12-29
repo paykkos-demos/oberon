@@ -1,12 +1,17 @@
 # File tree
 
-| File | Role |
+| File in `src/file-tree/` | Role |
 |---|---|
-| `src/store/tree.ts` | Reads and watches folders, builds the list of visible rows |
-| `src/store/selection.ts` | Selection, cursor and range anchor |
-| `src/config.ts`, `src/utils/glob.ts` | Hidden paths |
-| `src/components/ui-elements/FileTreePanel.tsx` | Draws the rows |
-| `src/components/views/CodeTreeView.tsx` | Keys, and what a click means |
+| `FileTreePanel.tsx`, `TreeRow.tsx` | The panel and one row |
+| `use-tree-scroll-bars.ts`, `tree-scroll-bars.ts` | Scrollbar hover and drawing |
+| `tree-store.ts` | The root, open folders and visible entries |
+| `read-directory.ts` | Reads and sorts one folder |
+| `visible-entries.ts` | Builds the flat list of rows |
+| `directory-watchers.ts` | Watches the open folders |
+| `git-ignored.ts` | Asks git which files it ignores |
+| `excluded-paths.ts`, `glob.ts` | Hidden paths and their patterns |
+| `selection-store.ts` | Selection, cursor and range anchor |
+| `tree-keys.ts`, `row-mouse.ts` | What a key, click or right-click does |
 
 ## Reading folders
 
@@ -20,7 +25,7 @@ clears everything read so far.
 - Every change builds a new snapshot: a flat, ordered list of visible entries, each
   with its depth.
 
-**Hidden paths** match a pattern in `config.files.exclude`. Patterns are relative to
+**Hidden paths** match a pattern in `excludeRules`. Patterns are relative to
 the root and support `**`, `*`, `?`, `[abc]`, `[!abc]` and `{a,b}`. Set a pattern to
 `false` to turn it off.
 
@@ -65,9 +70,9 @@ The rows are in a native `<scrollbox>`. Its bars are drawn by the renderer and a
 elements, so the panel adds what the options do not offer:
 
 - `partAt` works out which part of a bar the pointer is on.
-- `paintBars` draws the slim horizontal track and the hovered arrow. Its half-filled
+- `paint` in `useTreeScrollBars` draws the slim horizontal track and the hovered arrow. Its half-filled
   end cells leave a gap beside the arrows without moving the clickable area.
 
-The scrollbox draws its bars after its own paint hooks. `paintBars` therefore runs from
+The scrollbox draws its bars after its own paint hooks. `paint` therefore runs from
 a one-cell box placed after the scrollbox, on the panel's border corner, where it
 covers no row.

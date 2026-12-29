@@ -1,18 +1,29 @@
 # Code editor
 
-| File | Role |
+| File in `src/editor/` | Role |
 |---|---|
-| `CodeEditorPanel.tsx` | Tabs, gutter, scrollbars, highlighting, saved positions |
+| `CodeEditorPanel.tsx` | Connects the hooks below and lays out the panel |
 | `IndependentScrollEditor.ts` | The text element: a `TextareaRenderable` whose scrolling leaves the caret alone |
-| `scroll-bar.ts` | Scrollbar colors and thumb geometry, shared with the file tree |
-| `TabBar.tsx` | The tabs |
+| `wheel.ts` | Wheel direction, and one scroll per event |
+| `use-tab-content.ts` | Loads the active tab, saves and restores positions |
+| `use-highlighting.ts`, `highlight-painter.ts` | When to paint highlights, and the painting |
+| `use-viewport-sync.ts` | Reads the viewport and keeps the scrollbars in step |
+| `use-bar-options.ts` | Scrollbar colors, hover and focus |
+| `editor-scroll-bars.ts` | Scrollbar size, hit test and slim track |
+| `LineNumbers.tsx` | The gutter |
+| `use-latest.ts` | Keeps the newest value of a prop for use in callbacks |
+| `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
+| `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
 
-All are in `src/components/ui-elements/`. Without an open file the panel shows
+The colors and thumb geometry shared with the file tree are in
+`src/shared/scroll-bar.ts`.
+
+Without an open file the panel shows
 "no file open" and mounts no text element.
 
 ## Tabs
 
-One text element serves all tabs. When the active file changes, the panel:
+One text element serves all tabs. When the active file changes, `useTabContent`:
 
 1. saves the old file's scroll position and caret to the editor store,
 2. replaces the text,
@@ -50,8 +61,8 @@ Do not call `setViewport` from the panel: the next render would undo it.
 
 Both bars are OpenTUI's `ScrollBarRenderable`, registered as `<scroll-bar>`.
 
-The text element has no scroll event, so the panel reads its viewport 30 times a
-second and copies it into the bars (`syncBar`). A bar's `onChange` calls
+The text element has no scroll event, so `useViewportSync` reads the viewport 30
+times a second and copies it into the bars (`syncBar`). A bar's `onChange` calls
 `scrollAxisTo`. `syncingRef` marks the panel's own updates so they do not count as
 user scrolling.
 
@@ -59,7 +70,7 @@ Three things are adjusted by hand:
 
 - **Thumb size.** `syncBar` corrects the slider's viewport size, so the thumb matches
   the visible share of the text.
-- **Thickness.** `paintSlim` redraws the horizontal track with `▄`, because a full cell
+- **Thickness.** `paintSlimTrack` redraws the horizontal track with `▄`, because a full cell
   looks twice as thick as the vertical bar.
 - **Hover.** `partAt` finds the arrow or thumb under the pointer, and an effect colors
   that part. A dragged thumb stays highlighted until release.

@@ -19,24 +19,41 @@
 | `test/file-tree-panel.test.tsx` | Scrollbars, hover, sideways scrolling |
 | `test/tokenize.test.ts` | Markdown handling, and that tokens cover every line exactly |
 | `test/token-style.test.ts` | Token to style mapping |
+| `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
+| `test/stores.test.ts` | Selection, editor and menu stores |
+| `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
+| `test/icons.test.ts` | Icon choice, caching, image black point |
 
 The panel tests mount a real panel in OpenTUI's headless renderer, send mouse and key
 input, and check the characters and colors on screen. `test/utils/editor-harness.tsx`
 does this for the editor.
 
-The stores, menus, welcome screen and icons have no tests. The headless renderer does
+The folder picker and the welcome animation have no tests. The headless renderer does
 not show how a real terminal draws images, so check image changes by hand.
 
 ## Common changes
 
 | To | Change |
 |---|---|
-| Add a File menu entry | `MENU_ITEMS` and `MenuItemId` in `src/store/menu-bar.ts`, `handleMenuItem` in `App.tsx`, `activate` in `MenuBar.tsx` |
-| Give a context menu entry an effect | `activate` in `src/store/context-menu.ts`, which only closes the menu today |
-| Add a tree key | The `switch` in `CodeTreeView.tsx` |
-| Hide more paths in the tree | `excludeRules` in `src/config.ts` |
-| Change the tree's width | `TREE_PANEL_WIDTH` in `src/layout.ts` |
-| Change interface colors | `src/theme.ts` |
+| Add a File menu entry | `MENU_ITEMS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, `handleMenuItem` in `src/app/App.tsx` |
+| Give a context menu entry an effect | `activate` in `src/menus/context-menu-store.ts`, which only closes the menu today |
+| Add a tree key | `src/file-tree/tree-keys.ts` |
+| Change what a click on a row does | `src/file-tree/row-mouse.ts` |
+| Hide more paths in the tree | `excludeRules` in `src/file-tree/excluded-paths.ts` |
+| Change the tree's width | `TREE_PANEL_WIDTH` in `src/shared/layout.ts` |
+| Change interface colors | `src/shared/theme.ts` |
+
+## Keeping files small
+
+A file has one job and stays under about 150 lines, so a person or a small language
+model can read all of it before changing it. When a file outgrows that:
+
+- move calculations and drawing into plain functions,
+- move state and effects into a `use-*.ts` hook,
+- move a repeated piece of the screen into its own component.
+
+Import from the file that defines a name, without re-exporting it elsewhere.
+`src/icons/index.ts` is the one exception.
 
 ## Working with OpenTUI
 

@@ -5,7 +5,7 @@ best image protocol the terminal has, or block characters.
 
 ## File icons
 
-The icons are the SVG files of the `seti-ui` package. `src/utils/icons/` turns a path
+The icons are the SVG files of the `seti-ui` package. `src/icons/` turns a path
 into a PNG:
 
 1. `mapper.ts` picks the icon: by exact file name, then by extension, then `default`.
@@ -29,10 +29,11 @@ so they render again.
 
 ## Welcome animation
 
-`FramePlayer` plays the PNG files in `assets/frames` at 30 frames per second. It reads
+`src/welcome/FramePlayer.tsx` plays the PNG files in `assets/frames` at 30 frames per second. It reads
 all of them into memory when it mounts.
 
-- Each frame is one `<image>` per row. The rows are updated one after another across the
+- `loadFrames` and `renderFrame` in `frame-image.ts` read the files and scale a frame.
+- Each frame is one `<image>` per row. `startRowSweep` in `row-sweep.ts` times them: the rows are updated one after another across the
   frame's time instead of all at once.
 - `matchBlackPoint` shifts the frame's black to the app's background color.
 - Nothing is drawn if the terminal does not report its size in pixels.
