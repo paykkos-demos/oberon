@@ -1,0 +1,80 @@
+# Development
+
+## Commands
+
+| Command | Use |
+|---|---|
+| `bun install` | Install dependencies |
+| `bun run start` | Run the app |
+| `bun run dev` | Run it and restart on changes |
+| `bun run typecheck` | Check types |
+| `bun lint` | Find likely bugs and unused code |
+| `bun lint --fix` | Fix the problems that have a safe automatic fix |
+| `bun test` | Run all tests |
+| `bun test -t "<name>"` | Run the tests whose name matches |
+
+## Linting
+
+`bun lint` is Bun's own linter and needs Bun 1.5 or newer. `bunfig.toml` holds its
+settings: the default rules, the rules that need type information, and a failing run on
+any warning. `bun lint --explain <rule>` describes a rule.
+
+React's `exhaustive-deps` rule wants every value a hook uses in its dependency list. For
+a callback that should not restart an effect, pass it through `useLatest`
+(`src/shared/use-latest.ts`) and list the ref.
+
+## Tests
+
+| File | Covers |
+|---|---|
+| `test/code-editor-panel.test.tsx` | Scrolling, scrollbars, tab switches, highlighting |
+| `test/file-tree-panel.test.tsx` | Scrollbars, hover, sideways scrolling |
+| `test/tokenize.test.ts` | Markdown handling, and that tokens cover every line exactly |
+| `test/token-style.test.ts` | Token to style mapping |
+| `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
+| `test/stores.test.ts` | Selection, editor and menu stores |
+| `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
+| `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
+| `test/icons.test.ts` | Icon choice, caching, image black point |
+
+The panel tests mount a real panel in OpenTUI's headless renderer, send mouse and key
+input, and check the characters and colors on screen. `test/utils/editor-harness.tsx`
+does this for the editor.
+
+The folder picker and the welcome animation have no tests. The headless renderer does
+not show how a real terminal draws images, so check image changes by hand.
+
+## Common changes
+
+| To | Change |
+|---|---|
+| Add a File menu entry | `MENU_ITEMS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, `handleMenuItem` in `src/app/App.tsx` |
+| Give a context menu entry an effect | `activate` in `src/menus/context-menu-store.ts`, which only closes the menu today |
+| Add a tree key | `src/file-tree/tree-keys.ts` |
+| Change what a click on a row does | `src/file-tree/row-mouse.ts` |
+| Hide more paths in the tree | `excludeRules` in `src/file-tree/excluded-paths.ts` |
+| Change the tree's width | `TREE_PANEL_WIDTH` in `src/shared/layout.ts` |
+| Change interface colors | `src/shared/theme.ts` |
+
+## Keeping files small
+
+A file has one job and stays under about 150 lines, so a person or a small language
+model can read all of it before changing it. When a file outgrows that:
+
+- move calculations and drawing into plain functions,
+- move state and effects into a `use-*.ts` hook,
+- move a repeated piece of the screen into its own component.
+
+Import from the file that defines a name, without re-exporting it elsewhere.
+`src/icons/index.ts` is the one exception.
+
+## Working with OpenTUI
+
+- Read the installed type definitions in `node_modules/@opentui/core` when behavior is
+  unclear.
+- A custom element must be registered with `extend` before JSX can use it. See the end
+  of `IndependentScrollEditor.ts`.
+- `renderAfter` hooks can draw into the frame, but children and scrollbox bars may be
+  drawn later and cover the result.
+
+Contribution rules are in [AGENTS.md](../AGENTS.md).

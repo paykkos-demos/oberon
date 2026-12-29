@@ -1,8 +1,8 @@
 /** Unit tests for the token → style mapping, on the real tokenizer's output. */
 import { describe, expect, it } from "bun:test";
 import { createHighlighter } from "ts-syntax-highlighter";
-import { syntaxStyles } from "../src/syntax";
-import { tokenStyleName } from "../src/token-style";
+import { syntaxStyles } from "../src/highlighting/syntax-styles";
+import { tokenStyleName } from "../src/highlighting/token-style";
 
 /** Every token of a source, as text → style name. */
 async function stylesOf(source: string, language: string): Promise<Record<string, string>> {

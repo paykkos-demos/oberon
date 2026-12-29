@@ -50,7 +50,7 @@ so the full experience is available regardless of the host terminal.
 
 ## Requirements
 
-- [Bun](https://bun.sh) >= 1.x
+- [Bun](https://bun.sh) >= 1.5 (`bun lint` does not exist in older versions)
 
 ## Install
 
@@ -64,27 +64,20 @@ bun install
 bun run start   # or: bun src/index.tsx
 bun run dev     # with --watch
 bun run typecheck
+bun lint
 ```
 
 Press `Ctrl+Q` to quit.
 
+## Documentation
+
+The [documentation](docs/README.md) covers how to use Oberon, how it is built and how
+to work on it. Edits cannot be saved to disk yet; see the
+[current limits](docs/user-guide.md#current-limits).
+
 ## How it works
 
-- `src/index.tsx` creates the CLI renderer with `screenMode: "alternate-screen"`,
-  mounts the React tree, and routes the quit key and termination signals
-  (`SIGINT` / `SIGTERM` / `SIGHUP`) through a single `shutdown` path.
-  `renderer.destroy()` plus awaiting `renderer.closed` guarantees the
-  terminal-restoration bytes are flushed before the process exits.
-- `src/App.tsx` is the root component. It owns the top-level view state and a
-  single global `useKeyboard` handler: `Ctrl+Q` always quits, and every other key
-  is left to the focused panel.
-- `src/components/views/` composes the screens. `CodeTreeView` arranges the file
-  tree and code editor side by side and owns which panel has focus.
-- `src/components/ui-elements/` holds the panels themselves:
-  - `FileTreePanel` lists files and directories with Seti icons.
-  - `CodeEditorPanel` wraps OpenTUI's `<textarea>`, injects syntax highlighting,
-    and connects OpenTUI's scrollbars to it.
-- `src/utils/icons/` resolves and rasterizes the Seti icon set (the same set
-  VSCode's Seti theme uses) to PNG via `@resvg/resvg-js`.
-- `src/theme.ts` is the single source of truth for the color palette;
-  `src/syntax.ts` and `src/token-style.ts` define how tokens are styled.
+`src/index.tsx` creates the renderer on the alternate screen, mounts `src/app/App.tsx`
+and restores the terminal on exit. The code is grouped by feature: `src/editor/`,
+`src/file-tree/`, `src/menus/` and so on. See the
+[architecture](docs/architecture.md).

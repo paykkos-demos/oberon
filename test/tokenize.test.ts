@@ -1,8 +1,8 @@
 /** Unit tests for `tokenizeSource`, on the real highlighter. */
 import { describe, expect, it } from "bun:test";
 import { createHighlighter } from "ts-syntax-highlighter";
-import { tokenizeSource } from "../src/tokenize";
-import { tokenStyleName } from "../src/token-style";
+import { tokenizeSource } from "../src/highlighting/tokenize";
+import { tokenStyleName } from "../src/highlighting/token-style";
 
 /** Each line's tokens as [style, text], after checking they cover the line exactly. */
 async function styled(source: string, language = "markdown"): Promise<Array<Array<[string, string]>>> {
@@ -16,7 +16,7 @@ async function styled(source: string, language = "markdown"): Promise<Array<Arra
       expect(token.offset).toBe(column);
       column += token.content.length;
     }
-    expect(tokens.map((token) => token.content).join("")).toBe(lines[line - 1]!);
+    expect(tokens.map((token) => token.content).join("")).toBe(lines[line - 1]);
     return tokens.map((token) => [tokenStyleName(token), token.content]);
   });
 }

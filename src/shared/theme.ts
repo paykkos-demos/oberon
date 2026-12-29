@@ -1,0 +1,16 @@
+export const palette = {
+  background: "#1a1b26",
+  panel: "#16161e",
+  surfaceFocus: "#1f2335",
+  surfaceHover: "#2a2f45",
+
+  borderDim: "#3b4261",
+  muted: "#565f89",
+  textDim: "#a9b1d6",
+  text: "#c0caf5",
+
+  accent: "#7aa2f7",
+  highlight: "#ff9e64",
+} as const;
+
+export const iconBackground = palette.panel;
