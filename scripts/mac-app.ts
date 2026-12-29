@@ -1,0 +1,31 @@
+import { join } from "node:path";
+import { $ } from "bun";
+import { version } from "../package.json";
+
+const infoPlist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Oberon</string>
+  <key>CFBundleDisplayName</key><string>Oberon</string>
+  <key>CFBundleIdentifier</key><string>dev.oberon.app</string>
+  <key>CFBundleExecutable</key><string>oberon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>${version}</string>
+  <key>CFBundleVersion</key><string>${version}</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>
+`;
+
+export async function finishMacApp(app: string): Promise<void> {
+  await Bun.write(join(app, "Contents/Info.plist"), infoPlist);
+  if (process.platform !== "darwin") {
+    console.warn(`${app} is not signed. Only a Mac can sign it.`);
+    return;
+  }
+  await $`codesign --force --sign - ${join(app, "Contents/MacOS/wezterm-gui")}`.quiet();
+  await $`codesign --force --sign - ${app}`.quiet();
+}

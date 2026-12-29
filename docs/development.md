@@ -41,6 +41,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
 | `test/welcome.test.tsx` | The looping welcome video, and its temporary copy |
 | `test/system-commands.test.ts` | Starting the folder dialog and opening links |
+| `test/bundle.test.ts` | Where the apps find their terminal, and its settings |
 
 The panel tests mount a real panel in OpenTUI's headless renderer, send mouse and key
 input, and check the characters and colors on screen. `test/utils/editor-harness.tsx`

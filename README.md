@@ -38,15 +38,16 @@ Oberon renders its file-type and syntax icons as **inline images**, drawn throug
 OpenTUI's image pipeline. Because of that, the full visual experience depends on
 running in a terminal that supports an inline image protocol.
 
-Two terminals are known to give Oberon its intended look:
+Three terminals are known to give Oberon its intended look:
 
 | Terminal | Image support |
 | --- | --- |
 | **iTerm2** | Kitty / Sixel |
 | **Konsole (KDE)** | Sixel |
+| **WezTerm** | Kitty |
 
-On systems whose terminal has no image support, we **may bundle a standalone**
-so the full experience is available regardless of the host terminal.
+The [standalone apps](docs/standalone-apps.md) bring their own terminal, WezTerm, so the
+full experience does not depend on the host terminal.
 
 ## Requirements
 
@@ -76,7 +77,7 @@ bun run build               # macOS, Linux and Windows, for x64 and arm64
 bun run build macos-arm64   # only one
 ```
 
-The apps are written to `dist/` and run without Bun installed. See
+The apps are written to `dist/`, open in their own window and run without Bun installed. See
 [Standalone apps](docs/standalone-apps.md).
 
 ## Documentation
