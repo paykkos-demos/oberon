@@ -18,7 +18,8 @@ import { act } from "react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { CodeEditorPanel, type CodeEditorPanelProps } from "../../src/editor/CodeEditorPanel";
-import type { CaretPosition, EditorTab, ScrollOffset } from "../../src/editor/editor-store";
+import type { CaretPosition, ScrollOffset } from "../../src/editor/editor-store";
+import type { EditorTab } from "../../src/editor/editor-tab";
 
 /**
  * The panel's scroll poll runs on a 30 fps animation tick. Waiting two periods

@@ -1,14 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
 import { create } from "zustand";
-import { findLanguageForFilename } from "ts-syntax-highlighter";
-
-export interface EditorTab {
-  path: string;
-  name: string;
-  filetype: string;
-  content: string;
-}
+import { readTab, type EditorTab } from "./editor-tab";
 
 export interface ScrollOffset {
   x: number;
@@ -32,21 +23,6 @@ export interface EditorState {
   setContent: (file: string, content: string) => void;
   setScrollOffset: (file: string, offset: ScrollOffset) => void;
   setCaret: (file: string, caret: CaretPosition) => void;
-}
-
-function filetypeFor(name: string): string {
-  return findLanguageForFilename(name)?.id ?? "text";
-}
-
-function readTab(file: string): EditorTab {
-  let content = "";
-  try {
-    content = fs.readFileSync(file, "utf8");
-  } catch {
-    content = "";
-  }
-  const name = path.basename(file);
-  return { path: file, name, filetype: filetypeFor(name), content };
 }
 
 export const useEditorStore = create<EditorState>((set) => ({

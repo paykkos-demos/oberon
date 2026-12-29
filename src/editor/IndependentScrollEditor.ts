@@ -3,28 +3,10 @@ import {
   type KeyEvent,
   type MouseEvent,
   type PasteEvent,
-  type Renderable,
-  type ScrollInfo,
   type Selection,
 } from "@opentui/core";
 import { extend } from "@opentui/react";
-
-function wheelDirection(event: { scroll?: ScrollInfo; modifiers?: { shift: boolean } }): ScrollInfo["direction"] | undefined {
-  const direction = event.scroll?.direction;
-  if (!direction || !event.modifiers?.shift) return direction;
-  return direction === "up" ? "left" : direction === "down" ? "right" : direction === "right" ? "down" : "up";
-}
-
-const scrollTakers = new WeakMap<object, Renderable>();
-
-function scrollOnce(event: object, scroller: Renderable, scroll: () => boolean): void {
-  for (let node = scrollTakers.get(event) ?? null; node; node = node.parent) {
-    if (node === scroller) return;
-  }
-  if (scroll()) {
-    scrollTakers.set(event, scroller);
-  }
-}
+import { scrollOnce, wheelDirection } from "./wheel";
 
 export type ScrollAxis = "x" | "y";
 
@@ -39,12 +21,11 @@ export class IndependentScrollEditor extends TextareaRenderable {
   }
 
   scrollAxisTo(axis: ScrollAxis, offset: number): void {
-    const { offsetX, offsetY, width, height } = this.editorView.getViewport();
+    const { offsetX, offsetY } = this.editorView.getViewport();
     const target = Math.max(0, Math.min(this._maxOffset(axis), offset));
     if (target === (axis === "y" ? offsetY : offsetX)) return;
     this._holdViewport();
-    this.editorView.setViewport(axis === "x" ? target : offsetX, axis === "y" ? target : offsetY, width, height, false);
-    this.requestRender();
+    this._moveViewport(axis === "x" ? target : offsetX, axis === "y" ? target : offsetY);
   }
 
   restoreScroll(x: number, y: number): void {
@@ -56,20 +37,21 @@ export class IndependentScrollEditor extends TextareaRenderable {
   private _applyRestore(): void {
     if (!this._restoring) return;
     const { x, y } = this._restoring;
-    const { width, height } = this.editorView.getViewport();
-    this.editorView.setViewport(
+    this._moveViewport(
       Math.max(0, Math.min(this._maxOffset("x"), x)),
       Math.max(0, Math.min(this._maxOffset("y"), y)),
-      width,
-      height,
-      false,
     );
-    this.requestRender();
   }
 
   protected onResize(width: number, height: number): void {
     super.onResize(width, height);
     this._applyRestore();
+  }
+
+  private _moveViewport(offsetX: number, offsetY: number): void {
+    const { width, height } = this.editorView.getViewport();
+    this.editorView.setViewport(offsetX, offsetY, width, height, false);
+    this.requestRender();
   }
 
   private _maxOffset(axis: ScrollAxis): number {
@@ -121,32 +103,23 @@ export class IndependentScrollEditor extends TextareaRenderable {
     if (!event.scroll) return;
     this._holdViewport();
     const { delta } = event.scroll;
-    const direction = wheelDirection(event);
-    const viewport = this.editorView.getViewport();
+    const { offsetX, offsetY } = this.editorView.getViewport();
 
-    if (direction === "up") {
-      const newOffsetY = Math.max(0, viewport.offsetY - delta);
-      this.editorView.setViewport(viewport.offsetX, newOffsetY, viewport.width, viewport.height, false);
-      this.requestRender();
-    } else if (direction === "down") {
-      const totalVirtualLines = this.editorView.getTotalVirtualLineCount();
-      const maxOffsetY = Math.max(0, totalVirtualLines - viewport.height);
-      const newOffsetY = Math.min(viewport.offsetY + delta, maxOffsetY);
-      this.editorView.setViewport(viewport.offsetX, newOffsetY, viewport.width, viewport.height, false);
-      this.requestRender();
-    }
-
-    if (this._wrapMode === "none") {
-      if (direction === "left") {
-        const newOffsetX = Math.max(0, viewport.offsetX - delta);
-        this.editorView.setViewport(newOffsetX, viewport.offsetY, viewport.width, viewport.height, false);
-        this.requestRender();
-      } else if (direction === "right") {
-        const maxOffsetX = Math.max(0, this.lineInfo.lineWidthColsMax - viewport.width);
-        const newOffsetX = Math.min(viewport.offsetX + delta, Math.max(viewport.offsetX, maxOffsetX));
-        this.editorView.setViewport(newOffsetX, viewport.offsetY, viewport.width, viewport.height, false);
-        this.requestRender();
-      }
+    switch (wheelDirection(event)) {
+      case "up":
+        this._moveViewport(offsetX, Math.max(0, offsetY - delta));
+        break;
+      case "down":
+        this._moveViewport(offsetX, Math.min(offsetY + delta, this._maxOffset("y")));
+        break;
+      case "left":
+        if (this._wrapMode === "none") this._moveViewport(Math.max(0, offsetX - delta), offsetY);
+        break;
+      case "right":
+        if (this._wrapMode === "none") {
+          this._moveViewport(Math.min(offsetX + delta, Math.max(offsetX, this._maxOffset("x"))), offsetY);
+        }
+        break;
     }
   }
 

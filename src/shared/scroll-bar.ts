@@ -22,3 +22,10 @@ export function thumbSpan(
 export function isOnThumb(cell: number, { start, size }: { start: number; size: number }): boolean {
   return cell >= Math.floor(start / 2) && cell < Math.ceil((start + size) / 2);
 }
+
+export interface ScrollBarHover {
+  x: ScrollBarPart | null;
+  y: ScrollBarPart | null;
+}
+
+export const NO_HOVER: ScrollBarHover = { x: null, y: null };

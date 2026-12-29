@@ -1,41 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { extend, useRenderer, useAnimationTick } from "@opentui/react";
-import {
-  ScrollBarRenderable,
-  SyntaxStyle,
-  parseColor,
-  type MouseEvent,
-  type OptimizedBuffer,
-  type SliderRenderable,
-} from "@opentui/core";
-import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
-import { syntaxStyles } from "../highlighting/syntax-styles";
+import { useRef } from "react";
+import type { ScrollBarRenderable } from "@opentui/core";
 import { palette } from "../shared/theme";
-import { tokenStyleId } from "../highlighting/token-style";
-import { tokenizeSource } from "../highlighting/tokenize";
-import type { CaretPosition, EditorTab, ScrollOffset } from "./editor-store";
-import { TabBar } from "./TabBar";
-import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "../shared/scroll-bar";
+import type { CaretPosition, ScrollOffset } from "./editor-store";
+import type { EditorTab } from "./editor-tab";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
+import { LineNumbers } from "./LineNumbers";
+import { TabBar } from "./TabBar";
+import { useBarOptions } from "./use-bar-options";
+import { useHighlighting } from "./use-highlighting";
+import { useTabContent } from "./use-tab-content";
+import { useViewportSync } from "./use-viewport-sync";
 
-extend({ "scroll-bar": ScrollBarRenderable });
-
-const DEBOUNCE_MS = 150;
-const SCROLL_POLL_FPS = 30;
-const GUTTER_PADDING = 1;
 const BAR_MARGIN = 1;
-
-interface ScrollSample {
-  offsetY: number;
-  height: number;
-  totalLines: number;
-}
-
-interface HighlightCacheEntry {
-  content: string;
-  lines: Array<Array<{ start: number; end: number; styleId: number }>>;
-}
 
 export interface CodeEditorPanelProps {
   focused: boolean;
@@ -51,309 +28,54 @@ export interface CodeEditorPanelProps {
   onSelect: () => void;
 }
 
-function syncBar(bar: ScrollBarRenderable | null, scrollSize: number, viewportSize: number, position: number): void {
-  if (!bar) return;
-  bar.scrollSize = scrollSize;
-  bar.viewportSize = viewportSize;
-  bar.scrollPosition = position;
-  const { slider } = bar;
-  if (scrollSize > viewportSize && slider.viewPortSize !== viewportSize) {
-    const range = slider.max;
-    slider.max = scrollSize;
-    slider.viewPortSize = viewportSize;
-    slider.max = range;
-  }
-}
-
-function paintSlim(slider: SliderRenderable, buffer: OptimizedBuffer, surface: string): void {
-  const { x, y, width, min, max, value, viewPortSize } = slider;
-  const span = thumbSpan(width, viewPortSize, max - min, value - min);
-  const cells = Math.ceil(span.size / 2);
-  const start = Math.min(width - cells, Math.floor(span.start / 2));
-  const background = parseColor(surface);
-  for (let i = 0; i < width; i++) {
-    const inThumb = i >= start && i < start + cells;
-    buffer.setCell(x + i, y, "▄", inThumb ? slider.foregroundColor : slider.backgroundColor, background);
-  }
-}
-
-function partAt(bar: ScrollBarRenderable, event: MouseEvent): ScrollBarPart | null {
-  const { startArrow, endArrow, slider } = bar;
-  const isOn = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) =>
-    event.x >= x && event.x < x + width && event.y >= y && event.y < y + height;
-  if (isOn(startArrow)) return "start";
-  if (isOn(endArrow)) return "end";
-  if (!isOn(slider)) return null;
-  const vertical = bar.orientation === "vertical";
-  const length = vertical ? slider.height : slider.width;
-  const cell = vertical ? event.y - slider.y : event.x - slider.x;
-  const span = thumbSpan(length, slider.viewPortSize, slider.max - slider.min, slider.value - slider.min);
-  return isOnThumb(cell, span) ? "thumb" : null;
-}
-
-export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, carets, onActivate, onClose, onContent, onScrollOffset, onCaret, onSelect }: CodeEditorPanelProps) {
-  const renderer = useRenderer();
-  const activeTab = tabs.find((t) => t.path === activePath);
+export function CodeEditorPanel(props: CodeEditorPanelProps) {
+  const { focused, tabs, activePath, scrollOffsets, carets, onScrollOffset, onCaret, onContent, onSelect } = props;
+  const activeTab = tabs.find((tab) => tab.path === activePath);
   const content = activeTab?.content ?? "";
   const filetype = activeTab?.filetype ?? "text";
   const isEmpty = activePath === null;
-
-  const syntaxStyleRef = useRef<SyntaxStyle | null>(null);
-  if (syntaxStyleRef.current === null) {
-    syntaxStyleRef.current = SyntaxStyle.fromStyles(syntaxStyles, renderer.nativeScene);
-  }
-  const syntaxStyle = syntaxStyleRef.current;
-  const highlighterRef = useRef<Highlighter | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const textareaRef = useRef<IndependentScrollEditor | null>(null);
-  const highlightCacheRef = useRef<Record<string, HighlightCacheEntry>>({});
-  const filetypeRef = useRef(filetype);
-  filetypeRef.current = filetype;
-  const onContentRef = useRef(onContent);
-  onContentRef.current = onContent;
-  const onScrollOffsetRef = useRef(onScrollOffset);
-  onScrollOffsetRef.current = onScrollOffset;
-  const onCaretRef = useRef(onCaret);
-  onCaretRef.current = onCaret;
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
-  const loadedPathRef = useRef<string | null>(null);
-
-  const borderColor = focused ? palette.highlight : palette.borderDim;
-  const titleColor = focused ? palette.text : palette.textDim;
-  const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
+  const surface = focused ? palette.surfaceFocus : palette.panel;
   const textColor = focused ? palette.text : palette.textDim;
 
-  const [scroll, setScroll] = useState<ScrollSample>({ offsetY: 0, height: 0, totalLines: 0 });
-
+  const textareaRef = useRef<IndependentScrollEditor | null>(null);
+  const loadedPathRef = useRef<string | null>(null);
   const verticalBarRef = useRef<ScrollBarRenderable | null>(null);
   const horizontalBarRef = useRef<ScrollBarRenderable | null>(null);
-  const syncingRef = useRef(false);
 
-  useAnimationTick(SCROLL_POLL_FPS, () => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const view = textarea.editorView;
-    const vp = view.getViewport();
-    const totalLines = view.getTotalVirtualLineCount();
-    syncingRef.current = true;
-    try {
-      syncBar(verticalBarRef.current, totalLines, vp.height, vp.offsetY);
-      syncBar(horizontalBarRef.current, view.getLogicalLineInfo().lineWidthColsMax, vp.width, vp.offsetX);
-    } finally {
-      syncingRef.current = false;
-    }
-    setScroll({ offsetY: vp.offsetY, height: vp.height, totalLines });
-  });
-
-  const scrollVertical = useCallback((position: number) => {
-    if (!syncingRef.current) textareaRef.current?.scrollAxisTo("y", position);
-  }, []);
-  const scrollHorizontal = useCallback((position: number) => {
-    if (!syncingRef.current) textareaRef.current?.scrollAxisTo("x", position);
-  }, []);
-
-  const resolveStyleId = useCallback((styleName: string): number | null => {
-    const style = syntaxStyleRef.current;
-    if (!style) return null;
-    return style.getStyleId(styleName);
-  }, []);
-
-  const repaint = useCallback(() => {
-    const textarea = textareaRef.current;
-    const highlighter = highlighterRef.current;
-    if (!textarea || !highlighter) return;
-
-    const source = textarea.plainText;
-    const lines = source.split("\n");
-
-    textarea.clearAllHighlights();
-
-    const painted: HighlightCacheEntry["lines"] = lines.map(() => []);
-    for (const tokenLine of tokenizeSource(highlighter, source, filetypeRef.current)) {
-      const line = lines[tokenLine.line - 1];
-      if (line === undefined) continue;
-      for (const token of tokenLine.tokens) {
-        if (token.content.length === 0) continue;
-        const styleId = tokenStyleId(token, resolveStyleId);
-        if (styleId === null) continue;
-        const start = textarea.editBuffer.measureText(line.slice(0, token.offset));
-        const end = start + textarea.editBuffer.measureText(token.content);
-        textarea.addHighlight(tokenLine.line - 1, { start, end, styleId });
-        painted[tokenLine.line - 1]?.push({ start, end, styleId });
-      }
-    }
-
-    const path = loadedPathRef.current;
-    if (path !== null) {
-      highlightCacheRef.current[path] = { content: source, lines: painted };
-    }
-  }, [resolveStyleId]);
-
-  const scheduleRepaint = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-    }
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      repaint();
-    }, DEBOUNCE_MS);
-  }, [repaint]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    textarea.editBuffer.setSyntaxStyle(syntaxStyle);
-
-    createHighlighter({ cache: false }).then((highlighter) => {
-      if (cancelled) {
-        highlighterRef.current = highlighter;
-        return;
-      }
-      highlighterRef.current = highlighter;
-      repaint();
-    });
-
-    const existing = textarea.onContentChange;
-    textarea.onContentChange = (event) => {
-      existing?.(event);
-      onContentRef.current(textarea.plainText);
-      scheduleRepaint();
-    };
-
-    return () => {
-      cancelled = true;
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, [isEmpty, repaint, scheduleRepaint, syntaxStyle]);
-
-  useEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    if (activePath !== loadedPathRef.current) {
-      const view = textarea.editorView;
-
-      const outgoing = loadedPathRef.current;
-      if (outgoing !== null) {
-        const vp = view.getViewport();
-        onScrollOffsetRef.current(outgoing, { x: vp.offsetX, y: vp.offsetY });
-        const { row, col } = textarea.logicalCursor;
-        onCaretRef.current(outgoing, { row, col });
-      }
-      textarea.releaseViewport();
-      textarea.editBuffer.setText(content);
-      loadedPathRef.current = activePath;
-      if (activePath !== null) {
-        const caret = carets[activePath];
-        if (caret) textarea.setCursor(caret.row, caret.col);
-        const saved = scrollOffsets[activePath];
-        if (saved) textarea.restoreScroll(saved.x, saved.y);
-        const cached = highlightCacheRef.current[activePath];
-        if (cached && cached.content === content) {
-          for (let lineIdx = 0; lineIdx < cached.lines.length; lineIdx++) {
-            for (const hl of cached.lines[lineIdx]) {
-              textarea.addHighlight(lineIdx, hl);
-            }
-          }
-        }
-      }
-    }
-  }, [activePath, content]);
-
-  useEffect(() => {
-    return () => {
-      const path = loadedPathRef.current;
-      const textarea = textareaRef.current;
-      if (path !== null && textarea) {
-        const vp = textarea.editorView.getViewport();
-        onScrollOffsetRef.current(path, { x: vp.offsetX, y: vp.offsetY });
-        const { row, col } = textarea.logicalCursor;
-        onCaretRef.current(path, { row, col });
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      syntaxStyle.destroy();
-    };
-  }, [syntaxStyle]);
-
-  const [barHover, setBarHover] = useState<{ x: ScrollBarPart | null; y: ScrollBarPart | null }>({ x: null, y: null });
-  const draggingRef = useRef(false);
-
-  const barOptions = useMemo(() => {
-    const onMouse = (event: MouseEvent) => {
-      if (event.type === "down") onSelectRef.current();
-
-      const target = event.currentTarget;
-      const bar = [verticalBarRef.current, horizontalBarRef.current].find((each) => each && target?.parent === each);
-      if (!bar) return;
-      if (event.type === "down") draggingRef.current = event.button === 0 && target === bar.slider;
-      if (event.type === "up") draggingRef.current = false;
-      const part = draggingRef.current ? "thumb" : event.type === "out" ? null : partAt(bar, event);
-      const axis = bar.orientation === "vertical" ? "y" : "x";
-      setBarHover((hover) => (hover[axis] === part ? hover : { ...hover, [axis]: part }));
-    };
-    const foregroundColor = partColor("thumb", null, focused);
-    return {
-      arrowOptions: { foregroundColor, onMouse },
-      trackOptions: {
-        backgroundColor: palette.muted,
-        foregroundColor,
-        onMouse,
-      },
-    };
-  }, [focused]);
-  const horizontalTrackOptions = useMemo(
-    () => ({
-      ...barOptions.trackOptions,
-      marginLeft: 1,
-      marginRight: 1,
-      renderAfter(this: SliderRenderable, buffer: OptimizedBuffer) {
-        paintSlim(this, buffer, backgroundColor);
-      },
-    }),
-    [barOptions, backgroundColor],
+  const { visibleLines, scrollVertical, scrollHorizontal } = useViewportSync(
+    textareaRef,
+    verticalBarRef,
+    horizontalBarRef,
   );
+  const { syntaxStyle, paintFromCache } = useHighlighting({
+    textareaRef,
+    loadedPathRef,
+    filetype,
+    isEmpty,
+    onContent,
+  });
+  useTabContent({
+    textareaRef,
+    loadedPathRef,
+    activePath,
+    content,
+    scrollOffsets,
+    carets,
+    onScrollOffset,
+    onCaret,
+    paintFromCache,
+  });
+  const barOptions = useBarOptions({ verticalBarRef, horizontalBarRef, focused, surface, onSelect });
 
-  useEffect(() => {
-    for (const [bar, hovered] of [
-      [verticalBarRef.current, barHover.y],
-      [horizontalBarRef.current, barHover.x],
-    ] as const) {
-      if (!bar) continue;
-      bar.startArrow.foregroundColor = partColor("start", hovered, focused);
-      bar.endArrow.foregroundColor = partColor("end", hovered, focused);
-      bar.slider.foregroundColor = partColor("thumb", hovered, focused);
-    }
-  }, [barHover, focused]);
-
-  const gutterDigits = scroll.totalLines > 0 ? Math.floor(Math.log10(scroll.totalLines)) + 1 : 1;
-  const gutterWidth = gutterDigits + GUTTER_PADDING * 2;
-
-  const gutterNumbers: string[] = [];
-  for (let row = 0; row < scroll.height; row++) {
-    const lineNum = scroll.offsetY + row + 1;
-    gutterNumbers.push(lineNum <= scroll.totalLines ? lineNum.toString() : "");
-  }
-
-  const gutterColor = focused ? palette.textDim : palette.muted;
   return (
     <box
       border
       borderStyle="rounded"
-      borderColor={borderColor}
+      borderColor={focused ? palette.highlight : palette.borderDim}
       title=" code editor "
-      titleColor={titleColor}
+      titleColor={textColor}
       titleAlignment="center"
-      backgroundColor={backgroundColor}
+      backgroundColor={surface}
       flexDirection="column"
       flexGrow={1}
       onMouseDown={onSelect}
@@ -364,84 +86,56 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
         focused={focused}
         tabs={tabs}
         activePath={activePath}
-        onActivate={onActivate}
-        onClose={onClose}
+        onActivate={props.onActivate}
+        onClose={props.onClose}
       />
       {isEmpty ? (
-        <box
-          flexDirection="column"
-          alignItems="center"
-          justifyContent="center"
-          flexGrow={1}
-          minHeight={0}
-        >
+        <box flexDirection="column" alignItems="center" justifyContent="center" flexGrow={1} minHeight={0}>
           <text fg={palette.muted}>no file open</text>
         </box>
       ) : (
-        <>
-          <box flexDirection="row" flexGrow={1} minHeight={0}>
-        <box flexDirection="column" flexGrow={1} minHeight={0}>
-          <box flexDirection="row" flexGrow={1} minHeight={0}>
-            <box
-              flexDirection="column"
-              width={gutterWidth}
+        <box flexDirection="row" flexGrow={1} minHeight={0}>
+          <box flexDirection="column" flexGrow={1} minHeight={0}>
+            <box flexDirection="row" flexGrow={1} minHeight={0}>
+              <LineNumbers lines={visibleLines} focused={focused} surface={surface} />
+              <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+                <independent-scroll-editor
+                  ref={textareaRef}
+                  focused={focused}
+                  initialValue={content}
+                  syntaxStyle={syntaxStyle}
+                  textColor={textColor}
+                  backgroundColor={surface}
+                  wrapMode="none"
+                  flexGrow={1}
+                  flexShrink={1}
+                  flexBasis={0}
+                  minHeight={0}
+                />
+              </box>
+            </box>
+            <scroll-bar
+              ref={horizontalBarRef}
+              orientation="horizontal"
+              showArrows
+              height={1}
+              marginX={BAR_MARGIN}
               flexShrink={0}
-              paddingX={GUTTER_PADDING}
-              backgroundColor={backgroundColor}
-            >
-              {gutterNumbers.map((num, row) => (
-                <text key={row} fg={gutterColor} textAlign="right" height={1}>
-                  {num}
-                </text>
-              ))}
-            </box>
-            <box
-              flexDirection="column"
-              flexGrow={1}
-              flexShrink={1}
-              flexBasis={0}
-              minHeight={0}
-              paddingX={0}
-            >
-              <independent-scroll-editor
-                ref={textareaRef}
-                focused={focused}
-                initialValue={content}
-                syntaxStyle={syntaxStyle}
-                textColor={textColor}
-                backgroundColor={backgroundColor}
-                wrapMode="none"
-                flexGrow={1}
-                flexShrink={1}
-                flexBasis={0}
-                minHeight={0}
-              />
-            </box>
+              onChange={scrollHorizontal}
+              {...barOptions.horizontal}
+            />
           </box>
           <scroll-bar
-            ref={horizontalBarRef}
-            orientation="horizontal"
+            ref={verticalBarRef}
+            orientation="vertical"
             showArrows
-            height={1}
-            marginX={BAR_MARGIN}
+            width={1}
+            marginY={BAR_MARGIN}
             flexShrink={0}
-            onChange={scrollHorizontal}
-            arrowOptions={barOptions.arrowOptions}
-            trackOptions={horizontalTrackOptions}
+            onChange={scrollVertical}
+            {...barOptions.vertical}
           />
         </box>
-        <scroll-bar
-          ref={verticalBarRef}
-          orientation="vertical"
-          showArrows
-          width={1}
-          marginY={BAR_MARGIN}
-          flexShrink={0}
-          onChange={scrollVertical}
-          {...barOptions}
-        />
-        </box>
-        </>
       )}
     </box>
   );
