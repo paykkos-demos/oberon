@@ -36,7 +36,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/stores.test.ts` | Selection, editor and menu stores |
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
 | `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
-| `test/build-targets.test.ts` | That every build target has its native packages |
+| `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
 | `test/welcome.test.tsx` | That the welcome screen keeps moving and blends into the background |

@@ -29,6 +29,8 @@ export async function finishMacApp(app: string): Promise<void> {
     console.warn(`${app} is not signed. Only a Mac can sign it.`);
     return;
   }
-  await $`codesign --force --sign - ${join(app, "Contents/MacOS/wezterm-gui")}`.quiet();
+  const terminal = join(app, "Contents/MacOS/wezterm-gui");
+  await $`strip ${terminal}`.quiet();
+  await $`codesign --force --sign - ${terminal}`.quiet();
   await $`codesign --force --sign - ${app}`.quiet();
 }
