@@ -23,7 +23,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/highlighting/` | Text to tokens, tokens to styles |
 | `src/icons/` | File icons as PNG |
 | `src/menus/` | File menu, context menu, folder picker |
-| `src/shared/` | Colors, layout sizes, scrollbar geometry, the repaint counter, `useLatest` |
+| `src/shared/` | Colors, layout sizes, scrollbar geometry, the repaint counter, `useLatest`, asset folders |
 | `src/welcome/` | The welcome screen and its animation |
 
 File names say what is inside: `PascalCase.tsx` is a component, `use-*.ts` a hook,

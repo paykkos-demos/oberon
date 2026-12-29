@@ -69,6 +69,16 @@ bun lint
 
 Press `Ctrl+Q` to quit.
 
+## Build standalone apps
+
+```bash
+bun run build               # macOS, Linux and Windows, for x64 and arm64
+bun run build macos-arm64   # only one
+```
+
+The apps are written to `dist/` and run without Bun installed. See
+[Standalone apps](docs/standalone-apps.md).
+
 ## Documentation
 
 The [documentation](docs/README.md) covers how to use Oberon, how it is built and how
