@@ -147,4 +147,164 @@ describe("CodeEditorPanel", () => {
     const saved = harness.calls().onScrollOffset;
     expect(saved.some((call) => call.path === a.path)).toBe(true);
   });
+
+  describe("scrollbars", () => {
+    /** 100 lines, too tall and too wide for the panel, so both tracks are drawn. */
+    const big = mockFile(
+      "big.ts",
+      Array.from({ length: 100 }, (_, i) => `row${i + 1}. ${"x".repeat(150)}`).join("\n"),
+    );
+
+    async function mountBig(): Promise<EditorHarness> {
+      harness = await mountEditor({ tabs: [big], activePath: big.path });
+      return harness;
+    }
+
+    /** The cell of a glyph in the frame. */
+    function cellOf(editor: EditorHarness, glyph: string): { x: number; y: number } {
+      const rows = editor.frame().split("\n");
+      const y = rows.findIndex((row) => row.includes(glyph));
+      expect(y).toBeGreaterThanOrEqual(0);
+      return { x: [...rows[y]!].indexOf(glyph), y };
+    }
+
+    /** The first line number in the gutter. */
+    function topLine(editor: EditorHarness): number {
+      const match = editor.frame().match(/│\s+(\d+)\s/);
+      expect(match).not.toBeNull();
+      return Number(match![1]);
+    }
+
+    /** Drag the vertical thumb from the top of its track to the bottom. */
+    async function dragToBottom(editor: EditorHarness): Promise<void> {
+      const up = cellOf(editor, "▲");
+      const down = cellOf(editor, "▼");
+      await editor.press(up.x, up.y + 1);
+      await editor.dragTo(up.x, up.y + 6);
+      await editor.dragTo(up.x, down.y - 1);
+    }
+
+    it("scrolls to the end by thumb drag and stays there after the release", async () => {
+      const editor = await mountBig();
+      expect(editor.caretVisible()).toBe(true);
+
+      await dragToBottom(editor);
+      expect(editor.frame()).toContain("row100.");
+      expect(editor.caretVisible()).toBe(false);
+
+      const down = cellOf(editor, "▼");
+      await editor.release(down.x, down.y - 1);
+      expect(editor.frame()).toContain("row100.");
+      expect(editor.caretVisible()).toBe(false);
+    });
+
+    it("nudges one line per arrow click, past the caret's line", async () => {
+      const editor = await mountBig();
+      const down = cellOf(editor, "▼");
+      for (let i = 1; i <= 4; i++) {
+        await editor.click(down.x, down.y);
+        expect(topLine(editor)).toBe(1 + i);
+      }
+    });
+
+    it("holds the view when the thumb is pressed after a wheel scroll", async () => {
+      const editor = await mountBig();
+      await editor.click(20, 6);
+      for (let i = 0; i < 12; i++) await editor.scroll(20, 10, "down");
+      const top = topLine(editor);
+      expect(top).toBe(13);
+
+      const up = cellOf(editor, "▲");
+      const thumb = up.y + 1 + Math.floor((12 / 100) * (cellOf(editor, "▼").y - up.y - 1));
+      await editor.press(up.x, thumb + 1);
+      await editor.release(up.x, thumb + 1);
+      expect(topLine(editor)).toBe(top);
+    });
+
+    it("scrolls by wheel past the caret in a freshly opened file", async () => {
+      const editor = await mountBig();
+      for (let i = 0; i < 5; i++) await editor.scroll(20, 10, "down");
+      expect(topLine(editor)).toBe(6);
+      expect(editor.caretVisible()).toBe(false);
+
+      await editor.type("Q");
+      expect(editor.frame()).toContain("Qrow1.");
+      expect(editor.caretVisible()).toBe(true);
+    });
+
+    it("brings the caret back on typing after a click and a wheel scroll", async () => {
+      const editor = await mountBig();
+      await editor.click(20, 6);
+      for (let i = 0; i < 12; i++) await editor.scroll(20, 10, "down");
+      expect(topLine(editor)).toBe(13);
+      await editor.type("Q");
+      expect(topLine(editor)).toBeLessThan(13);
+      expect(editor.caretVisible()).toBe(true);
+    });
+
+    it("keeps a text selection while the wheel scrolls", async () => {
+      const editor = await mountBig();
+      await editor.press(20, 6);
+      await editor.dragTo(30, 8);
+      await editor.release(30, 8);
+      const before = editor.calls().onContent.length;
+      for (let i = 0; i < 12; i++) await editor.scroll(20, 10, "down");
+      expect(topLine(editor)).toBe(13);
+      // Typing replaces the selection, which spans three lines.
+      await editor.type("Q");
+      const written = editor.calls().onContent;
+      expect(written.length).toBeGreaterThan(before);
+      expect(written[written.length - 1]!.split("\n").length).toBe(98);
+    });
+
+    it("scrolls away from the caret after a Shift+arrow selection", async () => {
+      const editor = await mountBig();
+      await editor.arrowDown(true);
+      await dragToBottom(editor);
+      expect(editor.frame()).toContain("row100.");
+    });
+
+    it("brings the caret back into view on the next key", async () => {
+      const editor = await mountBig();
+      await dragToBottom(editor);
+      const down = cellOf(editor, "▼");
+      await editor.release(down.x, down.y - 1);
+
+      await editor.type("Q");
+      expect(editor.frame()).toContain("Qrow1.");
+      expect(editor.caretVisible()).toBe(true);
+
+      await dragToBottom(editor);
+      await editor.release(down.x, down.y - 1);
+      expect(editor.frame()).toContain("row100.");
+      await editor.arrowDown();
+      expect(editor.frame()).toContain("row2.");
+      expect(editor.caretVisible()).toBe(true);
+    });
+
+    it("hides the caret when its column scrolls out sideways", async () => {
+      const editor = await mountBig();
+      const right = cellOf(editor, "▶");
+      await editor.click(right.x, right.y);
+      expect(editor.frame()).not.toContain("row1.");
+      expect(editor.frame()).toContain("ow1.");
+      expect(editor.caretVisible()).toBe(false);
+
+      const left = cellOf(editor, "◀");
+      await editor.click(left.x, left.y);
+      expect(editor.frame()).toContain("row1.");
+      expect(editor.caretVisible()).toBe(true);
+    });
+
+    it("opens another tab at its own top after a scrollbar drag", async () => {
+      const other = mockFile("other.ts", Array.from({ length: 60 }, (_, i) => `other${i + 1}.`).join("\n"));
+      harness = await mountEditor({ tabs: [big, other], activePath: big.path });
+      await dragToBottom(harness);
+      const down = cellOf(harness, "▼");
+      await harness.release(down.x, down.y - 1);
+
+      await harness.setProps({ activePath: other.path });
+      expect(harness.frame()).toContain("other1.");
+    });
+  });
 });

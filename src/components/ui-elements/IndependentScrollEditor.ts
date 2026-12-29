@@ -1,5 +1,13 @@
 
-import { TextareaRenderable, type MouseEvent, type ScrollInfo, type Renderable } from "@opentui/core";
+import {
+  TextareaRenderable,
+  type KeyEvent,
+  type MouseEvent,
+  type PasteEvent,
+  type Renderable,
+  type ScrollInfo,
+  type Selection,
+} from "@opentui/core";
 import { extend } from "@opentui/react";
 
 function wheelDirection(event: { scroll?: ScrollInfo; modifiers?: { shift: boolean } }): ScrollInfo["direction"] | undefined {
@@ -19,9 +27,87 @@ function scrollOnce(event: object, scroller: Renderable, scroll: () => boolean):
   }
 }
 
+export type ScrollAxis = "x" | "y";
+
 export class IndependentScrollEditor extends TextareaRenderable {
+  private _viewportHeld = false;
+
+  /**
+   * Keep the viewport where the wheel or the scrollbar puts it. On every render the native
+   * view scrolls back to the caret unless a selection exists, so the hold is an
+   * empty selection, as a plain click leaves behind: it selects and paints nothing. It
+   * lasts until the next key or paste the editor handles, or a new selection.
+   */
+  holdViewport(): void {
+    this._viewportHeld = true;
+    this._applyHold();
+  }
+
+  /** Scroll one axis to a fraction (0..1) of its range, leaving the caret alone. */
+  scrollToFraction(axis: ScrollAxis, fraction: number): void {
+    this._scrollAxisTo(axis, Math.round(fraction * this._maxOffset(axis)));
+  }
+
+  /** Scroll one axis by a number of lines or columns, leaving the caret alone. */
+  scrollByCells(axis: ScrollAxis, delta: number): void {
+    const { offsetX, offsetY } = this.editorView.getViewport();
+    this._scrollAxisTo(axis, (axis === "y" ? offsetY : offsetX) + delta);
+  }
+
+  private _maxOffset(axis: ScrollAxis): number {
+    const { width, height } = this.editorView.getViewport();
+    return axis === "y"
+      ? Math.max(0, this.editorView.getTotalVirtualLineCount() - height)
+      : Math.max(0, this.editorView.getLogicalLineInfo().lineWidthColsMax - width);
+  }
+
+  private _scrollAxisTo(axis: ScrollAxis, offset: number): void {
+    this.holdViewport();
+    const { offsetX, offsetY, width, height } = this.editorView.getViewport();
+    const target = Math.max(0, Math.min(this._maxOffset(axis), offset));
+    if (target === (axis === "y" ? offsetY : offsetX)) return;
+    this.editorView.setViewport(axis === "x" ? target : offsetX, axis === "y" ? target : offsetY, width, height, false);
+    this.requestRender();
+  }
+
+  private _applyHold(): void {
+    // Never replace a real selection. A press on a track or arrow clears it anyway.
+    if (this.hasSelection()) return;
+    // Local, so that `followCursor` is reset too: a Shift+arrow selection leaves it on.
+    this.editorView.setLocalSelection(0, 0, 0, 0, undefined, undefined, false, false);
+  }
+
+  /** End the hold, so the view follows the caret again. */
+  releaseViewport(): void {
+    if (!this._viewportHeld) return;
+    this._viewportHeld = false;
+    if (!this.hasSelection()) this.editorView.resetLocalSelection();
+    this.requestRender();
+  }
+
+  handleKeyPress(key: KeyEvent): boolean {
+    const handled = super.handleKeyPress(key);
+    if (handled) this.releaseViewport();
+    return handled;
+  }
+
+  handlePaste(event: PasteEvent): void {
+    super.handlePaste(event);
+    this.releaseViewport();
+  }
+
+  onSelectionChanged(selection: Selection | null): boolean {
+    // A new selection takes over from the hold. A cleared one (the renderer
+    // clears it after a press on the track) must not take the hold with it.
+    if (selection?.isActive) this._viewportHeld = false;
+    const result = super.onSelectionChanged(selection);
+    if (this._viewportHeld) this._applyHold();
+    return result;
+  }
+
   protected handleScroll(event: MouseEvent): void {
     if (!event.scroll) return;
+    this.holdViewport();
     const { delta } = event.scroll;
     const direction = wheelDirection(event);
     const viewport = this.editorView.getViewport();
@@ -69,9 +155,11 @@ export class IndependentScrollEditor extends TextareaRenderable {
   }
 
   private _syncCaretVisibility(): void {
-    const { offsetY, height } = this.editorView.getViewport();
-    const { row } = this.logicalCursor;
-    const visible = row >= offsetY && row < offsetY + height;
+    const { offsetX, offsetY, width, height } = this.editorView.getViewport();
+    const { row, col } = this.logicalCursor;
+    const visible =
+      row >= offsetY && row < offsetY + height &&
+      col >= offsetX && col < offsetX + width;
     if (this.showCursor !== visible) {
       this.showCursor = visible;
     }

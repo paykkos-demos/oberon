@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRenderer, useAnimationTick } from "@opentui/react";
-import { SyntaxStyle, type TextareaRenderable, type MouseEvent } from "@opentui/core";
+import { SyntaxStyle, type MouseEvent } from "@opentui/core";
 import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
 import { tokenStyleId } from "../../token-style";
 import type { EditorTab, ScrollOffset } from "../../store/editor";
 import { TabBar } from "./TabBar";
+import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 
 const DEBOUNCE_MS = 150;
@@ -53,7 +54,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   const syntaxStyle = syntaxStyleRef.current;
   const highlighterRef = useRef<Highlighter | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const textareaRef = useRef<TextareaRenderable | null>(null);
+  const textareaRef = useRef<IndependentScrollEditor | null>(null);
   const highlightCacheRef = useRef<Record<string, HighlightCacheEntry>>({});
   const filetypeRef = useRef(filetype);
   filetypeRef.current = filetype;
@@ -95,25 +96,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   const barPressRef = useRef<{ axis: "x" | "y"; offset: number; at: number } | null>(null);
 
   const scrollTo = useCallback((axis: "x" | "y", fraction: number) => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const view = textarea.editorView;
-    const vp = view.getViewport();
-    const total = axis === "y" ? view.getTotalVirtualLineCount() : view.getLogicalLineInfo().lineWidthColsMax;
-    const visible = axis === "y" ? vp.height : vp.width;
-    const max = Math.max(0, total - visible);
-    const target = Math.max(0, Math.min(max, Math.round(fraction * max)));
-    if (axis === "y") {
-      if (target !== vp.offsetY) {
-        view.setViewport(vp.offsetX, target, vp.width, vp.height, false);
-        textarea.requestRender();
-      }
-    } else {
-      if (target !== vp.offsetX) {
-        view.setViewport(target, vp.offsetY, vp.width, vp.height, false);
-        textarea.requestRender();
-      }
-    }
+    textareaRef.current?.scrollToFraction(axis, fraction);
   }, []);
 
   const resolveStyleId = useCallback((styleName: string): number | null => {
@@ -208,6 +191,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
         const vp = view.getViewport();
         onScrollOffsetRef.current(outgoing, { x: vp.offsetX, y: vp.offsetY });
       }
+      textarea.releaseViewport();
       textarea.editBuffer.setText(content);
       loadedPathRef.current = activePath;
       if (activePath !== null) {
@@ -358,6 +342,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
 
       if (event.type !== "down" || event.button !== 0) return;
       onSelect();
+      textareaRef.current?.holdViewport();
       const inThumb = along >= thumbStart && along < thumbStart + thumbSize;
       if (!inThumb) {
         const fraction = length === 0 ? 0 : along / length;
@@ -373,26 +358,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
     [scroll, scrollTo, onSelect],
   );
   const nudge = useCallback((axis: "x" | "y", delta: number) => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    const view = textarea.editorView;
-    const vp = view.getViewport();
-    if (axis === "y") {
-      const max = Math.max(0, view.getTotalVirtualLineCount() - vp.height);
-      const next = Math.max(0, Math.min(max, vp.offsetY + delta));
-      if (next !== vp.offsetY) {
-        view.setViewport(vp.offsetX, next, vp.width, vp.height, false);
-        textarea.requestRender();
-      }
-    } else {
-      const lineWidthMax = view.getLogicalLineInfo().lineWidthColsMax;
-      const max = Math.max(0, lineWidthMax - vp.width);
-      const next = Math.max(0, Math.min(max, vp.offsetX + delta));
-      if (next !== vp.offsetX) {
-        view.setViewport(next, vp.offsetY, vp.width, vp.height, false);
-        textarea.requestRender();
-      }
-    }
+    textareaRef.current?.scrollByCells(axis, delta);
   }, []);
 
   const onArrow = useCallback(

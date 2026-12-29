@@ -123,7 +123,9 @@ view is composed of two panels. Read this before touching them.
   driven scrolling (wheel, track/thumb drag, arrow nudge) moves the window over the
   document while the caret stays anchored to its document position, while caret-driven
   interactions (typing, cursor movement, selection dragging) keep the caret visible. The
-  caret-independent scroll *policy* lives in the renderable, so the panel never
+  scrollbars scroll through its `scrollToFraction` / `scrollByCells`, never through
+  `setViewport` directly. After any wheel or scrollbar scroll it holds the viewport until the next key, paste,
+  click in the text, or tab switch. The caret-independent scroll *policy* lives in the renderable, so the panel never
   re-derives a caret-coupled scroll of its own.
 - **When no file is open there is nothing to edit, so the editor renders empty.**
   With no active tab the panel shows an empty, dimmed surface — no gutter, no

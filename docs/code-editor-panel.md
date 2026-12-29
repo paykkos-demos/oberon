@@ -137,15 +137,15 @@ a subclass of `TextareaRenderable` that exists only for this editor.
 
 ### The policy
 
-Every `setViewport` call the panel makes (track/thumb drag, arrow nudge, tab-switch
-restore) passes `moveCursor = false`, so the viewport moves and the caret stays
-anchored to its document position. Pointer-driven scrolling (wheel, track/thumb
+Every `setViewport` call the renderable makes (wheel, track/thumb drag, arrow
+nudge), and the panel's own tab-switch restore, passes `moveCursor = false`, so the
+viewport moves and the caret stays anchored to its document position. Pointer-driven scrolling (wheel, track/thumb
 drag, arrow nudge) moves the window over the document while the caret does not
 move; caret-driven interactions (typing, cursor movement, selection dragging) keep
 the caret visible.
 
-The decoupling lives in three overrides on the renderable, and nothing else is
-touched — the native `EditBuffer` and `EditorView`, text layout, wrapping,
+The decoupling lives in the renderable: the three overrides below, plus the
+scrollbar's scroll API and the viewport hold (next section). Nothing else is touched — the native `EditBuffer` and `EditorView`, text layout, wrapping,
 measurement, keybindings, mouse selection, clipboard, placeholder, focus and blur
 are all inherited from `TextareaRenderable` untouched:
 
@@ -157,6 +157,35 @@ are all inherited from `TextareaRenderable` untouched:
   is left to the selection machinery; it no longer re-anchors the caret.
 - **`onUpdate`** calls `super.onUpdate` first so the selection auto-scroll keeps
   running, then layers the caret-visibility sync on top without touching any of it.
+
+### The scroll API and the viewport hold
+
+The panel never moves the viewport for a scrollbar gesture itself. It asks the
+renderable:
+
+- **`scrollToFraction(axis, fraction)`** — a track click or a thumb drag.
+- **`scrollByCells(axis, delta)`** — an arrow nudge, one line or one column.
+- **`holdViewport()`** — a press on a track, before anything has moved.
+
+`moveCursor = false` is not enough on its own. On every render the native
+`EditorView` scrolls back until the caret is in view, **unless a selection
+exists**. A click in the text happens to leave an empty selection behind, but a
+freshly opened file has none and a press on the scrollbar clears it, so without a
+hold the view would jump back to the caret on the next frame. The wheel
+(`handleScroll`) and both scrollbar methods therefore take the hold themselves.
+
+The hold puts an empty local selection in place. It selects nothing, paints
+nothing, and `hasSelection()` stays `false`. It is local, with
+`followCursor = false`, because a Shift+arrow selection leaves the native
+follow-the-caret flag on. `onSelectionChanged` re-applies the hold when the
+renderer clears a selection after the press.
+
+The hold **outlives the gesture**. Ending it on release would send the view straight
+back to the caret. It ends when:
+
+- the editor handles a key or a paste, so the view returns to the caret;
+- a new selection or a click in the text replaces it;
+- the panel loads another tab (`releaseViewport()`).
 
 ### The caret-visibility flag
 
@@ -236,6 +265,9 @@ internals. Every interaction (typing, clicking, scrolling, switching tabs) is
 followed by a settle wait of two animation-tick periods plus slack, so the frame
 read back is the frame the panel has settled on and no poll tick can fire between
 the read and the next change.
+
+The scrollbar tests press, drag and release on the tracks and arrows, and read the
+caret from the renderer's cursor state (`caretVisible`).
 
 Two findings shape what the tests can safely assert on:
 

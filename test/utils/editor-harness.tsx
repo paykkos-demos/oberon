@@ -73,6 +73,16 @@ export interface EditorHarness {
   click(x: number, y: number): Promise<void>;
   /** Scroll the wheel at a terminal cell. */
   scroll(x: number, y: number, direction: "up" | "down" | "left" | "right"): Promise<void>;
+  /** Press the left button at a terminal cell and hold it. */
+  press(x: number, y: number): Promise<void>;
+  /** Move the pointer to a terminal cell with the left button held. */
+  dragTo(x: number, y: number): Promise<void>;
+  /** Release the left button at a terminal cell. */
+  release(x: number, y: number): Promise<void>;
+  /** Press the down arrow key, with or without Shift. */
+  arrowDown(shift?: boolean): Promise<void>;
+  /** Whether the terminal's caret is showing. */
+  caretVisible(): boolean;
   /** The callbacks the panel has reported so far. */
   calls(): RecordedEditorCalls;
   /** Unmount the panel and destroy the renderer. */
@@ -172,6 +182,23 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
       await setup.mockMouse.scroll(x, y, direction);
       await settle(setup);
     },
+    async press(x, y) {
+      await setup.mockMouse.pressDown(x, y);
+      await settle(setup);
+    },
+    async dragTo(x, y) {
+      await setup.mockMouse.emitMouseEvent("drag", x, y);
+      await settle(setup);
+    },
+    async release(x, y) {
+      await setup.mockMouse.release(x, y);
+      await settle(setup);
+    },
+    async arrowDown(shift = false) {
+      setup.mockInput.pressArrow("down", { shift });
+      await settle(setup);
+    },
+    caretVisible: () => setup.renderer.getCursorState().visible,
     calls: () => recorded,
     async unmount() {
       act(() => {
