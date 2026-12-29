@@ -135,19 +135,13 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     const resolution = renderer.resolution;
     if (!resolution) return;
 
-    // Release any leftover sweep from a previous tick before replacing its image.
     stopSweep();
 
-    // The exact pixel size the video area needs: the terminal's pixel resolution
-    // spread over its cells, times the player's cell count.
     const pixelWidth = Math.max(1, Math.round((width * resolution.width) / renderer.terminalWidth));
     const pixelHeight = Math.max(1, Math.round((height * resolution.height) / renderer.terminalHeight));
 
     const decoded = NativeImage.decode(frames[indexRef.current]);
 
-    // Adjust the frame before display: remap its [black, 255] range onto
-    // [palette background, 255], so the video's blacks sit on the same level as
-    // the app's background instead of pure black.
     const pixels = decoded.raw("rgba8");
     matchBlackPoint(pixels.data, TARGET_BLACK);
     const frame = NativeImage.fromPixels(pixels.data, pixels.width, pixels.height, {
@@ -159,11 +153,6 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     const prescaled = frame.resize({ width: pixelWidth, height: pixelHeight, kernel: "triangle" });
     frame.dispose();
 
-    // The whole sweep has to fit inside one tick period, or the next tick cancels
-    // it before the last rows are ever assigned. Spread the rows evenly across the
-    // tick period on an absolute schedule anchored at the sweep start, and schedule
-    // each row at its own absolute offset rather than waiting out the gap from the
-    // previous row, so the per-row work time never accumulates into the stagger.
     const tickPeriodMs = 1000 / FRAME_FPS;
     const rowGapMs = tickPeriodMs / height;
     const sweepStart = performance.now();
@@ -175,8 +164,6 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     const assignRow = (row: number) => {
       if (!sweep.alive) return;
       if (row >= height) {
-        // The last row is assigned; the sweep for this frame is complete, so the
-        // prescaled image is no longer needed and can be released.
         sweepRef.current = null;
         prescaled.dispose();
         return;
@@ -186,9 +173,6 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
       const strip = prescaled.extract({ left: 0, top, width: pixelWidth, height: Math.max(1, bottom - top) });
       const renderable = rowRefs.current[row];
       if (renderable) renderable.source = strip;
-      // Wait until this row's absolute slot on the sweep timeline before assigning
-      // the next one, so the rows are updated one after another at an even gap and
-      // the sweep always completes within the tick period.
       const nextRowAt = sweepStart + (row + 1) * rowGapMs;
       const delay = Math.max(0, nextRowAt - performance.now());
       sweep.timer = setTimeout(() => {
@@ -199,7 +183,6 @@ export function FramePlayer({ width, height, backgroundColor = DEFAULT_BACKGROUN
     assignRow(0);
   };
 
-  // Advance the playhead one frame per tick and repaint the rows after another.
   useAnimationTick(FRAME_FPS, () => {
     const frames = framesRef.current;
     if (frames.length === 0) return;
