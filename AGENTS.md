@@ -83,6 +83,12 @@ using the native/stock component), **write or update the matching doc in the sam
 change**, so the docs always describe what the code actually does. A custom
 approach without a doc is incomplete work.
 
+## Linting
+
+**Run `bun lint` before every commit and fix everything it reports**, warnings included.
+Start with `bun lint --fix`. Do not turn off a rule, in `bunfig.toml` or in a comment,
+unless the user agrees. It needs Bun 1.5 or newer.
+
 ## Testing
 
 Unit tests live under `test/` and run with `bun test` (the `test` script in
@@ -92,8 +98,8 @@ plain text and as colored spans.
 
 **Run the unit tests before proposing a PR.** A change that touches a panel — or
 anything the panels depend on (stores, theme, the icon pipeline) — must keep the
-suite green. `bun test` must pass before the change is proposed; a PR that breaks
-the unit tests is not ready.
+suite green. `bun test` and `bun lint` must pass before the change is proposed; a PR
+that breaks either is not ready.
 
 ## Git workflow rules
 

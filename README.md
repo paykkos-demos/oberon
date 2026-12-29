@@ -50,7 +50,7 @@ so the full experience is available regardless of the host terminal.
 
 ## Requirements
 
-- [Bun](https://bun.sh) >= 1.x
+- [Bun](https://bun.sh) >= 1.5 (`bun lint` does not exist in older versions)
 
 ## Install
 
@@ -64,6 +64,7 @@ bun install
 bun run start   # or: bun src/index.tsx
 bun run dev     # with --watch
 bun run typecheck
+bun lint
 ```
 
 Press `Ctrl+Q` to quit.

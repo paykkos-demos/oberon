@@ -8,8 +8,20 @@
 | `bun run start` | Run the app |
 | `bun run dev` | Run it and restart on changes |
 | `bun run typecheck` | Check types |
+| `bun lint` | Find likely bugs and unused code |
+| `bun lint --fix` | Fix the problems that have a safe automatic fix |
 | `bun test` | Run all tests |
 | `bun test -t "<name>"` | Run the tests whose name matches |
+
+## Linting
+
+`bun lint` is Bun's own linter and needs Bun 1.5 or newer. `bunfig.toml` holds its
+settings: the default rules, the rules that need type information, and a failing run on
+any warning. `bun lint --explain <rule>` describes a rule.
+
+React's `exhaustive-deps` rule wants every value a hook uses in its dependency list. For
+a callback that should not restart an effect, pass it through `useLatest`
+(`src/shared/use-latest.ts`) and list the ref.
 
 ## Tests
 
