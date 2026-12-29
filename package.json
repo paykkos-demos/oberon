@@ -12,7 +12,8 @@
     "start": "bun run src/index.tsx",
     "dev": "bun --watch src/index.tsx",
     "typecheck": "bun x tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@opentui/core": "^0.9.17",

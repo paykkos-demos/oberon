@@ -87,7 +87,8 @@ approach without a doc is incomplete work.
 
 **Run `bun lint` before every commit and fix everything it reports**, warnings included.
 Start with `bun lint --fix`. Do not turn off a rule, in `bunfig.toml` or in a comment,
-unless the user agrees. It needs Bun 1.5 or newer.
+unless the user agrees. It needs Bun 1.5 or newer. A pre-commit hook runs it on the
+staged files; never skip it with `--no-verify`.
 
 ## Testing
 
