@@ -269,6 +269,12 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
       },
     };
   }, [focused]);
+  // ▲▼ leave a sliver of their tall cell empty, but ◀▶ fill their narrow one and
+  // touch the track, so the horizontal track gets a one-column gap at each end.
+  const horizontalTrackOptions = useMemo(
+    () => ({ ...barOptions.trackOptions, marginLeft: 1, marginRight: 1 }),
+    [barOptions],
+  );
 
   const gutterDigits = scroll.totalLines > 0 ? Math.floor(Math.log10(scroll.totalLines)) + 1 : 1;
   const gutterWidth = gutterDigits + GUTTER_PADDING * 2;
@@ -360,7 +366,8 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
             height={1}
             flexShrink={0}
             onChange={scrollHorizontal}
-            {...barOptions}
+            arrowOptions={barOptions.arrowOptions}
+            trackOptions={horizontalTrackOptions}
           />
         </box>
         <scroll-bar

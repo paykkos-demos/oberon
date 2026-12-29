@@ -225,6 +225,20 @@ describe("CodeEditorPanel", () => {
       await editor.release(up.x, up.y + 1);
     });
 
+    it("leaves a gap between the horizontal track and its arrows", async () => {
+      const editor = await mountBig();
+      const left = cellOf(editor, "◀");
+      const right = cellOf(editor, "▶");
+      const cells = editor.spans().lines[left.y]!.spans.flatMap((span) =>
+        [...span.text].map((char) => ({ char, bg: rgbToHex(span.bg).toLowerCase() })),
+      );
+      for (const gap of [left.x + 1, right.x - 1]) {
+        expect(cells[gap]).toEqual({ char: " ", bg: palette.surfaceFocus });
+      }
+      expect(cells[left.x + 2]!.char).toBe("█");
+      expect(cells[right.x - 2]!.bg).toBe(palette.muted);
+    });
+
     it("dims the arrows when the panel loses focus", async () => {
       const editor = await mountBig();
       const arrowTone = () => rgbToHex(spanWith(editor.spans(), "▲")!.fg).toLowerCase();
@@ -375,7 +389,7 @@ describe("CodeEditorPanel", () => {
         const wide = mockFile("wide.ts", "x".repeat(100));
         harness = await mountEditor({ tabs: [wide], activePath: wide.path });
         const row = harness.frame().split("\n").find((line) => line.includes("◀"))!;
-        const track = [...row].slice([...row].indexOf("◀") + 1, [...row].indexOf("▶"));
+        const track = [...row].slice([...row].indexOf("◀") + 2, [...row].indexOf("▶") - 1);
         const size = track.reduce((sum, cell) => sum + (cell === "█" ? 1 : cell === "▌" || cell === "▐" ? 0.5 : 0), 0);
         const visible = harness.frame().match(/x{20,}/)![0].length;
         expect(Math.abs(size - (track.length * visible) / 100)).toBeLessThanOrEqual(0.5);
@@ -425,8 +439,9 @@ describe("CodeEditorPanel", () => {
         const down = cellOf(editor, "▼");
         await editor.release(down.x, down.y - 1);
         const right = cellOf(editor, "▶");
-        await editor.press(right.x - 1, right.y);
-        await editor.release(right.x - 1, right.y);
+        // The track ends two cells before the arrow: there is a gap between them.
+        await editor.press(right.x - 2, right.y);
+        await editor.release(right.x - 2, right.y);
         const atEnd = editor.frame();
 
         await switchTo(editor, small);

@@ -54,7 +54,9 @@ Both scrollbars are OpenTUI's `ScrollBarRenderable`, the component the file tree
 `<scrollbox>` uses. It is registered with `extend` as `<scroll-bar>`. It paints the
 track, thumb and arrows, handles clicks and drags, and hides itself when its axis
 fits the viewport. The vertical bar is the right edge, the horizontal one the bottom
-edge of the content column.
+edge of the content column. The horizontal track has a one-column margin at each end:
+▲▼ leave a sliver of their tall cell empty, but ◀▶ fill their narrow one and would
+touch the track.
 
 `<textarea>` has no scrollbar and emits no "scrolled" event, so the panel connects
 the two:
