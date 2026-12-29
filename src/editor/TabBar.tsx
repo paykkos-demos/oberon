@@ -1,5 +1,5 @@
 import { useTerminalDimensions } from "@opentui/react";
-import { TREE_PANEL_WIDTH, PANEL_GAP } from "../app/layout";
+import { TREE_PANEL_WIDTH, PANEL_GAP } from "../shared/layout";
 import { palette } from "../shared/theme";
 import { Tab } from "./Tab";
 import { intoRows, type TabBarTab } from "./tab-rows";

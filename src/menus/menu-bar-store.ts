@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clampHighlight, wrapHighlight } from "./highlight";
 
 export type MenuItemId = "open-folder" | "exit";
 
@@ -32,22 +33,8 @@ export const useMenuBarStore = create<MenuBarState>((set, get) => ({
 
   toggleMenu: () => (get().open ? get().closeMenu() : get().openMenu()),
 
-  moveHighlight: (delta) => {
-    const count = MENU_ITEMS.length;
-    if (count === 0) return;
-    const { highlightedIndex } = get();
-    const next = ((highlightedIndex + delta) % count + count) % count;
-    set({ highlightedIndex: next });
-  },
+  moveHighlight: (delta) =>
+    set((state) => ({ highlightedIndex: wrapHighlight(state.highlightedIndex + delta, MENU_ITEMS.length) })),
 
-  setHighlight: (index) => {
-    const count = MENU_ITEMS.length;
-    if (count === 0) return;
-    const clamped = Math.max(0, Math.min(count - 1, index));
-    set({ highlightedIndex: clamped });
-  },
+  setHighlight: (index) => set({ highlightedIndex: clampHighlight(index, MENU_ITEMS.length) }),
 }));
-
-export function isMenuBarOpen(): boolean {
-  return useMenuBarStore.getState().open;
-}

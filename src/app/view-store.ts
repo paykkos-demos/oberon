@@ -11,7 +11,3 @@ export const useViewStore = create<ViewStore>((set) => ({
   view: "welcome",
   navigate: (view) => set({ view }),
 }));
-
-export function getActiveView(): ViewId {
-  return useViewStore.getState().view;
-}

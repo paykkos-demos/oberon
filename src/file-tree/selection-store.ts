@@ -68,11 +68,3 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
   selectAll: (visibleOrder) =>
     set({ selectedPaths: new Set(visibleOrder) }),
 }));
-
-export function getSelection(): ReadonlySet<string> {
-  return useSelectionStore.getState().selectedPaths;
-}
-
-export function getCursor(): string | null {
-  return useSelectionStore.getState().cursorPath;
-}

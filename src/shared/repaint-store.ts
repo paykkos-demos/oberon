@@ -14,10 +14,6 @@ export function getRepaintToken(): number {
   return useRepaintStore.getState().token;
 }
 
-export function subscribeRepaint(listener: () => void): () => void {
-  return useRepaintStore.subscribe(listener);
-}
-
 export function bumpRepaint(): void {
   useRepaintStore.getState().bump();
 }

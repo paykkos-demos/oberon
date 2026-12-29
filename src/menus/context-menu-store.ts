@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clampHighlight, wrapHighlight } from "./highlight";
 
 export interface ContextMenuItem {
   id: "open" | "rename" | "delete" | "move";
@@ -51,26 +52,12 @@ export const useContextMenuStore = create<ContextMenuState>((set, get) => ({
       highlightedIndex: 0,
     }),
 
-  moveHighlight: (delta) => {
-    const count = CONTEXT_MENU_ITEMS.length;
-    if (count === 0) return;
-    const { highlightedIndex } = get();
-    const next = ((highlightedIndex + delta) % count + count) % count;
-    set({ highlightedIndex: next });
-  },
+  moveHighlight: (delta) =>
+    set((state) => ({ highlightedIndex: wrapHighlight(state.highlightedIndex + delta, CONTEXT_MENU_ITEMS.length) })),
 
-  setHighlight: (index) => {
-    const count = CONTEXT_MENU_ITEMS.length;
-    if (count === 0) return;
-    const clamped = Math.max(0, Math.min(count - 1, index));
-    set({ highlightedIndex: clamped });
-  },
+  setHighlight: (index) => set({ highlightedIndex: clampHighlight(index, CONTEXT_MENU_ITEMS.length) }),
 
   activate: () => {
     get().closeMenu();
   },
 }));
-
-export function isContextMenuOpen(): boolean {
-  return useContextMenuStore.getState().open;
-}

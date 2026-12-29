@@ -11,7 +11,3 @@ export const useFocusStore = create<FocusStore>((set) => ({
   focused: "tree",
   setFocus: (panel) => set({ focused: panel }),
 }));
-
-export function getFocusedPanel(): PanelId {
-  return useFocusStore.getState().focused;
-}
