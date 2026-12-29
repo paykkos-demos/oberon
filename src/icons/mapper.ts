@@ -1,4 +1,4 @@
-import { extname } from "node:path";
+import { basename, extname } from "node:path";
 
 const extensionToIcon: Record<string, string> = {
   ts: "typescript",
@@ -94,8 +94,7 @@ const filenameToIcon: Record<string, string> = {
 const defaultIcon = "default";
 
 export function iconNameForFile(filePath: string): string {
-  const parts = filePath.split("/");
-  const base = parts[parts.length - 1] ?? filePath;
+  const base = basename(filePath);
   const ext = extname(base).slice(1).toLowerCase();
   return filenameToIcon[base] ?? extensionToIcon[ext] ?? defaultIcon;
 }

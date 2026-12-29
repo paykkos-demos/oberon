@@ -1,18 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { NativeImage } from "@opentui/core";
+import { framesFolder } from "../shared/asset-folders";
 import { palette } from "../shared/theme";
 import { hexToRgb, matchBlackPoint } from "./image-levels";
 
-const FRAMES_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../assets/frames");
 const TARGET_BLACK = hexToRgb(palette.background);
 
 export function loadFrames(): Uint8Array[] {
-  return readdirSync(FRAMES_DIR)
+  return readdirSync(framesFolder)
     .filter((name) => name.endsWith(".png"))
     .sort()
-    .map((name) => readFileSync(join(FRAMES_DIR, name)));
+    .map((name) => readFileSync(join(framesFolder, name)));
 }
 
 export function renderFrame(png: Uint8Array, width: number, height: number): NativeImage {

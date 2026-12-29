@@ -7,6 +7,7 @@
 | `bun install` | Install dependencies |
 | `bun run start` | Run the app |
 | `bun run dev` | Run it and restart on changes |
+| `bun run build` | Build the standalone apps, see [Standalone apps](standalone-apps.md) |
 | `bun run typecheck` | Check types |
 | `bun lint` | Find likely bugs and unused code |
 | `bun lint --fix` | Fix the problems that have a safe automatic fix |
@@ -35,6 +36,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/stores.test.ts` | Selection, editor and menu stores |
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
 | `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
+| `test/build-targets.test.ts` | That every build target has its native packages |
 | `test/icons.test.ts` | Icon choice, caching, image black point |
 
 The panel tests mount a real panel in OpenTUI's headless renderer, send mouse and key

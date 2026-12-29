@@ -1,16 +1,9 @@
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
+import { iconsFolder } from "../shared/asset-folders";
 import { iconBackground } from "../shared/theme";
 import { getRepaintToken } from "../shared/repaint-store";
-
-const require = createRequire(import.meta.url);
-
-function setiIconsDir(): string {
-  const pkgJson = require.resolve("seti-ui/package.json");
-  return join(dirname(pkgJson), "icons");
-}
 
 const pngCache = new Map<string, Uint8Array>();
 
@@ -46,7 +39,7 @@ export function iconPng(
 
   let svg: string;
   try {
-    svg = readFileSync(join(setiIconsDir(), `${iconName}.svg`), "utf8");
+    svg = readFileSync(join(iconsFolder, `${iconName}.svg`), "utf8");
   } catch {
     return undefined;
   }
