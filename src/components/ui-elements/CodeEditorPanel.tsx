@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useRenderer, useAnimationTick } from "@opentui/react";
-import { SyntaxStyle, type MouseEvent } from "@opentui/core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { extend, useRenderer, useAnimationTick } from "@opentui/react";
+import { ScrollBarRenderable, SyntaxStyle, type MouseEvent } from "@opentui/core";
 import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
@@ -10,16 +10,15 @@ import { TabBar } from "./TabBar";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 
+extend({ "scroll-bar": ScrollBarRenderable });
+
 const DEBOUNCE_MS = 150;
 const SCROLL_POLL_FPS = 30;
 const GUTTER_PADDING = 1;
 
 interface ScrollSample {
-  offsetX: number;
   offsetY: number;
-  width: number;
   height: number;
-  totalCols: number;
   totalLines: number;
 }
 
@@ -40,6 +39,13 @@ export interface CodeEditorPanelProps {
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
   onCaret: (path: string, caret: CaretPosition) => void;
   onSelect: () => void;
+}
+
+function syncBar(bar: ScrollBarRenderable | null, scrollSize: number, viewportSize: number, position: number): void {
+  if (!bar) return;
+  bar.scrollSize = scrollSize;
+  bar.viewportSize = viewportSize;
+  bar.scrollPosition = position;
 }
 
 export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, carets, onActivate, onClose, onContent, onScrollOffset, onCaret, onSelect }: CodeEditorPanelProps) {
@@ -66,6 +72,8 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
   onScrollOffsetRef.current = onScrollOffset;
   const onCaretRef = useRef(onCaret);
   onCaretRef.current = onCaret;
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
   const loadedPathRef = useRef<string | null>(null);
 
   const borderColor = focused ? palette.highlight : palette.borderDim;
@@ -73,34 +81,35 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
   const textColor = focused ? palette.text : palette.textDim;
 
-  const [scroll, setScroll] = useState<ScrollSample>({
-    offsetX: 0,
-    offsetY: 0,
-    width: 0,
-    height: 0,
-    totalCols: 0,
-    totalLines: 0,
-  });
+  const [scroll, setScroll] = useState<ScrollSample>({ offsetY: 0, height: 0, totalLines: 0 });
+
+  const verticalBarRef = useRef<ScrollBarRenderable | null>(null);
+  const horizontalBarRef = useRef<ScrollBarRenderable | null>(null);
+  // Set while the tick copies the viewport into the bars: they report that as a
+  // change too, and only a change the user made may scroll the editor.
+  const syncingRef = useRef(false);
 
   useAnimationTick(SCROLL_POLL_FPS, () => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     const view = textarea.editorView;
     const vp = view.getViewport();
-    setScroll({
-      offsetX: vp.offsetX,
-      offsetY: vp.offsetY,
-      width: vp.width,
-      height: vp.height,
-      totalCols: view.getLogicalLineInfo().lineWidthColsMax,
-      totalLines: view.getTotalVirtualLineCount(),
-    });
+    const totalLines = view.getTotalVirtualLineCount();
+    syncingRef.current = true;
+    try {
+      syncBar(verticalBarRef.current, totalLines, vp.height, vp.offsetY);
+      syncBar(horizontalBarRef.current, view.getLogicalLineInfo().lineWidthColsMax, vp.width, vp.offsetX);
+    } finally {
+      syncingRef.current = false;
+    }
+    setScroll({ offsetY: vp.offsetY, height: vp.height, totalLines });
   });
 
-  const barPressRef = useRef<{ axis: "x" | "y"; offset: number; at: number } | null>(null);
-
-  const scrollTo = useCallback((axis: "x" | "y", fraction: number) => {
-    textareaRef.current?.scrollToFraction(axis, fraction);
+  const scrollVertical = useCallback((position: number) => {
+    if (!syncingRef.current) textareaRef.current?.scrollAxisTo("y", position);
+  }, []);
+  const scrollHorizontal = useCallback((position: number) => {
+    if (!syncingRef.current) textareaRef.current?.scrollAxisTo("x", position);
   }, []);
 
   const resolveStyleId = useCallback((styleName: string): number | null => {
@@ -236,60 +245,20 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
     };
   }, [syntaxStyle]);
 
-  const trackColor = palette.muted;
-  const thumbColor = focused ? palette.accent : palette.muted;
-  const arrowColor = focused ? palette.accent : palette.textDim;
-  const canScrollX = scroll.totalCols > scroll.width;
-  const canScrollY = scroll.totalLines > scroll.height;
-
-  const trackPaint = (axis: "x" | "y", pos: number, viewSize: number, totalSize: number, h: number): string => {
-    if (totalSize <= 0 || h <= 0) return "";
-    const trackSize = 2 * h;
-    const range = totalSize - viewSize;
-    let virtualSize: number;
-    if (range <= 0) {
-      virtualSize = trackSize;
-    } else {
-      const viewport = Math.max(1, viewSize);
-      const content = range + viewport;
-      virtualSize =
-        content <= viewport
-          ? trackSize
-          : Math.max(1, Math.min(Math.floor((trackSize * viewport) / content), trackSize));
-    }
-    let virtualStart: number;
-    if (range <= 0) {
-      virtualStart = 0;
-    } else {
-      const ratio = (pos - 0) / range;
-      const offset = ratio * (trackSize - virtualSize);
-      const lower = Math.floor(offset);
-      virtualStart = offset - lower < 0.5 ? lower : lower + 1;
-    }
-    const virtualEnd = virtualStart + virtualSize;
-    const firstCell = Math.max(0, Math.floor(virtualStart / 2));
-    const endCell = Math.min(h, Math.ceil(virtualEnd / 2));
-    let out = "";
-    for (let i = 0; i < h; i++) {
-      if (i < firstCell || i >= endCell) {
-        out += " ";
-        continue;
-      }
-      const cellStart = 2 * i;
-      const start = Math.max(virtualStart, cellStart);
-      const coverage = Math.min(virtualEnd, cellStart + 2) - start;
-      if (coverage >= 2) {
-        out += "█";
-      } else if (axis === "x") {
-        out += start === cellStart ? "▌" : "▐";
-      } else if (coverage > 0) {
-        out += start === cellStart ? "▀" : "▄";
-      } else {
-        out += " ";
-      }
-    }
-    return out;
-  };
+  // The bar stops a press from reaching the panel, so it reports focus itself.
+  const barOptions = useMemo(() => {
+    const onMouse = (event: MouseEvent) => {
+      if (event.type === "down") onSelectRef.current();
+    };
+    return {
+      arrowOptions: { foregroundColor: focused ? palette.accent : palette.textDim, onMouse },
+      trackOptions: {
+        backgroundColor: palette.muted,
+        foregroundColor: focused ? palette.accent : palette.muted,
+        onMouse,
+      },
+    };
+  }, [focused]);
 
   const gutterDigits = scroll.totalLines > 0 ? Math.floor(Math.log10(scroll.totalLines)) + 1 : 1;
   const gutterWidth = gutterDigits + GUTTER_PADDING * 2;
@@ -301,73 +270,6 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
   }
 
   const gutterColor = focused ? palette.textDim : palette.muted;
-  const verticalTrackHeight = scroll.height - 2 + (canScrollX ? 1 : 0);
-  const verticalGlyphs =
-    canScrollY && verticalTrackHeight > 0
-      ? trackPaint("y", scroll.offsetY, scroll.height, scroll.totalLines, verticalTrackHeight)
-      : "";
-  const horizontalTrackWidth = scroll.width + gutterWidth - 2;
-  const horizontalGlyphs =
-    canScrollX && horizontalTrackWidth > 0
-      ? trackPaint("x", scroll.offsetX, scroll.width, scroll.totalCols, horizontalTrackWidth)
-      : "";
-  const onBarMouse = useCallback(
-    (axis: "x" | "y", event: MouseEvent) => {
-      const press = barPressRef.current;
-      const track = event.currentTarget;
-      if (!track) return;
-      const length = axis === "y" ? track.height : track.width;
-      const along = axis === "y" ? event.y - track.y : event.x - track.x;
-      const total = axis === "y" ? scroll.totalLines : scroll.totalCols;
-      const offset = axis === "y" ? scroll.offsetY : scroll.offsetX;
-      const visible = axis === "y" ? scroll.height : scroll.width;
-      const thumbStart = total === 0 ? 0 : (offset / total) * length;
-      const thumbSize = total === 0 ? 0 : (visible / total) * length;
-      if (press && (event.type === "drag" || event.type === "up" || event.type === "drag-end")) {
-        if (event.type !== "drag-end" && along !== press.at) {
-          press.at = along;
-          const span = Math.max(0, length - thumbSize);
-          const lead = Math.max(0, Math.min(span, along - press.offset));
-          const fraction = span === 0 ? 0 : lead / span;
-          scrollTo(axis, fraction);
-        }
-        if (event.type === "up") {
-          barPressRef.current = null;
-        }
-        event.stopPropagation();
-        return;
-      }
-
-      if (event.type !== "down" || event.button !== 0) return;
-      onSelect();
-      textareaRef.current?.holdViewport();
-      const inThumb = along >= thumbStart && along < thumbStart + thumbSize;
-      if (!inThumb) {
-        const fraction = length === 0 ? 0 : along / length;
-        scrollTo(axis, fraction);
-      }
-      barPressRef.current = {
-        axis,
-        offset: Math.max(0, Math.min(thumbSize, along - thumbStart)),
-        at: along,
-      };
-      event.stopPropagation();
-    },
-    [scroll, scrollTo, onSelect],
-  );
-  const nudge = useCallback((axis: "x" | "y", delta: number) => {
-    textareaRef.current?.scrollByCells(axis, delta);
-  }, []);
-
-  const onArrow = useCallback(
-    (axis: "x" | "y", delta: number, event: MouseEvent) => {
-      onSelect();
-      if (event.type === "down") nudge(axis, delta);
-      event.stopPropagation();
-    },
-    [nudge, onSelect],
-  );
-
   return (
     <box
       border
@@ -441,91 +343,25 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
               />
             </box>
           </box>
-          {canScrollX && (
-            <box
-              flexDirection="row"
-              height={1}
-              flexShrink={0}
-            >
-              <text
-                fg={arrowColor}
-                width={1}
-                flexShrink={0}
-                onMouseUp={(e) => onArrow("x", -1, e)}
-                onMouseDown={(e) => onArrow("x", -1, e)}
-              >
-                ◀
-              </text>
-              <box
-                flexDirection="row"
-                flexGrow={1}
-                flexShrink={0}
-                backgroundColor={trackColor}
-                onMouseDown={(e) => onBarMouse("x", e)}
-                onMouseUp={(e) => onBarMouse("x", e)}
-                onMouseDrag={(e) => onBarMouse("x", e)}
-                onMouseDragEnd={(e) => onBarMouse("x", e)}
-              >
-                {horizontalGlyphs.split("").map((ch, i) => (
-                  <text key={i} fg={thumbColor} width={1} flexShrink={0} selectable={false}>
-                    {ch}
-                  </text>
-                ))}
-              </box>
-              <text
-                fg={arrowColor}
-                width={1}
-                flexShrink={0}
-                onMouseUp={(e) => onArrow("x", 1, e)}
-                onMouseDown={(e) => onArrow("x", 1, e)}
-              >
-                ▶
-              </text>
-            </box>
-          )}
-        </box>
-        {canScrollY && (
-          <box
-            flexDirection="column"
-            width={1}
+          <scroll-bar
+            ref={horizontalBarRef}
+            orientation="horizontal"
+            showArrows
+            height={1}
             flexShrink={0}
-          >
-            <text
-              fg={arrowColor}
-              height={1}
-              flexShrink={0}
-              onMouseUp={(e) => onArrow("y", -1, e)}
-              onMouseDown={(e) => onArrow("y", -1, e)}
-            >
-              ▲
-            </text>
-            <box
-              flexDirection="column"
-              flexGrow={1}
-              flexShrink={0}
-              backgroundColor={trackColor}
-              onMouseDown={(e) => onBarMouse("y", e)}
-              onMouseUp={(e) => onBarMouse("y", e)}
-              onMouseDrag={(e) => onBarMouse("y", e)}
-              onMouseDragEnd={(e) => onBarMouse("y", e)}
-            >
-              {verticalGlyphs.split("").map((ch, i) => (
-                <text key={i} fg={thumbColor} height={1} flexShrink={0} selectable={false}>
-                  {ch}
-                </text>
-              ))}
-            </box>
-            <text
-              fg={arrowColor}
-              height={1}
-              flexShrink={0}
-              onMouseUp={(e) => onArrow("y", 1, e)}
-              onMouseDown={(e) => onArrow("y", 1, e)}
-            >
-              ▼
-            </text>
-          </box>
-        )}
+            onChange={scrollHorizontal}
+            {...barOptions}
+          />
+        </box>
+        <scroll-bar
+          ref={verticalBarRef}
+          orientation="vertical"
+          showArrows
+          width={1}
+          flexShrink={0}
+          onChange={scrollVertical}
+          {...barOptions}
+        />
         </box>
         </>
       )}

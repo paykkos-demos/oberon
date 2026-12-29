@@ -110,9 +110,8 @@ code editor panel renders the same two states from the same global store.
 
 ## Scrollbar
 
-Unlike the code editor panel — which draws a **custom** scrollbar because
-OpenTUI's `<textarea>` ships none — the file tree panel uses the **native**
-`<scrollbox>` and colors its scrollbar through `verticalScrollbarOptions`:
+The panel uses the native `<scrollbox>` and colors its scrollbar through
+`verticalScrollbarOptions`:
 
 - The **track** is always the muted tone (`palette.muted`) — the "empty rail" the
   thumb slides along.
@@ -123,9 +122,8 @@ OpenTUI's `<textarea>` ships none — the file tree panel uses the **native**
   focused, `palette.textDim` when unfocused), so the controls never disappear into
   the rail.
 
-These are the same three tones the code editor panel's custom scrollbar paints,
-so the two panels' scrollbars read as one family even though one is native and
-one is hand-drawn.
+The code editor panel uses the same native scrollbar component with the same three
+tones, so the two panels match.
 
 ## Scrolling the cursor into view
 

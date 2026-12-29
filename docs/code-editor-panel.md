@@ -1,12 +1,13 @@
-# Code editor panel — custom scrollbars, sticky gutter & focus
+# Code editor panel — scrollbars, sticky gutter & focus
 
 `src/components/ui-elements/CodeEditorPanel.tsx` is a bordered, titled pane that
 shows a real, editable, syntax-highlighted buffer. It is built on OpenTUI's
-`TextareaRenderable`, but the editor's **chrome** — its scrollbars, its line
-number gutter, and its focus state — is drawn by hand, because the native widget
-provides none of it.
+`TextareaRenderable`, which ships no scrollbar and no line numbers. The panel adds
+OpenTUI's own `ScrollBarRenderable` for each axis and draws the line number gutter
+by hand.
 
-This doc explains the three pieces of custom chrome and why each exists.
+This doc explains the focus state, how the scrollbars are wired to the textarea, how
+scrolling is kept apart from the caret, and the gutter.
 
 ## Focus
 
@@ -47,85 +48,44 @@ between the tree and the editor. See `docs/file-tree-panel.md` for the other
 half of this pattern — the file tree panel renders the same two states from the
 same global store.
 
-## Why the scrollbars are custom
+## The scrollbars
 
-OpenTUI's `<textarea>` (`TextareaRenderable`) is a **bare editing surface**: it
-renders raw text and moves a viewport over it, but it **ships no scrollbar at
-all** — no track, no thumb, no arrows, and no "scrolled" event to listen to.
-There is nothing to style and nothing to hook into, so the panel paints its own
-scrollbars.
+Both scrollbars are OpenTUI's `ScrollBarRenderable`, the component the file tree's
+`<scrollbox>` uses. It is registered with `extend` as `<scroll-bar>`. It paints the
+track, thumb and arrows, handles clicks and drags, and hides itself when its axis
+fits the viewport. The vertical bar is the right edge, the horizontal one the bottom
+edge of the content column.
 
-Everything the scrollbar needs therefore has to be **read out of the textarea on
-every frame**, because the native renderable exposes no scroll notification:
+`<textarea>` has no scrollbar and emits no "scrolled" event, so the panel connects
+the two:
 
-- The panel keeps a `scroll` sample (`ScrollSample`) in React state, refreshed on
-  a shared animation tick (`SCROLL_POLL_FPS = 30`). Each tick reads the textarea's
-  live viewport (`editorView.getViewport()`) plus the total content size
-  (`getTotalVirtualLineCount()`, `getLogicalLineInfo().lineWidthColsMax`).
-- The drawn track and thumb are derived from that sample, so they can never drift
-  from the textarea: there is no parallel scroll state, only a fresh read.
+- **Textarea → bars.** On a shared animation tick (`SCROLL_POLL_FPS = 30`) the panel
+  reads the live viewport (`editorView.getViewport()`) and the content size, and sets
+  each bar's `scrollSize`, `viewportSize` and `scrollPosition` (`syncBar`). It sets
+  them directly, not through React props, so a late render can't push an old position
+  back into the editor.
+- **Bars → textarea.** A bar's `onChange` calls the renderable's `scrollAxisTo`. The
+  bar also fires `onChange` when the tick sets it, so `syncingRef` marks those
+  changes and they are ignored.
 
-## The track & thumb
+### Interaction
 
-Both axes are painted the same way: a dim **track** box whose children are
-per-cell `<text>` glyphs, one per cell of the track region. Each glyph is chosen
-by a line-for-line mirror of the native `sliderThumb` + `paintSlider` algorithm
-(see `trackPaint` in the panel):
+The behavior is the native component's, the same as in the file tree:
 
-- The track is scaled so `S` virtual units (`S` = the content's size, always a
-  multiple of 2) span `H` real cells, i.e. every cell covers 2 virtual units.
-- The thumb covers a virtual range `[VS, VE)` of that space; the paint loop only
-  visits the cells that range spans, and each visited cell decides on its own what
-  to draw:
-  - coverage ≥ 2 → solid (`█`)
-  - coverage 1 → a half glyph: the top (`▀`) or bottom (`▄`) half for a vertical
-    track, the left (`▌`) or right (`▐`) half horizontally.
-- Cells outside the thumb's span are left as the background fill (a space).
+- A click on the track jumps there; dragging the thumb scrubs.
+- An arrow scrolls half a page, and repeats while it is held down.
+- A press on a bar does not clear the text selection.
 
-### Colors & focus states
+The bar stops a press from bubbling, so the panel passes an `onMouse` handler to the
+arrows and the track, and reports the press through `onSelect` from there.
 
-The tones replicate the native ScrollBox's scrollbar, which the file-tree panel
-draws:
+### Colors
 
-- **Track** is always the flat muted tone (`palette.muted`) — the "empty rail".
-- **Thumb** takes the accent (`palette.accent`) when focused and collapses to the
-  muted tone when unfocused, so it fades into the rail once the panel loses focus.
-- **Arrows** (▲▼◀▶) keep a bright tone of their own in both states (accent when
-  focused, `palette.textDim` when unfocused), so they can never disappear into the
-  rail.
-
-### Visibility
-
-A strip is only drawn when its axis can actually scroll: an axis that fits
-entirely shows **no track at all**, rather than an empty rail
-(`canScrollX` / `canScrollY`).
-
-### Layout
-
-The two tracks are structurally symmetric — each is a sibling of the content,
-each on its own edge, and neither reaches under the other's column:
-
-- The **vertical track** is the right edge: a 1-cell column between the two arrow
-  cells.
-- The **horizontal track** is the bottom edge of the content column: a 1-cell row
-  between the two arrow cells.
-
-## Interaction
-
-One handler owns the whole strip and dispatches on the event's type, exactly like
-the native ScrollBox's `handleBarMouse`:
-
-- A fresh **press** either jumps the scroll to the pointer (a click on empty
-  track) or starts a drag (a click on the thumb).
-- A **drag** or **release** then scrubs the scroll while the press is in progress —
-  but only when the pointer has actually moved, exactly like the native
-  `dragThumb`.
-- The mouse event's coordinates are absolute terminal cells, so the track's own
-  origin is subtracted to get a position along the track.
-
-The arrows are their own hit targets: an arrow press nudges the scroll by exactly
-one line (or one column) and halts propagation, so the event never bubbles up to
-the panel's focus handler or reaches the thumb's drag handler.
+- **Track** is always `palette.muted`.
+- **Thumb** is `palette.accent` when focused and `palette.muted` when unfocused, so
+  it fades into the track.
+- **Arrows** are `palette.accent` when focused and `palette.textDim` when unfocused,
+  so they never disappear into the track.
 
 ## Scrolling is decoupled from the caret
 
@@ -138,9 +98,9 @@ a subclass of `TextareaRenderable` that exists only for this editor.
 ### The policy
 
 Every `setViewport` call the renderable makes (wheel, track/thumb drag, arrow
-nudge, tab-switch restore) passes `moveCursor = false`, so the
+press, tab-switch restore) passes `moveCursor = false`, so the
 viewport moves and the caret stays anchored to its document position. Pointer-driven scrolling (wheel, track/thumb
-drag, arrow nudge) moves the window over the document while the caret does not
+drag, arrow press) moves the window over the document while the caret does not
 move; caret-driven interactions (typing, cursor movement, selection dragging) keep
 the caret visible.
 
@@ -163,23 +123,23 @@ are all inherited from `TextareaRenderable` untouched:
 The panel never moves the viewport for a scrollbar gesture itself. It asks the
 renderable:
 
-- **`scrollToFraction(axis, fraction)`** — a track click or a thumb drag.
-- **`scrollByCells(axis, delta)`** — an arrow nudge, one line or one column.
-- **`holdViewport()`** — a press on a track, before anything has moved.
+- **`scrollAxisTo(axis, offset)`** — any scrollbar gesture: a track click, a thumb
+  drag or an arrow.
 - **`restoreScroll(x, y)`** — the saved position of a tab that becomes active again.
 
 `moveCursor = false` is not enough on its own. On every render the native
 `EditorView` scrolls back until the caret is in view, **unless a selection
 exists**. A click in the text happens to leave an empty selection behind, but a
-freshly opened file has none and a press on the scrollbar clears it, so without a
-hold the view would jump back to the caret on the next frame. The wheel
-(`handleScroll`) and both scrollbar methods therefore take the hold themselves.
+freshly opened file has none, so without a hold the view would jump back to the
+caret on the next frame. The wheel (`handleScroll`) and the methods above therefore
+take the hold themselves.
 
-The hold puts an empty local selection in place. It selects nothing, paints
-nothing, and `hasSelection()` stays `false`. It is local, with
-`followCursor = false`, because a Shift+arrow selection leaves the native
-follow-the-caret flag on. `onSelectionChanged` re-applies the hold when the
-renderer clears a selection after the press.
+The hold puts an empty local selection in place. It selects nothing, paints nothing,
+and `hasSelection()` stays `false`. It is local, with `followCursor = false`, because
+a Shift+arrow selection leaves the native follow-the-caret flag on. A real selection
+is put straight back after that flag is cleared, so it survives the scroll.
+`onSelectionChanged` re-applies the hold when the renderer clears a selection, as it
+does on a press on a tab.
 
 The hold **outlives the gesture**. Ending it on release would send the view straight
 back to the caret. It ends when:
@@ -256,9 +216,8 @@ digits the widest line number needs (`gutterDigits` from the total line count,
 plus the fixed `GUTTER_PADDING` on each side), so it is stable for a given buffer
 and does not jitter as the scroll position crosses a power of ten.
 
-Like the tracks, the gutter reads the same `scroll` sample on the same tick, so
-the numbers and the thumbs can never drift apart: both are redrawn from one read
-of the viewport on the same tick.
+The gutter is drawn from the same read of the viewport, on the same tick, that sets
+the scrollbars, so the numbers and the thumbs stay in step.
 
 ## Empty state
 

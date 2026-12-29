@@ -199,13 +199,38 @@ describe("CodeEditorPanel", () => {
       expect(editor.caretVisible()).toBe(false);
     });
 
-    it("nudges one line per arrow click, past the caret's line", async () => {
+    it("scrolls half a page per arrow click, past the caret's line", async () => {
       const editor = await mountBig();
       const down = cellOf(editor, "▼");
-      for (let i = 1; i <= 4; i++) {
+      const rows = editor.frame().match(/row\d+\./g)!.length;
+      for (let i = 1; i <= 3; i++) {
+        const top = topLine(editor);
         await editor.click(down.x, down.y);
-        expect(topLine(editor)).toBe(1 + i);
+        expect(Math.abs(topLine(editor) - top - rows / 2)).toBeLessThanOrEqual(0.5);
       }
+    });
+
+    it("reports a press on an arrow or a track as focus", async () => {
+      const editor = await mountBig();
+      const up = cellOf(editor, "▲");
+      let before = editor.calls().onSelect;
+      // Already at the top, so this press scrolls nothing.
+      await editor.press(up.x, up.y);
+      expect(editor.calls().onSelect).toBeGreaterThan(before);
+      await editor.release(up.x, up.y);
+
+      before = editor.calls().onSelect;
+      await editor.press(up.x, up.y + 1);
+      expect(editor.calls().onSelect).toBeGreaterThan(before);
+      await editor.release(up.x, up.y + 1);
+    });
+
+    it("dims the arrows when the panel loses focus", async () => {
+      const editor = await mountBig();
+      const arrowTone = () => rgbToHex(spanWith(editor.spans(), "▲")!.fg).toLowerCase();
+      expect(arrowTone()).toBe(palette.accent);
+      await editor.setProps({ focused: false });
+      expect(arrowTone()).toBe(palette.textDim);
     });
 
     it("holds the view when the thumb is pressed after a wheel scroll", async () => {
@@ -261,8 +286,19 @@ describe("CodeEditorPanel", () => {
     it("scrolls away from the caret after a Shift+arrow selection", async () => {
       const editor = await mountBig();
       await editor.arrowDown(true);
+      for (let i = 0; i < 6; i++) await editor.scroll(20, 10, "down");
+      expect(topLine(editor)).toBe(7);
+
       await dragToBottom(editor);
+      const down = cellOf(editor, "▼");
+      await editor.release(down.x, down.y - 1);
       expect(editor.frame()).toContain("row100.");
+
+      // The selection (line 1 up to the cell under the caret on line 2) is still
+      // there to type over.
+      await editor.type("Q");
+      expect(editor.frame()).toContain("Qow2.");
+      expect(editor.frame()).not.toContain("row1.");
     });
 
     it("brings the caret back into view on the next key", async () => {
@@ -288,7 +324,6 @@ describe("CodeEditorPanel", () => {
       const right = cellOf(editor, "▶");
       await editor.click(right.x, right.y);
       expect(editor.frame()).not.toContain("row1.");
-      expect(editor.frame()).toContain("ow1.");
       expect(editor.caretVisible()).toBe(false);
 
       const left = cellOf(editor, "◀");

@@ -39,21 +39,20 @@ export class IndependentScrollEditor extends TextareaRenderable {
    * empty selection, as a plain click leaves behind: it selects and paints nothing. It
    * lasts until the next key or paste the editor handles, or a new selection.
    */
-  holdViewport(): void {
+  private _holdViewport(): void {
     this._viewportHeld = true;
     this._restoring = null;
     this._applyHold();
   }
 
-  /** Scroll one axis to a fraction (0..1) of its range, leaving the caret alone. */
-  scrollToFraction(axis: ScrollAxis, fraction: number): void {
-    this._scrollAxisTo(axis, Math.round(fraction * this._maxOffset(axis)));
-  }
-
-  /** Scroll one axis by a number of lines or columns, leaving the caret alone. */
-  scrollByCells(axis: ScrollAxis, delta: number): void {
-    const { offsetX, offsetY } = this.editorView.getViewport();
-    this._scrollAxisTo(axis, (axis === "y" ? offsetY : offsetX) + delta);
+  /** Scroll one axis to a line or column, leaving the caret alone. */
+  scrollAxisTo(axis: ScrollAxis, offset: number): void {
+    const { offsetX, offsetY, width, height } = this.editorView.getViewport();
+    const target = Math.max(0, Math.min(this._maxOffset(axis), offset));
+    if (target === (axis === "y" ? offsetY : offsetX)) return;
+    this._holdViewport();
+    this.editorView.setViewport(axis === "x" ? target : offsetX, axis === "y" ? target : offsetY, width, height, false);
+    this.requestRender();
   }
 
   /**
@@ -62,7 +61,7 @@ export class IndependentScrollEditor extends TextareaRenderable {
    * a tick later), so the offset is re-applied on resize until the next scroll.
    */
   restoreScroll(x: number, y: number): void {
-    this.holdViewport();
+    this._holdViewport();
     this._restoring = { x, y };
     this._applyRestore();
   }
@@ -93,20 +92,15 @@ export class IndependentScrollEditor extends TextareaRenderable {
       : Math.max(0, this.editorView.getLogicalLineInfo().lineWidthColsMax - width);
   }
 
-  private _scrollAxisTo(axis: ScrollAxis, offset: number): void {
-    this.holdViewport();
-    const { offsetX, offsetY, width, height } = this.editorView.getViewport();
-    const target = Math.max(0, Math.min(this._maxOffset(axis), offset));
-    if (target === (axis === "y" ? offsetY : offsetX)) return;
-    this.editorView.setViewport(axis === "x" ? target : offsetX, axis === "y" ? target : offsetY, width, height, false);
-    this.requestRender();
-  }
-
   private _applyHold(): void {
-    // Never replace a real selection. A press on a track or arrow clears it anyway.
-    if (this.hasSelection()) return;
+    const selection = this.getSelection();
+    // A mouse selection never follows the caret, and must keep its anchor mid-drag.
+    if (selection && this._ctx.getSelection()?.isDragging) return;
     // Local, so that `followCursor` is reset too: a Shift+arrow selection leaves it on.
     this.editorView.setLocalSelection(0, 0, 0, 0, undefined, undefined, false, false);
+    if (selection) {
+      this.editorView.setSelection(selection.start, selection.end, this._selectionBg, this._selectionFg);
+    }
   }
 
   /** End the hold, so the view follows the caret again. */
@@ -131,7 +125,7 @@ export class IndependentScrollEditor extends TextareaRenderable {
 
   onSelectionChanged(selection: Selection | null): boolean {
     // A new selection takes over from the hold. A cleared one (the renderer
-    // clears it after a press on the track) must not take the hold with it.
+    // clears it after a press on a tab) must not take the hold with it.
     if (selection?.isActive) {
       this._viewportHeld = false;
       this._restoring = null;
@@ -143,7 +137,7 @@ export class IndependentScrollEditor extends TextareaRenderable {
 
   protected handleScroll(event: MouseEvent): void {
     if (!event.scroll) return;
-    this.holdViewport();
+    this._holdViewport();
     const { delta } = event.scroll;
     const direction = wheelDirection(event);
     const viewport = this.editorView.getViewport();

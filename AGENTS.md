@@ -6,7 +6,7 @@
 the docs are the authoritative description of the custom approaches, and they
 describe what the code actually does. The docs, and what each covers:
 
-- `docs/code-editor-panel.md` — the code editor panel's **custom scrollbars**,
+- `docs/code-editor-panel.md` — the code editor panel's **scrollbars**,
   **sticky line-number gutter**, and **focus** state.
 - `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
   cursor** channels, **focus** state, and **native** scrollbar.
@@ -97,20 +97,13 @@ view is composed of two panels. Read this before touching them.
   buffer and paints each token through a `SyntaxStyle` built from
   `src/syntax.ts` (`syntaxStyles`), mapped to ids via `src/token-style.ts`
   (`tokenStyleId`).
-- Scrollbars are **custom, non-native**: the panel draws its own track/thumb —
-  dim track box (`palette.muted`), bright thumb (accent when focused, muted when
-  unfocused); vertical track on the right edge, horizontal track on the bottom
-  edge. A track is only drawn when that axis can actually scroll (content
-  larger than the viewport); an axis that fits shows no strip at all. The
-  native textarea exposes no "scrolled" event, so the panel **polls** the
-  textarea's viewport on a shared animation tick (`SCROLL_POLL_FPS = 30`) and
-  the track is three flex segments whose grow weights are the line/column
-  counts (above, visible, below).
-- The track's arrow buttons (▲▼◀▶) are visible in **both** focus states: accent
-  when focused, `palette.textDim` when unfocused — never the same tone as the
-  track, so they can't disappear into the rail.
-- Clicking a track jumps the scroll there; mouse coordinates are absolute
-  terminal cells, so the track's origin is subtracted.
+- Scrollbars are OpenTUI's **native** `ScrollBarRenderable` (`<scroll-bar>`), one per
+  axis, the same component the file tree's `<scrollbox>` uses. Do not hand-draw
+  tracks. The native textarea exposes no "scrolled" event, so the panel **polls** its
+  viewport on a shared animation tick (`SCROLL_POLL_FPS = 30`) and copies it into the
+  bars; a bar's `onChange` scrolls the editor. A bar hides itself when its axis fits.
+- The arrow buttons (▲▼◀▶) are visible in **both** focus states: accent when focused,
+  `palette.textDim` when unfocused — never the same tone as the track.
 - **Scrolling is decoupled from the caret** by `IndependentScrollEditor`
   (`src/components/ui-elements/IndependentScrollEditor.ts`), a subclass of OpenTUI's
   `TextareaRenderable`, and it exists only for this editor. The stock textarea couples
@@ -120,12 +113,13 @@ view is composed of two panels. Read this before touching them.
   makes passes `moveCursor = false` and it drops both nudges, so the viewport moves and
   the caret does not. **The component's purpose is control:** it lets the editor decide,
   per interaction, when to scroll *with* the caret in mind and when *not* — pointer-
-  driven scrolling (wheel, track/thumb drag, arrow nudge) moves the window over the
+  driven scrolling (wheel, track/thumb drag, arrow press) moves the window over the
   document while the caret stays anchored to its document position, while caret-driven
   interactions (typing, cursor movement, selection dragging) keep the caret visible. The
-  scrollbars scroll through its `scrollToFraction` / `scrollByCells`, never through
-  `setViewport` directly. After any wheel or scrollbar scroll it holds the viewport until the next key, paste,
-  click in the text, or tab switch. The caret-independent scroll *policy* lives in the renderable, so the panel never
+  scrollbars scroll through its `scrollAxisTo`, never through `setViewport` directly.
+  After any wheel or scrollbar scroll it holds the viewport until the next key, paste,
+  click in the text, or tab switch. The caret-independent scroll *policy* lives in the
+  renderable, so the panel never
   re-derives a caret-coupled scroll of its own.
 - **When no file is open there is nothing to edit, so the editor renders empty.**
   With no active tab the panel shows an empty, dimmed surface — no gutter, no
@@ -194,14 +188,12 @@ change**, so the docs always describe what the code actually does. A custom
 approach without a doc is incomplete work.
 
 Current custom approaches and their docs:
-- `docs/code-editor-panel.md` — the code editor panel's **custom scrollbars**,
-  **sticky line-number gutter**, and **focus** state. OpenTUI's `<textarea>` ships
-  no scrollbar (and no "scrolled" event), so the panel paints its own
-  track/thumb and gutter and polls the viewport to keep them in step.
+- `docs/code-editor-panel.md` — the code editor panel's **caret-independent
+  scrolling**, **sticky line-number gutter**, **focus** state, and how the native
+  scrollbars are wired to a `<textarea>` that ships none.
 - `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
   cursor** channels, **focus** state, and **native** scrollbar. The panel colors
-  the native `<scrollbox>`'s scrollbar through `verticalScrollbarOptions`, the
-  mirror of the editor's custom one.
+  the native `<scrollbox>`'s scrollbar through `verticalScrollbarOptions`.
 - `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
   `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
 
