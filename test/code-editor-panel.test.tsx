@@ -169,6 +169,17 @@ describe("CodeEditorPanel", () => {
       return { x: [...row.slice(0, row.indexOf(text))].length, y };
     }
 
+    /** One row of the frame, cell by cell, with its colors. */
+    function rowCells(editor: EditorHarness, y: number): Array<{ char: string; fg: string; bg: string }> {
+      return editor.spans().lines[y]!.spans.flatMap((span) =>
+        [...span.text].map((char) => ({
+          char,
+          fg: rgbToHex(span.fg).toLowerCase(),
+          bg: rgbToHex(span.bg).toLowerCase(),
+        })),
+      );
+    }
+
     /** The first line number in the gutter. */
     function topLine(editor: EditorHarness): number {
       const match = editor.frame().match(/│\s+(\d+)\s/);
@@ -229,14 +240,35 @@ describe("CodeEditorPanel", () => {
       const editor = await mountBig();
       const left = cellOf(editor, "◀");
       const right = cellOf(editor, "▶");
-      const cells = editor.spans().lines[left.y]!.spans.flatMap((span) =>
-        [...span.text].map((char) => ({ char, bg: rgbToHex(span.bg).toLowerCase() })),
-      );
+      const cells = rowCells(editor, left.y);
       for (const gap of [left.x + 1, right.x - 1]) {
-        expect(cells[gap]).toEqual({ char: " ", bg: palette.surfaceFocus });
+        expect(cells[gap]).toMatchObject({ char: " ", bg: palette.surfaceFocus });
       }
-      expect(cells[left.x + 2]!.char).toBe("█");
-      expect(cells[right.x - 2]!.bg).toBe(palette.muted);
+      expect(cells[left.x + 2]!.char).toBe("▄");
+      expect(cells[right.x - 2]!.char).toBe("▄");
+    });
+
+    it("draws the horizontal track and thumb at half height", async () => {
+      const editor = await mountBig();
+      const left = cellOf(editor, "◀");
+      const right = cellOf(editor, "▶");
+      const track = () => rowCells(editor, left.y).slice(left.x + 2, right.x - 1);
+      const thumbCells = () => track().flatMap(({ fg }, i) => (fg === palette.accent ? [i] : []));
+
+      const atStart = thumbCells();
+      expect(track().every(({ char, bg }) => char === "▄" && bg === palette.surfaceFocus)).toBe(true);
+      expect(track().at(-1)!.fg).toBe(palette.muted);
+      expect(atStart[0]).toBe(0);
+
+      await editor.press(left.x + 2, left.y);
+      await editor.dragTo(right.x - 2, left.y);
+      await editor.release(right.x - 2, left.y);
+      const atEnd = thumbCells();
+      expect(atEnd.at(-1)).toBe(track().length - 1);
+      expect(atEnd.length).toBe(atStart.length);
+
+      await editor.setProps({ focused: false });
+      expect(track().every(({ char, bg }) => char === "▄" && bg === palette.panel)).toBe(true);
     });
 
     it("dims the arrows when the panel loses focus", async () => {
@@ -388,11 +420,11 @@ describe("CodeEditorPanel", () => {
         // 100 columns, less than twice the panel's width.
         const wide = mockFile("wide.ts", "x".repeat(100));
         harness = await mountEditor({ tabs: [wide], activePath: wide.path });
-        const row = harness.frame().split("\n").find((line) => line.includes("◀"))!;
-        const track = [...row].slice([...row].indexOf("◀") + 2, [...row].indexOf("▶") - 1);
-        const size = track.reduce((sum, cell) => sum + (cell === "█" ? 1 : cell === "▌" || cell === "▐" ? 0.5 : 0), 0);
+        const left = cellOf(harness, "◀");
+        const track = rowCells(harness, left.y).slice(left.x + 2, cellOf(harness, "▶").x - 1);
+        const size = track.filter(({ fg }) => fg === palette.accent).length;
         const visible = harness.frame().match(/x{20,}/)![0].length;
-        expect(Math.abs(size - (track.length * visible) / 100)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(size - (track.length * visible) / 100)).toBeLessThan(1);
       });
     });
 

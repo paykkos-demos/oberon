@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { extend, useRenderer, useAnimationTick } from "@opentui/react";
-import { ScrollBarRenderable, SyntaxStyle, type MouseEvent } from "@opentui/core";
+import {
+  ScrollBarRenderable,
+  SyntaxStyle,
+  parseColor,
+  type MouseEvent,
+  type OptimizedBuffer,
+  type SliderRenderable,
+} from "@opentui/core";
 import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
@@ -55,6 +62,28 @@ function syncBar(bar: ScrollBarRenderable | null, scrollSize: number, viewportSi
     slider.max = scrollSize;
     slider.viewPortSize = viewportSize;
     slider.max = range;
+  }
+}
+
+/**
+ * Redraw a horizontal slider at half a cell's height, as the lower half block. A
+ * cell is about twice as tall as it is wide, so this matches the thickness of the
+ * vertical bar. The thumb is placed as the slider places its own, in half columns,
+ * then rounded to whole ones: a cell holds two colors, and the surface above the
+ * bar already takes one.
+ */
+function paintSlim(slider: SliderRenderable, buffer: OptimizedBuffer, surface: string): void {
+  const { x, y, width, min, max, value, viewPortSize } = slider;
+  const range = max - min;
+  const halves = 2 * width;
+  const size = range > 0 ? Math.max(1, Math.floor((halves * viewPortSize) / (range + viewPortSize))) : halves;
+  const offset = range > 0 ? Math.round(((value - min) / range) * (halves - size)) : 0;
+  const cells = Math.ceil(size / 2);
+  const start = Math.min(width - cells, Math.floor(offset / 2));
+  const background = parseColor(surface);
+  for (let i = 0; i < width; i++) {
+    const inThumb = i >= start && i < start + cells;
+    buffer.setCell(x + i, y, "▄", inThumb ? slider.foregroundColor : slider.backgroundColor, background);
   }
 }
 
@@ -272,8 +301,15 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
   // ▲▼ leave a sliver of their tall cell empty, but ◀▶ fill their narrow one and
   // touch the track, so the horizontal track gets a one-column gap at each end.
   const horizontalTrackOptions = useMemo(
-    () => ({ ...barOptions.trackOptions, marginLeft: 1, marginRight: 1 }),
-    [barOptions],
+    () => ({
+      ...barOptions.trackOptions,
+      marginLeft: 1,
+      marginRight: 1,
+      renderAfter(this: SliderRenderable, buffer: OptimizedBuffer) {
+        paintSlim(this, buffer, backgroundColor);
+      },
+    }),
+    [barOptions, backgroundColor],
   );
 
   const gutterDigits = scroll.totalLines > 0 ? Math.floor(Math.log10(scroll.totalLines)) + 1 : 1;

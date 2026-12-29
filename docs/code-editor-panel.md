@@ -73,6 +73,19 @@ the two:
   bar also fires `onChange` when the tick sets it, so `syncingRef` marks those
   changes and they are ignored.
 
+### The slim horizontal track
+
+A terminal cell is about twice as tall as it is wide, so a full-height horizontal
+track looks twice as thick as the vertical one. The panel redraws it at half height:
+a `renderAfter` hook on the horizontal bar's slider (`paintSlim`) paints every cell as
+`▄`, in the thumb's or the track's color, over the panel's surface. Only the drawing
+is custom; the native slider still handles the mouse.
+
+- A paint hook can't read the frame back, so `paintSlim` places the thumb from the
+  slider's own `value`, `min`, `max` and `viewPortSize`, with the native formula.
+- The thumb moves in whole columns here, not halves: a cell holds two colors, and the
+  surface above the bar takes one.
+
 ### Interaction
 
 The behavior is the native component's, the same as in the file tree:

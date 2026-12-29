@@ -99,7 +99,8 @@ view is composed of two panels. Read this before touching them.
   (`tokenStyleId`).
 - Scrollbars are OpenTUI's **native** `ScrollBarRenderable` (`<scroll-bar>`), one per
   axis, the same component the file tree's `<scrollbox>` uses. Do not hand-draw
-  tracks. The native textarea exposes no "scrolled" event, so the panel **polls** its
+  tracks; the one exception is `paintSlim`, a paint hook that redraws the horizontal
+  bar at half height to match the vertical one. The native textarea exposes no "scrolled" event, so the panel **polls** its
   viewport on a shared animation tick (`SCROLL_POLL_FPS = 30`) and copies it into the
   bars; a bar's `onChange` scrolls the editor. A bar hides itself when its axis fits.
 - The arrow buttons (▲▼◀▶) are visible in **both** focus states: accent when focused,
