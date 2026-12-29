@@ -64,6 +64,9 @@ the two:
   each bar's `scrollSize`, `viewportSize` and `scrollPosition` (`syncBar`). It sets
   them directly, not through React props, so a late render can't push an old position
   back into the editor.
+  `syncBar` also corrects the thumb's size. The slider caps its `viewPortSize` to the
+  scroll range at the moment it is set and never revisits it, which leaves the thumb
+  too small for a file under twice the viewport, or after a tab that fits.
 - **Bars → textarea.** A bar's `onChange` calls the renderable's `scrollAxisTo`. The
   bar also fires `onChange` when the tick sets it, so `syncingRef` marks those
   changes and they are ignored.

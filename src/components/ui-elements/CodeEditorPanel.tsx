@@ -46,6 +46,16 @@ function syncBar(bar: ScrollBarRenderable | null, scrollSize: number, viewportSi
   bar.scrollSize = scrollSize;
   bar.viewportSize = viewportSize;
   bar.scrollPosition = position;
+  // The slider caps its viewport size to the scroll range it has when the size is
+  // set, and never revisits it, so the thumb comes out too small for content under
+  // twice the viewport or after a smaller file. Set it against the full size.
+  const { slider } = bar;
+  if (scrollSize > viewportSize && slider.viewPortSize !== viewportSize) {
+    const range = slider.max;
+    slider.max = scrollSize;
+    slider.viewPortSize = viewportSize;
+    slider.max = range;
+  }
 }
 
 export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, carets, onActivate, onClose, onContent, onScrollOffset, onCaret, onSelect }: CodeEditorPanelProps) {

@@ -332,6 +332,56 @@ describe("CodeEditorPanel", () => {
       expect(editor.caretVisible()).toBe(true);
     });
 
+    describe("thumb size", () => {
+      /** The vertical thumb's length and its track's, in cells. */
+      function thumb(editor: EditorHarness): { size: number; track: number } {
+        const up = cellOf(editor, "▲");
+        const down = cellOf(editor, "▼");
+        const rows = editor.frame().split("\n").slice(up.y + 1, down.y);
+        const cells = rows.map((row) => [...row][up.x]);
+        const size = cells.reduce((sum, cell) => sum + (cell === "█" ? 1 : cell === "▀" || cell === "▄" ? 0.5 : 0), 0);
+        return { size, track: cells.length };
+      }
+
+      /** Assert the thumb takes the share of the track that the visible rows take of the file. */
+      function expectProportional(editor: EditorHarness, lines: number): void {
+        const visible = editor.frame().match(/line\d+\./g)!.length;
+        const { size, track } = thumb(editor);
+        // The thumb is drawn in half cells, rounded down.
+        expect(Math.abs(size - (track * visible) / lines)).toBeLessThanOrEqual(0.5);
+      }
+
+      const file = (lines: number) =>
+        mockFile(`${lines}.ts`, Array.from({ length: lines }, (_, i) => `line${i + 1}.`).join("\n"));
+
+      it("matches the visible share of the file", async () => {
+        for (const lines of [25, 30, 60]) {
+          harness = await mountEditor({ tabs: [file(lines)], activePath: `/mock/${lines}.ts` });
+          expectProportional(harness, lines);
+          await harness.unmount();
+          harness = null;
+        }
+      });
+
+      it("stays right after a tab that fits the panel", async () => {
+        const tabs = [file(3), file(60)];
+        harness = await mountEditor({ tabs, activePath: tabs[0]!.path });
+        await harness.setProps({ activePath: tabs[1]!.path });
+        expectProportional(harness, 60);
+      });
+
+      it("covers the visible share of the columns too", async () => {
+        // 100 columns, less than twice the panel's width.
+        const wide = mockFile("wide.ts", "x".repeat(100));
+        harness = await mountEditor({ tabs: [wide], activePath: wide.path });
+        const row = harness.frame().split("\n").find((line) => line.includes("◀"))!;
+        const track = [...row].slice([...row].indexOf("◀") + 1, [...row].indexOf("▶"));
+        const size = track.reduce((sum, cell) => sum + (cell === "█" ? 1 : cell === "▌" || cell === "▐" ? 0.5 : 0), 0);
+        const visible = harness.frame().match(/x{20,}/)![0].length;
+        expect(Math.abs(size - (track.length * visible) / 100)).toBeLessThanOrEqual(0.5);
+      });
+    });
+
     describe("across tab switches", () => {
       const small = mockFile("small.ts", "small file\n");
       const other = mockFile("other.ts", Array.from({ length: 60 }, (_, i) => `other${i + 1}.`).join("\n"));
