@@ -18,7 +18,7 @@ import { act } from "react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { CodeEditorPanel, type CodeEditorPanelProps } from "../../src/components/ui-elements/CodeEditorPanel";
-import type { EditorTab, ScrollOffset } from "../../src/store/editor";
+import type { CaretPosition, EditorTab, ScrollOffset } from "../../src/store/editor";
 
 /**
  * The panel's scroll poll runs on a 30 fps animation tick. Waiting two periods
@@ -38,6 +38,8 @@ export interface RecordedEditorCalls {
   onContent: string[];
   /** Offsets passed to `onScrollOffset`, in order. */
   onScrollOffset: Array<{ path: string; offset: ScrollOffset }>;
+  /** Carets passed to `onCaret`, in order. */
+  onCaret: Array<{ path: string; caret: CaretPosition }>;
   /** How many times `onSelect` fired. */
   onSelect: number;
 }
@@ -121,6 +123,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     onClose: [],
     onContent: [],
     onScrollOffset: [],
+    onCaret: [],
     onSelect: 0,
   };
 
@@ -129,6 +132,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     tabs,
     activePath,
     scrollOffsets,
+    carets: {},
     onActivate: (path) => {
       recorded.onActivate.push(path);
     },
@@ -140,6 +144,9 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     },
     onScrollOffset: (path, offset) => {
       recorded.onScrollOffset.push({ path, offset });
+    },
+    onCaret: (path, caret) => {
+      recorded.onCaret.push({ path, caret });
     },
     onSelect: () => {
       recorded.onSelect += 1;

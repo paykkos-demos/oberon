@@ -160,12 +160,13 @@ describe("CodeEditorPanel", () => {
       return harness;
     }
 
-    /** The cell of a glyph in the frame. */
-    function cellOf(editor: EditorHarness, glyph: string): { x: number; y: number } {
+    /** The cell where a glyph or text first appears in the frame. */
+    function cellOf(editor: EditorHarness, text: string): { x: number; y: number } {
       const rows = editor.frame().split("\n");
-      const y = rows.findIndex((row) => row.includes(glyph));
+      const y = rows.findIndex((row) => row.includes(text));
       expect(y).toBeGreaterThanOrEqual(0);
-      return { x: [...rows[y]!].indexOf(glyph), y };
+      const row = rows[y]!;
+      return { x: [...row.slice(0, row.indexOf(text))].length, y };
     }
 
     /** The first line number in the gutter. */
@@ -300,12 +301,13 @@ describe("CodeEditorPanel", () => {
       const small = mockFile("small.ts", "small file\n");
       const other = mockFile("other.ts", Array.from({ length: 60 }, (_, i) => `other${i + 1}.`).join("\n"));
 
-      /** Switch tabs the way the view does: saved offsets come back as props. */
+      /** Switch tabs the way the view does: saved positions come back as props. */
       async function switchTo(editor: EditorHarness, tab: EditorTab): Promise<void> {
         const scrollOffsets = Object.fromEntries(
           editor.calls().onScrollOffset.map(({ path, offset }) => [path, offset]),
         );
-        await editor.setProps({ activePath: tab.path, scrollOffsets });
+        const carets = Object.fromEntries(editor.calls().onCaret.map(({ path, caret }) => [path, caret]));
+        await editor.setProps({ activePath: tab.path, scrollOffsets, carets });
       }
 
       async function mountTabs(): Promise<EditorHarness> {
@@ -346,6 +348,39 @@ describe("CodeEditorPanel", () => {
         expect(editor.frame()).toContain("small file");
         await switchTo(editor, big);
         expect(editor.frame()).toBe(atEnd);
+      });
+
+      it("restores a visible caret, and types where it was left", async () => {
+        const editor = await mountTabs();
+        for (let i = 0; i < 12; i++) await editor.scroll(20, 10, "down");
+        const row20 = cellOf(editor, "row20.");
+        await editor.click(row20.x + 3, row20.y);
+        const before = editor.frame();
+
+        await switchTo(editor, other);
+        await switchTo(editor, big);
+        expect(editor.frame()).toBe(before);
+        expect(editor.caretVisible()).toBe(true);
+
+        await editor.type("Q");
+        expect(editor.frame()).toContain("rowQ20.");
+        expect(topLine(editor)).toBe(13);
+      });
+
+      it("restores a caret that was scrolled out of view", async () => {
+        const editor = await mountTabs();
+        const row5 = cellOf(editor, "row5.");
+        await editor.click(row5.x + 3, row5.y);
+        for (let i = 0; i < 40; i++) await editor.scroll(20, 10, "down");
+
+        await switchTo(editor, small);
+        await switchTo(editor, big);
+        expect(topLine(editor)).toBe(41);
+        expect(editor.caretVisible()).toBe(false);
+
+        await editor.type("Q");
+        expect(editor.frame()).toContain("rowQ5.");
+        expect(editor.caretVisible()).toBe(true);
       });
 
       it("scrolls on from the restored position", async () => {

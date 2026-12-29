@@ -188,19 +188,20 @@ back to the caret. It ends when:
 - a new selection or a click in the text replaces it;
 - the panel loads another tab (`releaseViewport()`).
 
-### Scroll position per tab
+### Scroll position and caret per tab
 
 When the active tab changes, the panel saves the outgoing tab's offset through
-`onScrollOffset` (the editor store's `scrollOffsets`), loads the incoming buffer,
-and restores its saved offset with `restoreScroll`. A tab with no saved offset opens
-at the top. Closing a tab drops its offset.
+`onScrollOffset` and its caret through `onCaret` (the editor store's `scrollOffsets`
+and `carets`). It then loads the incoming buffer, puts the caret back with
+`setCursor`, and restores the offset with `restoreScroll`. A tab with nothing saved
+opens at the top with the caret at the start. Closing a tab drops both.
 
-Loading a buffer puts the caret at the start of the file, so the restored position
-needs the hold too: without it the first render would scroll back to line 1. The
+The caret goes first and the offset second, because the tab may have been left with
+its caret scrolled out of view. The restored offset needs the hold for the same
+reason: without it the first render would scroll back to the caret. The
 viewport can also change size a tick after the load, when the gutter and the tracks
 are laid out for the new file. `restoreScroll` therefore remembers its target and
 re-applies it on resize, until the next scroll, handled key, paste or selection.
-Only the scroll position is kept per tab, not the caret's.
 
 ### The caret-visibility flag
 

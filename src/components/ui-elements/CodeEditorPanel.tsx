@@ -5,7 +5,7 @@ import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import { syntaxStyles } from "../../syntax";
 import { palette } from "../../theme";
 import { tokenStyleId } from "../../token-style";
-import type { EditorTab, ScrollOffset } from "../../store/editor";
+import type { CaretPosition, EditorTab, ScrollOffset } from "../../store/editor";
 import { TabBar } from "./TabBar";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
@@ -33,14 +33,16 @@ export interface CodeEditorPanelProps {
   tabs: EditorTab[];
   activePath: string | null;
   scrollOffsets: Record<string, ScrollOffset>;
+  carets: Record<string, CaretPosition>;
   onActivate: (path: string) => void;
   onClose: (path: string) => void;
   onContent: (content: string) => void;
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
+  onCaret: (path: string, caret: CaretPosition) => void;
   onSelect: () => void;
 }
 
-export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onActivate, onClose, onContent, onScrollOffset, onSelect }: CodeEditorPanelProps) {
+export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, carets, onActivate, onClose, onContent, onScrollOffset, onCaret, onSelect }: CodeEditorPanelProps) {
   const renderer = useRenderer();
   const activeTab = tabs.find((t) => t.path === activePath);
   const content = activeTab?.content ?? "";
@@ -62,6 +64,8 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
   onContentRef.current = onContent;
   const onScrollOffsetRef = useRef(onScrollOffset);
   onScrollOffsetRef.current = onScrollOffset;
+  const onCaretRef = useRef(onCaret);
+  onCaretRef.current = onCaret;
   const loadedPathRef = useRef<string | null>(null);
 
   const borderColor = focused ? palette.highlight : palette.borderDim;
@@ -190,11 +194,15 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
       if (outgoing !== null) {
         const vp = view.getViewport();
         onScrollOffsetRef.current(outgoing, { x: vp.offsetX, y: vp.offsetY });
+        const { row, col } = textarea.logicalCursor;
+        onCaretRef.current(outgoing, { row, col });
       }
       textarea.releaseViewport();
       textarea.editBuffer.setText(content);
       loadedPathRef.current = activePath;
       if (activePath !== null) {
+        const caret = carets[activePath];
+        if (caret) textarea.setCursor(caret.row, caret.col);
         const saved = scrollOffsets[activePath];
         if (saved) textarea.restoreScroll(saved.x, saved.y);
         const cached = highlightCacheRef.current[activePath];
@@ -216,6 +224,8 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, onAc
       if (path !== null && textarea) {
         const vp = textarea.editorView.getViewport();
         onScrollOffsetRef.current(path, { x: vp.offsetX, y: vp.offsetY });
+        const { row, col } = textarea.logicalCursor;
+        onCaretRef.current(path, { row, col });
       }
     };
   }, []);
