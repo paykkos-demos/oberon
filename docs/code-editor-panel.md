@@ -73,6 +73,14 @@ the two:
   bar also fires `onChange` when the tick sets it, so `syncingRef` marks those
   changes and they are ignored.
 
+### Spacing
+
+Each bar has a margin of one empty cell on every side (`BAR_MARGIN`), so it doesn't
+touch the text, the border or the other bar. The horizontal bar drops its right
+margin while the vertical bar is showing, because that bar's left margin already
+separates the two. A hidden bar takes its margin with it, so a file that fits still
+gets the full panel.
+
 ### The slim horizontal track
 
 A terminal cell is about twice as tall as it is wide, so a full-height horizontal

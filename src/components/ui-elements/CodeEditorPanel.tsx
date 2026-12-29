@@ -22,6 +22,7 @@ extend({ "scroll-bar": ScrollBarRenderable });
 const DEBOUNCE_MS = 150;
 const SCROLL_POLL_FPS = 30;
 const GUTTER_PADDING = 1;
+const BAR_MARGIN = 1;
 
 interface ScrollSample {
   offsetY: number;
@@ -400,6 +401,9 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
             orientation="horizontal"
             showArrows
             height={1}
+            margin={BAR_MARGIN}
+            // The vertical bar's own margin already separates the two.
+            marginRight={scroll.totalLines > scroll.height ? 0 : BAR_MARGIN}
             flexShrink={0}
             onChange={scrollHorizontal}
             arrowOptions={barOptions.arrowOptions}
@@ -411,6 +415,7 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
           orientation="vertical"
           showArrows
           width={1}
+          margin={BAR_MARGIN}
           flexShrink={0}
           onChange={scrollVertical}
           {...barOptions}
