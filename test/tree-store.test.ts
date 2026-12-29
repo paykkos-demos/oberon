@@ -1,0 +1,70 @@
+import { afterAll, beforeEach, describe, expect, it } from "bun:test";
+import fs from "node:fs";
+import path from "node:path";
+import { isExcluded } from "../src/config";
+import { useTreeStore } from "../src/store/tree";
+import { matchGlob } from "../src/utils/glob";
+import { createTempProject } from "./utils/temp-project";
+
+describe("tree store", () => {
+  const root = createTempProject();
+  const store = () => useTreeStore.getState();
+  const rows = () => store().entries.map(({ name, depth }) => `${"  ".repeat(depth)}${name}`);
+
+  beforeEach(() => store().openFolder(root));
+  afterAll(() => store().openFolder(process.cwd()));
+
+  it("lists folders first, without regard to case, and hides .git", () => {
+    expect(store().root).toBe(root);
+    expect(rows()).toEqual(["alpha", "Zeta", ".gitignore", "b.ts", "ignored.log", "README.md"]);
+  });
+
+  it("marks the files git ignores", () => {
+    expect(store().entries.filter(({ ignored }) => ignored).map(({ name }) => name)).toEqual(["ignored.log"]);
+  });
+
+  it("shows nested folders while every parent is open", () => {
+    store().toggle(path.join(root, "alpha"));
+    store().toggle(path.join(root, "alpha/inner"));
+    expect(rows().slice(0, 5)).toEqual(["alpha", "  inner", "    deep.ts", "  one.ts", "Zeta"]);
+    store().toggle(path.join(root, "alpha"));
+    expect(rows().slice(0, 2)).toEqual(["alpha", "Zeta"]);
+    expect(store().openPaths.has(path.join(root, "alpha/inner"))).toBe(true);
+  });
+
+  it("picks up a new file on disk", async () => {
+    const file = path.join(root, "new.txt");
+    await Bun.sleep(100);
+    fs.writeFileSync(file, "");
+    for (let i = 0; i < 40 && !rows().includes("new.txt"); i++) await Bun.sleep(50);
+    expect(rows()).toContain("new.txt");
+    fs.rmSync(file);
+  });
+});
+
+describe("hidden paths", () => {
+  it("hides version control folders at any depth", () => {
+    expect([".git", "a/b/.svn", ".hg"].every(isExcluded)).toBe(true);
+    expect([".gitignore", "git", "a/.github"].some(isExcluded)).toBe(false);
+  });
+
+  it("matches glob patterns", () => {
+    const cases: Array<[pattern: string, path: string, matches: boolean]> = [
+      ["**/*.ts", "a/b/c.ts", true],
+      ["**/*.ts", "c.ts", true],
+      ["*.ts", "a/c.ts", false],
+      ["a/**", "a/b/c", true],
+      ["file?.txt", "file1.txt", true],
+      ["file[0-9].txt", "filex.txt", false],
+      ["file[!0-9].txt", "filex.txt", true],
+      ["*.{js,{ts,tsx}}", "a.tsx", true],
+      ["*.{js,ts}", "a.css", false],
+      ["a.b", "axb", false],
+      ["a[b", "a[b", true],
+      ["a{b", "a{b", true],
+    ];
+    for (const [pattern, target, matches] of cases) {
+      expect([pattern, target, matchGlob(pattern, target)]).toEqual([pattern, target, matches]);
+    }
+  });
+});
