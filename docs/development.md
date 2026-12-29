@@ -19,9 +19,6 @@
 settings: the default rules, the rules that need type information, and a failing run on
 any warning. `bun lint --explain <rule>` describes a rule.
 
-`.githooks/pre-commit` lints the staged files and stops the commit if there is a problem.
-`bun install` turns the hook on. With an older Bun, the hook only prints a warning.
-
 React's `exhaustive-deps` rule wants every value a hook uses in its dependency list. For
 a callback that should not restart an effect, pass it through `useLatest`
 (`src/shared/use-latest.ts`) and list the ref.
