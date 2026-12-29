@@ -7,7 +7,7 @@ bun install
 bun run start
 ```
 
-Oberon opens the folder you start it in. The welcome screen shows a looping video and a
+Oberon opens the folder you start it in. The welcome screen shows a moving space scene and a
 **Continue** button: click it, or press Enter or Space.
 
 Ctrl+Q quits. While the File menu is open, close the menu first.

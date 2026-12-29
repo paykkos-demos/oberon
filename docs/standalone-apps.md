@@ -44,7 +44,7 @@ whose license requires it, and so do WezTerm and its fonts. In `Oberon.app` it i
 
 Embedded files are in a different place than in the source tree. Read them through
 `src/shared/asset-paths.ts`, and add new ones to `assets` in `scripts/build.ts` too. Native
-code cannot open them: pass it `fileOnDisk(path)` from `src/shared/file-on-disk.ts`.
+code cannot open them: read the file and pass its bytes.
 
 ## The bundled terminal
 
@@ -67,7 +67,7 @@ To update WezTerm, change the version and the checksums in `scripts/wezterm.ts`.
 
 ## The icon
 
-The icon shows Uranus' moon Oberon, from the Blender scene of the welcome video.
+The icon shows Uranus' moon Oberon, from the same Blender scene as the welcome screen.
 `assets/icon/icon.svg` adds the background and the stars. `scripts/icon.ts` draws every
 size, `scripts/mac-app.ts` adds them to `Oberon.app`, and `scripts/windows-app.ts` puts the
 icon and the name into `Oberon.exe`.

@@ -27,23 +27,37 @@ always the same object. The repaint counter is part of the cache key: bumping it
 a resize produces new PNG objects. Components that show icons call `useRepaintToken()`
 so they render again.
 
-## Welcome video
+## Welcome scene
 
-`WelcomeView` plays `assets/welcome.mp4` in a loop with OpenTUI's `<video>`. It is
-silent: `audio={false}` keeps OpenTUI from opening an audio device. If the video cannot
-be played, its place stays empty and the screen still works.
+The welcome screen draws its picture live, 30 times per second. There is no video file.
 
-To replace the video, run:
+| File in `src/welcome/` | Job |
+|---|---|
+| `WelcomeScene.tsx` | Runs the animation and gives each frame to an `<image>` |
+| `scene-size.ts` | Picks the size of the frames |
+| `layers.ts` | Loads the pictures of the stars, Uranus and Oberon at that size |
+| `scene.ts` | Moves the pictures and draws them over each other |
+| `crt-screen.ts` | Calculates the curved glass, color fringes and dark edges once per size |
+| `crt.ts` | Adds scanlines, noise, afterglow, the switch-on effect and a short glitch |
+
+- Closer pictures move further, which gives the scene depth. The movements have different
+  lengths, so the scene does not visibly repeat.
+- `Layer` pixels have their colors already multiplied by the alpha. Otherwise the edges
+  of the planet and the moon get a dark or bright rim when they are scaled.
+- A frame has a whole number of real pixels for each of its own, about 192 rows in total.
+  Uneven scaling would make the scanlines look striped.
+- Black becomes `palette.background`, so the edges blend into the screen.
+- Frames go through OpenTUI's `NativeImagePool`, which reuses its memory. Without a free
+  slot, the frame is skipped.
+- A resize that changes the pixel size loads the pictures again. The animation continues
+  where it was.
+
+Speeds, sizes and positions are in `drawScene`, and the strength of the CRT effects is in
+the constants of `crt.ts` and `crt-screen.ts`.
+
+The pictures are rendered from the Blender scene. To render the stars and Uranus again, run
+the command below. The moon is the picture from the [app icon](standalone-apps.md#the-icon).
 
 ```bash
-bun assets/prepare-video.ts <video>
+blender -b --factory-startup blender/oberon_uranus_v3.blend -P assets/welcome/render-layers.py
 ```
-
-The script writes `assets/welcome.mp4`. It raises the video's black to
-`palette.background`, so its edges blend into the screen. Run it again with the original
-video when that color changes. The current original is
-`assets/oberon_uranus_crt_slow.mp4`.
-
-OpenTUI's video code cannot read a file inside a standalone app. There, `fileOnDisk`
-(`src/shared/file-on-disk.ts`) writes the video to a private temporary folder and deletes
-it when Oberon exits.

@@ -12,7 +12,7 @@
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
 - `docs/syntax-highlighting.md` — tokens, styles and the Markdown corrections.
-- `docs/icons-and-images.md` — file icons and the welcome video.
+- `docs/icons-and-images.md` — file icons and the welcome scene.
 - `docs/user-guide.md` — what the app does for its user, and its current limits.
 - `docs/standalone-apps.md` — building the apps for each platform, their terminal, and embedded files.
 - `docs/development.md` — commands, tests and common changes.
