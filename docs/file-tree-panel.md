@@ -118,8 +118,19 @@ The panel uses the native `<scrollbox>` and colors its scrollbar through
 - The **thumb** and the **arrows** (▲▼) take the accent (`palette.accent`) when
   focused and `palette.textDim` when unfocused, so they never disappear into the
   rail.
+- The part **under the pointer** (one arrow, or the thumb) takes `palette.highlight`,
+  focused or not. The bare track has no hover. A dragged thumb stays highlighted
+  until the button is released, even when the pointer leaves the bar.
 
-The code editor panel uses the same native scrollbar component with the same tones,
+The scrollbar is not an element of its own, so the panel works out the hovered part
+from the pointer's position and the bar's geometry (`onScrollBoxMouse`). The thumb's
+color goes through `trackOptions`. `arrowOptions` colors both arrows alike, so the
+hovered arrow is painted over by `paintHoveredArrow`. The scrollbox draws its bar
+after its own paint hooks, so that hook sits on a one-cell box that comes after the
+scrollbox, on the panel's border corner.
+
+The colors and the thumb geometry come from `src/components/ui-elements/scroll-bar.ts`,
+which both panels share. The code editor panel uses the same native scrollbar component with the same tones,
 so the two panels match.
 
 ## Scrolling the cursor into view

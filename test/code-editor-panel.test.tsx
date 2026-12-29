@@ -296,12 +296,69 @@ describe("CodeEditorPanel", () => {
       await editor.press(left.x + 2, left.y);
       await editor.dragTo(right.x - 2, left.y);
       await editor.release(right.x - 2, left.y);
+      await editor.hover(20, 8);
       const atEnd = thumbCells();
       expect(atEnd.at(-1)).toBe(track().length - 1);
       expect(atEnd.length).toBe(atStart.length);
 
       await editor.setProps({ focused: false });
       expect(track().every(({ char, bg }) => char === "▄" && bg === palette.panel)).toBe(true);
+    });
+
+    it("highlights the part under the pointer, focused or not", async () => {
+      const editor = await mountBig();
+      const up = cellOf(editor, "▲");
+      const down = cellOf(editor, "▼");
+      const left = cellOf(editor, "◀");
+      const right = cellOf(editor, "▶");
+      const parts = {
+        up,
+        down,
+        left,
+        right,
+        verticalThumb: { x: up.x, y: up.y + 1 },
+        horizontalThumb: { x: left.x + 2, y: left.y },
+      };
+      const tones = () =>
+        Object.fromEntries(Object.entries(parts).map(([name, { x, y }]) => [name, rowCells(editor, y)[x]!.fg]));
+
+      for (const focused of [true, false]) {
+        await editor.setProps({ focused });
+        const idle = tones();
+        expect(new Set(Object.values(idle))).toEqual(new Set([focused ? palette.accent : palette.textDim]));
+        for (const [name, { x, y }] of Object.entries(parts)) {
+          await editor.hover(x, y);
+          expect(tones()).toEqual({ ...idle, [name]: palette.highlight });
+        }
+        // The bare track is not a handle, and neither is the text.
+        await editor.hover(up.x, down.y - 1);
+        expect(tones()).toEqual(idle);
+        await editor.hover(up.x, up.y);
+        await editor.hover(20, 8);
+        expect(tones()).toEqual(idle);
+      }
+    }, 20_000);
+
+    it("keeps the thumb highlighted while it is dragged", async () => {
+      const editor = await mountBig();
+      const up = cellOf(editor, "▲");
+      const down = cellOf(editor, "▼");
+      const thumbTone = () => {
+        for (let y = up.y + 1; y < down.y; y++) {
+          const cell = rowCells(editor, y)[up.x]!;
+          if (cell.char === "█") return cell.fg;
+        }
+        return null;
+      };
+      await editor.press(up.x, up.y + 1);
+      await editor.dragTo(20, up.y + 6);
+      expect(topLine(editor)).toBeGreaterThan(1);
+      expect(thumbTone()).toBe(palette.highlight);
+      // Changing focus mid-drag does not reset it.
+      await editor.setProps({ focused: false });
+      expect(thumbTone()).toBe(palette.highlight);
+      await editor.release(20, up.y + 6);
+      expect(thumbTone()).toBe(palette.textDim);
     });
 
     it("keeps both thumbs visible when the panel loses focus", async () => {

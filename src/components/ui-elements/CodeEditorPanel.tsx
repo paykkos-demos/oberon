@@ -15,6 +15,7 @@ import { tokenStyleId } from "../../token-style";
 import { tokenizeSource } from "../../tokenize";
 import type { CaretPosition, EditorTab, ScrollOffset } from "../../store/editor";
 import { TabBar } from "./TabBar";
+import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "./scroll-bar";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 
@@ -76,17 +77,29 @@ function syncBar(bar: ScrollBarRenderable | null, scrollSize: number, viewportSi
  */
 function paintSlim(slider: SliderRenderable, buffer: OptimizedBuffer, surface: string): void {
   const { x, y, width, min, max, value, viewPortSize } = slider;
-  const range = max - min;
-  const halves = 2 * width;
-  const size = range > 0 ? Math.max(1, Math.floor((halves * viewPortSize) / (range + viewPortSize))) : halves;
-  const offset = range > 0 ? Math.round(((value - min) / range) * (halves - size)) : 0;
-  const cells = Math.ceil(size / 2);
-  const start = Math.min(width - cells, Math.floor(offset / 2));
+  const span = thumbSpan(width, viewPortSize, max - min, value - min);
+  const cells = Math.ceil(span.size / 2);
+  const start = Math.min(width - cells, Math.floor(span.start / 2));
   const background = parseColor(surface);
   for (let i = 0; i < width; i++) {
     const inThumb = i >= start && i < start + cells;
     buffer.setCell(x + i, y, "▄", inThumb ? slider.foregroundColor : slider.backgroundColor, background);
   }
+}
+
+/** The part of a bar the pointer is on, or null for the bare track. */
+function partAt(bar: ScrollBarRenderable, event: MouseEvent): ScrollBarPart | null {
+  const { startArrow, endArrow, slider } = bar;
+  const isOn = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) =>
+    event.x >= x && event.x < x + width && event.y >= y && event.y < y + height;
+  if (isOn(startArrow)) return "start";
+  if (isOn(endArrow)) return "end";
+  if (!isOn(slider)) return null;
+  const vertical = bar.orientation === "vertical";
+  const length = vertical ? slider.height : slider.width;
+  const cell = vertical ? event.y - slider.y : event.x - slider.x;
+  const span = thumbSpan(length, slider.viewPortSize, slider.max - slider.min, slider.value - slider.min);
+  return isOnThumb(cell, span) ? "thumb" : null;
 }
 
 export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, carets, onActivate, onClose, onContent, onScrollOffset, onCaret, onSelect }: CodeEditorPanelProps) {
@@ -285,12 +298,25 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
     };
   }, [syntaxStyle]);
 
+  const [barHover, setBarHover] = useState<{ x: ScrollBarPart | null; y: ScrollBarPart | null }>({ x: null, y: null });
+  const draggingRef = useRef(false);
+
   // The bar stops a press from reaching the panel, so it reports focus itself.
   const barOptions = useMemo(() => {
     const onMouse = (event: MouseEvent) => {
       if (event.type === "down") onSelectRef.current();
+
+      const target = event.currentTarget;
+      const bar = [verticalBarRef.current, horizontalBarRef.current].find((each) => each && target?.parent === each);
+      if (!bar) return;
+      if (event.type === "down") draggingRef.current = event.button === 0 && target === bar.slider;
+      if (event.type === "up") draggingRef.current = false;
+      // A drag keeps its hold on the thumb wherever the pointer goes.
+      const part = draggingRef.current ? "thumb" : event.type === "out" ? null : partAt(bar, event);
+      const axis = bar.orientation === "vertical" ? "y" : "x";
+      setBarHover((hover) => (hover[axis] === part ? hover : { ...hover, [axis]: part }));
     };
-    const foregroundColor = focused ? palette.accent : palette.textDim;
+    const foregroundColor = partColor("thumb", null, focused);
     return {
       arrowOptions: { foregroundColor, onMouse },
       trackOptions: {
@@ -313,6 +339,19 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
     }),
     [barOptions, backgroundColor],
   );
+
+  // The bars' options color both arrows alike, so a hover is painted part by part.
+  useEffect(() => {
+    for (const [bar, hovered] of [
+      [verticalBarRef.current, barHover.y],
+      [horizontalBarRef.current, barHover.x],
+    ] as const) {
+      if (!bar) continue;
+      bar.startArrow.foregroundColor = partColor("start", hovered, focused);
+      bar.endArrow.foregroundColor = partColor("end", hovered, focused);
+      bar.slider.foregroundColor = partColor("thumb", hovered, focused);
+    }
+  }, [barHover, focused]);
 
   const gutterDigits = scroll.totalLines > 0 ? Math.floor(Math.log10(scroll.totalLines)) + 1 : 1;
   const gutterWidth = gutterDigits + GUTTER_PADDING * 2;

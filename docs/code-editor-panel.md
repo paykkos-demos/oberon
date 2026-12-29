@@ -108,6 +108,14 @@ arrows and the track, and reports the press through `onSelect` from there.
 - **Track** is always `palette.muted`.
 - **Thumb** and **arrows** are `palette.accent` when focused and `palette.textDim`
   when unfocused, so they never disappear into the track.
+- The part **under the pointer** (one arrow, or a thumb) is `palette.highlight`,
+  focused or not. The bare track has no hover. A dragged thumb stays highlighted
+  until the button is released, even when the pointer leaves the bar.
+
+The `onMouse` handler above also finds the hovered part (`partAt`). The bar's options
+color both arrows alike, so an effect sets the color on each part directly. The colors
+and the thumb geometry come from `src/components/ui-elements/scroll-bar.ts`, which the
+file tree panel shares.
 
 ## Scrolling is decoupled from the caret
 

@@ -50,12 +50,13 @@
  * directory contains, which rows are selected — lives in the stores, so the
  * panel never owns or mutates it.
  */
-import { useEffect, useRef } from "react";
-import type { MouseEvent, ScrollBoxRenderable } from "@opentui/core";
+import { useEffect, useRef, useState } from "react";
+import { parseColor, type MouseEvent, type OptimizedBuffer, type ScrollBoxRenderable } from "@opentui/core";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
 import { useRepaintToken } from "../../utils/repaint";
 import type { TreeEntry } from "../../utils/fs-tree";
 import { palette } from "../../theme";
+import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "./scroll-bar";
 
 export interface FileTreePanelProps {
   /** The rows to list, top to bottom. */
@@ -285,9 +286,41 @@ export function FileTreePanel({
   const titleColor = focused ? palette.text : palette.textDim;
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
   const trackColor = palette.muted;
-  const thumbColor = focused ? palette.accent : palette.textDim;
-  const arrowColor = focused ? palette.accent : palette.textDim;
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
+  const [barHover, setBarHover] = useState<ScrollBarPart | null>(null);
+  const draggingRef = useRef(false);
+
+  const onScrollBoxMouse = (event: MouseEvent) => {
+    const bar = scrollRef.current?.verticalScrollBar;
+    if (!bar) return;
+    const cell = event.y - bar.y;
+    const isOnBar =
+      bar.visible && event.x >= bar.x && event.x < bar.x + bar.width && cell >= 0 && cell < bar.height;
+    const isArrow = cell === 0 || cell === bar.height - 1;
+    if (event.type === "down") draggingRef.current = event.button === 0 && isOnBar && !isArrow;
+    if (event.type === "up") draggingRef.current = false;
+
+    let part: ScrollBarPart | null = null;
+    if (draggingRef.current) {
+      // A drag keeps its hold on the thumb wherever the pointer goes.
+      part = "thumb";
+    } else if (isOnBar && event.type !== "out") {
+      const range = bar.scrollSize - bar.viewportSize;
+      const span = thumbSpan(bar.height - 2, bar.viewportSize, range, bar.scrollPosition);
+      if (isArrow) part = cell === 0 ? "start" : "end";
+      else if (isOnThumb(cell - 1, span)) part = "thumb";
+    }
+    setBarHover(part);
+  };
+
+  // The scrollbox colors both arrows alike, so the hovered one is painted over.
+  const paintHoveredArrow = (buffer: OptimizedBuffer) => {
+    const bar = scrollRef.current?.verticalScrollBar;
+    if (!bar?.visible || (barHover !== "start" && barHover !== "end")) return;
+    const y = barHover === "start" ? bar.y : bar.y + bar.height - 1;
+    const color = parseColor(partColor(barHover, barHover, focused));
+    buffer.setCell(bar.x, y, barHover === "start" ? "▲" : "▼", color, parseColor(backgroundColor));
+  };
 
   useEffect(() => {
     if (cursorPath !== null) {
@@ -317,12 +350,13 @@ export function FileTreePanel({
         ref={scrollRef}
         scrollY
         flexGrow={1}
+        onMouse={onScrollBoxMouse}
         verticalScrollbarOptions={{
           showArrows: true,
-          arrowOptions: { foregroundColor: arrowColor },
+          arrowOptions: { foregroundColor: partColor("start", null, focused) },
           trackOptions: {
             backgroundColor: trackColor,
-            foregroundColor: thumbColor,
+            foregroundColor: partColor("thumb", barHover, focused),
           },
         }}
       >
@@ -342,6 +376,9 @@ export function FileTreePanel({
           />
         ))}
       </scrollbox>
+      {/* The scrollbox paints its bar after its own hooks, so the arrow is painted
+          from a later sibling, kept on the border corner where it covers no row. */}
+      <box position="absolute" left={-1} top={-1} width={1} height={1} renderAfter={paintHoveredArrow} />
     </box>
   );
 }

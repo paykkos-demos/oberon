@@ -89,6 +89,8 @@ view is composed of two panels. Read this before touching them.
 - An element's "active" / "open" state wins over a hover, so the thing the user
   is acting on stays the most raised thing on screen even while the pointer rests
   on an inactive one (the active tab, the open menu's title).
+- A **scrollbar's** thumb and arrows have no surface to raise, so the hovered part
+  takes `palette.highlight` instead, in both panels and in both focus states.
 
 ### Code editor (`src/components/ui-elements/CodeEditorPanel.tsx`)
 - Uses OpenTUI's `<textarea>` (native `TextareaRenderable`), which renders raw
@@ -177,6 +179,8 @@ view is composed of two panels. Read this before touching them.
 - `src/utils/fs-tree.ts` / `src/utils/repaint.ts` — thin adapters that re-export
   the tree and repaint stores' public API, so consumers keep importing from the
   same path they always have.
+- `src/components/ui-elements/scroll-bar.ts` — the colors and thumb geometry of both
+  panels' scrollbars.
 - `src/theme.ts` — the `palette` (Tokyo Night), single source of truth for all
   panel colors.
 - `src/syntax.ts` — the style table the highlighter paints with.

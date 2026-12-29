@@ -75,6 +75,8 @@ export interface EditorHarness {
   click(x: number, y: number): Promise<void>;
   /** Scroll the wheel at a terminal cell. */
   scroll(x: number, y: number, direction: "up" | "down" | "left" | "right"): Promise<void>;
+  /** Move the pointer to a terminal cell, with no button held. */
+  hover(x: number, y: number): Promise<void>;
   /** Press the left button at a terminal cell and hold it. */
   press(x: number, y: number): Promise<void>;
   /** Move the pointer to a terminal cell with the left button held. */
@@ -187,6 +189,10 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     },
     async scroll(x, y, direction) {
       await setup.mockMouse.scroll(x, y, direction);
+      await settle(setup);
+    },
+    async hover(x, y) {
+      await setup.mockMouse.moveTo(x, y);
       await settle(setup);
     },
     async press(x, y) {
