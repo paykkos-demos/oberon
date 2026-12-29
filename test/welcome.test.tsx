@@ -1,85 +1,86 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import fs from "node:fs";
+import path from "node:path";
 import { act } from "react";
-import { ImageRenderable, type NativeImage, type Renderable } from "@opentui/core";
-import { createTestRenderer } from "@opentui/core/testing";
+import { parseColor, VideoRenderable, type Renderable } from "@opentui/core";
+import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
+import { welcomeVideo } from "../src/shared/asset-paths";
 import { palette } from "../src/shared/theme";
-import { FramePlayer } from "../src/welcome/FramePlayer";
-import { loadFrames, renderFrame } from "../src/welcome/frame-image";
-import { hexToRgb } from "../src/welcome/image-levels";
-import { startRowSweep } from "../src/welcome/row-sweep";
+import { WelcomeView } from "../src/welcome/WelcomeView";
 
-describe("startRowSweep", () => {
-  let stop = () => {};
-  afterEach(() => stop());
-
-  function sweep(rows: number, durationMs: number) {
-    const strips: { top: number; height: number }[] = [];
-    const shown: number[] = [];
-    let disposed = 0;
-    const image = {
-      extract: (area: { top: number; height: number }) => {
-        strips.push({ top: area.top, height: area.height });
-        return {};
-      },
-      dispose: () => disposed++,
-    } as unknown as NativeImage;
-    stop = startRowSweep({ image, pixelWidth: 8, pixelHeight: 10, rows, durationMs, onRow: (row) => shown.push(row) });
-    return { strips, shown, disposals: () => disposed };
+function findVideo(node: Renderable): VideoRenderable | undefined {
+  if (node instanceof VideoRenderable) return node;
+  for (const child of node.getChildren()) {
+    const found = findVideo(child);
+    if (found) return found;
   }
+  return undefined;
+}
 
-  it("shows every row once, covers every pixel, and frees the image", async () => {
-    const { strips, shown, disposals } = sweep(3, 30);
-    expect(shown).toEqual([0]);
-    await Bun.sleep(120);
-    expect(shown).toEqual([0, 1, 2]);
-    expect(strips).toEqual([
-      { top: 0, height: 3 },
-      { top: 3, height: 4 },
-      { top: 7, height: 3 },
-    ]);
-    expect(disposals()).toBe(1);
+describe("Welcome video", () => {
+  let setup: TestRendererSetup;
+  let root: ReturnType<typeof createRoot>;
+  let video: VideoRenderable;
+
+  const until = async (condition: () => boolean) => {
+    for (let i = 0; i < 100 && !condition(); i++) await Bun.sleep(20);
+    expect(condition()).toBe(true);
+  };
+
+  beforeEach(async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    setup = await createTestRenderer({ width: 90, height: 40 });
+    root = createRoot(setup.renderer);
+    act(() => root.render(<WelcomeView onContinue={() => {}} />));
+    setup.renderer.start();
+    video = findVideo(setup.renderer.root)!;
+    await until(() => video.playing && video.currentTime > 0);
   });
 
-  it("stops early, and frees the image only once", async () => {
-    const { shown, disposals } = sweep(3, 90);
-    stop();
-    stop();
-    await Bun.sleep(120);
-    expect(shown).toEqual([0]);
-    expect(disposals()).toBe(1);
+  afterEach(() => {
+    act(() => root.unmount());
+    setup.renderer.destroy();
   });
-});
 
-describe("frame images", () => {
-  it("scales a frame and matches its black to the background", () => {
-    const frames = loadFrames();
-    expect(frames.length).toBeGreaterThan(1);
-    const image = renderFrame(frames[0], 40, 20);
-    const { data, width, height } = image.raw("rgba8");
-    image.dispose();
-    expect([width, height]).toEqual([40, 20]);
-    const darkest = [0, 1, 2].map((channel) => Math.min(...data.filter((_, i) => i % 4 === channel)));
-    darkest.forEach((value, channel) => {
-      expect(value).toBeGreaterThanOrEqual(hexToRgb(palette.background)[channel]);
+  it("starts over at the end, without opening an audio device", async () => {
+    expect(video.audio).toBe(false);
+    video.seek(video.duration - 0.2);
+    await until(() => video.currentTime > video.duration - 1);
+    await until(() => video.currentTime < 1);
+    expect(video.playing).toBe(true);
+  });
+
+  it("blends into the background", async () => {
+    await Bun.sleep(200);
+    const background = parseColor(palette.background).toInts();
+    const line = setup.captureSpans().lines[video.y];
+    let x = 0;
+    const corner = line.spans.find((span) => (x += span.width) > video.x)!;
+    corner.bg.toInts().slice(0, 3).forEach((value, i) => {
+      expect(Math.abs(value - background[i])).toBeLessThanOrEqual(3);
     });
   });
 });
 
-describe("FramePlayer", () => {
-  it("fills every row with a strip of the frame", async () => {
-    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-    const setup = await createTestRenderer({ width: 40, height: 10 });
-    Object.defineProperty(setup.renderer, "resolution", { value: { width: 400, height: 200 } });
-    const root = createRoot(setup.renderer);
-    act(() => root.render(<FramePlayer width={20} height={5} />));
-    await Bun.sleep(300);
-    const images = (node: Renderable): ImageRenderable[] =>
-      node instanceof ImageRenderable ? [node] : node.getChildren().flatMap((child) => images(child));
-    const rows = images(setup.renderer.root);
-    expect(rows).toHaveLength(5);
-    expect(rows.every((row) => Boolean(row.source))).toBe(true);
-    act(() => root.unmount());
-    setup.renderer.destroy();
+describe("copyToDisk", () => {
+  it("makes one copy, and deletes it when the process ends", async () => {
+    const script = `
+      import { copyToDisk } from ${JSON.stringify(path.join(import.meta.dir, "../src/shared/file-on-disk.ts"))};
+      const first = copyToDisk(${JSON.stringify(welcomeVideo)});
+      const same = first === copyToDisk(${JSON.stringify(welcomeVideo)});
+      const { size } = await Bun.file(first).stat();
+      console.log(JSON.stringify({ first, same, size }));
+    `;
+    const child = Bun.spawn(["bun", "-e", script], { stdout: "pipe" });
+    const { first, same, size } = JSON.parse(await new Response(child.stdout).text()) as {
+      first: string;
+      same: boolean;
+      size: number;
+    };
+    expect(await child.exited).toBe(0);
+    expect(same).toBe(true);
+    expect(size).toBe(fs.statSync(welcomeVideo).size);
+    expect(fs.existsSync(path.dirname(first))).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { iconsFolder } from "../shared/asset-folders";
+import { iconsFolder } from "../shared/asset-paths";
 import { iconBackground } from "../shared/theme";
 import { getRepaintToken } from "../shared/repaint-store";
 

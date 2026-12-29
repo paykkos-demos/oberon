@@ -61,7 +61,7 @@ async function buildTarget(target: Target): Promise<void> {
     compile: {
       target: target.bun,
       outfile: join(folder, "oberon"),
-      assets: [join(ROOT, "assets/frames"), join(MODULES, "seti-ui/icons")],
+      assets: [join(ROOT, "assets/welcome.mp4"), join(MODULES, "seti-ui/icons")],
       autoloadDotenv: false,
       autoloadBunfig: false,
     },

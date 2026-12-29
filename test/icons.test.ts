@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { bumpRepaint } from "../src/shared/repaint-store";
 import { iconNameForFile, iconSourceForDirectory, iconSourceForFile } from "../src/icons";
-import { hexToRgb, matchBlackPoint } from "../src/welcome/image-levels";
 
 describe("icons", () => {
   it("picks an icon by name, then by extension, then the default", () => {
@@ -49,13 +48,5 @@ describe("icons", () => {
     const second = iconSourceForFile("/a/b.ts", 32, "#112233")!;
     expect(second).not.toBe(first);
     expect(second).toEqual(first);
-  });
-});
-
-describe("image levels", () => {
-  it("moves the darkest value to the target and keeps white", () => {
-    const pixels = new Uint8Array([10, 20, 30, 255, 255, 255, 255, 255]);
-    matchBlackPoint(pixels, hexToRgb("#1a1b26"));
-    expect([...pixels]).toEqual([0x1a, 0x1b, 0x26, 255, 255, 255, 255, 255]);
   });
 });

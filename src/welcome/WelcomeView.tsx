@@ -1,6 +1,8 @@
-import { Button } from "./Button";
-import { FramePlayer } from "./FramePlayer";
+import { useState } from "react";
+import { welcomeVideo } from "../shared/asset-paths";
+import { fileOnDisk } from "../shared/file-on-disk";
 import { palette } from "../shared/theme";
+import { Button } from "./Button";
 
 const VIDEO_WIDTH = 64;
 const VIDEO_HEIGHT = 24;
@@ -10,6 +12,8 @@ export interface WelcomeViewProps {
 }
 
 export function WelcomeView({ onContinue }: WelcomeViewProps) {
+  const [video] = useState(() => fileOnDisk(welcomeVideo));
+
   return (
     <box
       width="100%"
@@ -31,7 +35,7 @@ export function WelcomeView({ onContinue }: WelcomeViewProps) {
         paddingX={3}
         paddingY={1}
       >
-        <FramePlayer width={VIDEO_WIDTH} height={VIDEO_HEIGHT} />
+        <video source={video} width={VIDEO_WIDTH} height={VIDEO_HEIGHT} fit="fill" audio={false} autoplay loop />
         <Button label="Continue" onActivate={onContinue} focused={true} />
         <text fg={palette.muted} textAlign="center">
           press Ctrl+Q to quit

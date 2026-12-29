@@ -1,7 +1,7 @@
 # Standalone apps
 
 `bun run build` turns Oberon into one executable per platform with `bun build --compile`.
-It contains Bun, the code, the native libraries, the icons and the welcome animation, so
+It contains Bun, the code, the native libraries, the icons and the welcome video, so
 the user installs nothing. It is still a terminal app: start it from a terminal, in the
 folder to open.
 
@@ -33,7 +33,8 @@ whose license requires it.
   the user opens, and a `bunfig.toml` can run code.
 
 Embedded files are in a different place than in the source tree. Read them through
-`src/shared/asset-folders.ts`, and add new folders to `assets` in `scripts/build.ts` too.
+`src/shared/asset-paths.ts`, and add new ones to `assets` in `scripts/build.ts` too. Native
+code cannot open them: pass it `fileOnDisk(path)` from `src/shared/file-on-disk.ts`.
 
 ## Limits
 
