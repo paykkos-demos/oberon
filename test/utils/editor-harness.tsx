@@ -32,6 +32,7 @@ const SETTLE_MS = 2 * TICK_PERIOD_MS + 40;
 /** Modifier keys held during a mouse action. */
 export interface Modifiers {
   ctrl?: boolean;
+  shift?: boolean;
 }
 
 /** Every callback the panel reports, recorded as it fires. */
@@ -82,17 +83,19 @@ export interface EditorHarness {
   /** Click a terminal cell, and wait for the frame to settle. */
   click(x: number, y: number, modifiers?: Modifiers): Promise<void>;
   /** Scroll the wheel at a terminal cell. */
-  scroll(x: number, y: number, direction: "up" | "down" | "left" | "right"): Promise<void>;
+  scroll(x: number, y: number, direction: "up" | "down" | "left" | "right", modifiers?: Modifiers): Promise<void>;
   /** Move the pointer to a terminal cell, with no button held. */
   hover(x: number, y: number, modifiers?: Modifiers): Promise<void>;
+  /** Paste text into the panel. */
+  paste(text: string): Promise<void>;
   /** Hand the renderer the bytes a terminal would send. */
   sendKeys(bytes: string): Promise<void>;
   /** Press the left button at a terminal cell and hold it. */
-  press(x: number, y: number): Promise<void>;
+  press(x: number, y: number, modifiers?: Modifiers): Promise<void>;
   /** Move the pointer to a terminal cell with the left button held. */
-  dragTo(x: number, y: number): Promise<void>;
+  dragTo(x: number, y: number, modifiers?: Modifiers): Promise<void>;
   /** Release the left button at a terminal cell. */
-  release(x: number, y: number): Promise<void>;
+  release(x: number, y: number, modifiers?: Modifiers): Promise<void>;
   /** Press the down arrow key, with or without Shift. */
   arrowDown(shift?: boolean): Promise<void>;
   /** Whether the terminal's caret is showing. */
@@ -201,28 +204,32 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
       await setup.mockMouse.click(x, y, undefined, { modifiers });
       await settle(setup);
     },
-    async scroll(x, y, direction) {
-      await setup.mockMouse.scroll(x, y, direction);
+    async scroll(x, y, direction, modifiers) {
+      await setup.mockMouse.scroll(x, y, direction, { modifiers });
       await settle(setup);
     },
     async hover(x, y, modifiers) {
       await setup.mockMouse.moveTo(x, y, { modifiers });
       await settle(setup);
     },
+    async paste(text) {
+      await setup.mockInput.pasteBracketedText(text);
+      await settle(setup);
+    },
     async sendKeys(bytes) {
       setup.renderer.stdin.emit("data", Buffer.from(bytes));
       await settle(setup);
     },
-    async press(x, y) {
-      await setup.mockMouse.pressDown(x, y);
+    async press(x, y, modifiers) {
+      await setup.mockMouse.pressDown(x, y, undefined, { modifiers });
       await settle(setup);
     },
-    async dragTo(x, y) {
-      await setup.mockMouse.emitMouseEvent("drag", x, y);
+    async dragTo(x, y, modifiers) {
+      await setup.mockMouse.emitMouseEvent("drag", x, y, undefined, { modifiers });
       await settle(setup);
     },
-    async release(x, y) {
-      await setup.mockMouse.release(x, y);
+    async release(x, y, modifiers) {
+      await setup.mockMouse.release(x, y, undefined, { modifiers });
       await settle(setup);
     },
     async arrowDown(shift = false) {

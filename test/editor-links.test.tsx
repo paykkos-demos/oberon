@@ -5,13 +5,13 @@ import { mountEditor, type EditorHarness } from "./utils/editor-harness";
 const CTRL_DOWN = "\x1b[57442;5u";
 const CTRL_UP = "\x1b[57442;5:3u";
 const LINE = "see [docs](https://a.b/c) now";
-const tab = (name: string) => ({ path: `/${name}`, name, filetype: name.endsWith(".md") ? "markdown" : "text", content: `${LINE}\n\nplain` });
+const tab = (name: string, content: string) => ({ path: `/${name}`, name, filetype: name.endsWith(".md") ? "markdown" : "text", content });
 
 let editor: EditorHarness;
 afterEach(() => editor.unmount());
 
-async function open(name = "a.md") {
-  editor = await mountEditor({ tabs: [tab(name)], activePath: `/${name}` });
+async function open(name = "a.md", content = `${LINE}\n\nplain`) {
+  editor = await mountEditor({ tabs: [tab(name, content)], activePath: `/${name}` });
   await Bun.sleep(300);
   const rows = editor.frame().split("\n");
   const y = rows.findIndex((row) => row.includes("https://"));
@@ -86,5 +86,63 @@ describe("Links in the editor", () => {
     const { x, y } = await open("a.txt");
     await editor.click(x, y, { ctrl: true });
     expect(editor.calls().onOpenLink).toEqual([]);
+  });
+
+  it("does not open a link when the pointer was dragged", async () => {
+    const { x, y } = await open();
+    const ctrl = { ctrl: true };
+    await editor.press(x, y, ctrl);
+    await editor.dragTo(x + 4, y, ctrl);
+    await editor.release(x + 4, y, ctrl);
+    expect(editor.calls().onOpenLink).toEqual([]);
+    await editor.click(x + 4, y, ctrl);
+    expect(editor.calls().onOpenLink).toHaveLength(1);
+  });
+
+  it("drops the highlight when the terminal loses focus or a key is pressed", async () => {
+    const { x, y } = await open();
+    await editor.hover(x, y, { ctrl: true });
+    await editor.sendKeys("\x1b[O");
+    expect(urlLook()).toEqual(RESTING);
+    await editor.hover(x + 1, y, { ctrl: true });
+    expect(urlLook()).toEqual(ACTIVE);
+    await editor.sendKeys("\x1b[B");
+    expect(urlLook()).toEqual(RESTING);
+  });
+
+  it("colors a link while it is being typed", async () => {
+    editor = await mountEditor({ tabs: [tab("a.md", "x\nhttps:/")], activePath: "/a.md" });
+    await editor.sendKeys("\x1b[B\x1b[F");
+    await editor.type("/a.b/c");
+    await Bun.sleep(200);
+    expect(urlLook()).toEqual(RESTING);
+  });
+
+  it("finds a link behind wide characters, and exactly up to its end", async () => {
+    await open("a.md", "日本 https://a.b/c end");
+    const y = editor.frame().split("\n").findIndex((row) => row.includes("https://"));
+    const row = editor.frame().split("\n")[y];
+    const x = Bun.stringWidth(row.slice(0, row.indexOf("https://")));
+    await editor.click(x - 1, y, { ctrl: true });
+    await editor.click(x + 13, y, { ctrl: true });
+    expect(editor.calls().onOpenLink).toEqual([]);
+    await editor.click(x, y, { ctrl: true });
+    await editor.click(x + 12, y, { ctrl: true });
+    expect(editor.calls().onOpenLink).toEqual(["https://a.b/c", "https://a.b/c"]);
+  });
+
+  it("finds a link after scrolling in both directions", async () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `${"-".repeat(90)} https://a.b/${i} ${"-".repeat(60)}`);
+    editor = await mountEditor({
+      tabs: [tab("a.md", lines.join("\n"))],
+      activePath: "/a.md",
+      scrollOffsets: { "/a.md": { x: 60, y: 20 } },
+    });
+    const rows = editor.frame().split("\n");
+    const y = 10;
+    const url = /https:\S+/.exec(rows[y])!;
+    await editor.click(url.index + 2, y, { ctrl: true });
+    expect(editor.calls().onOpenLink).toEqual([url[0]]);
+    expect(Number(url[0].split("/").at(-1))).toBeGreaterThanOrEqual(20);
   });
 });

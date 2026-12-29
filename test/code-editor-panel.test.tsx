@@ -136,6 +136,27 @@ describe("CodeEditorPanel", () => {
     expect(typed[typed.length - 1]).toContain("hello world");
   });
 
+  it("pastes several lines at the caret and shows the caret again", async () => {
+    const file = mockFile("long.txt", Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\n"));
+    harness = await mountEditor({ tabs: [file], activePath: file.path, scrollOffsets: { [file.path]: { x: 0, y: 40 } } });
+    expect(harness.frame()).not.toContain("line 0 ");
+    await harness.paste("one\ntwo ");
+    expect(harness.calls().onContent.at(-1)).toStartWith("one\ntwo line 0\nline 1");
+    expect(harness.frame()).toContain("two line 0");
+    expect(harness.caretVisible()).toBe(true);
+  });
+
+  it("scrolls sideways with Shift and the wheel, and stops at both ends", async () => {
+    const file = mockFile("wide.txt", `START${"-".repeat(75)}END`);
+    harness = await mountEditor({ tabs: [file], activePath: file.path });
+    for (let i = 0; i < 20; i++) await harness.scroll(30, 10, "down", { shift: true });
+    expect(harness.frame()).toContain("END");
+    expect(harness.frame()).not.toContain("START");
+    for (let i = 0; i < 20; i++) await harness.scroll(30, 10, "up", { shift: true });
+    expect(harness.frame()).toContain("START");
+    expect(harness.frame()).not.toContain("END");
+  });
+
   it("loads the incoming tab's file and saves the outgoing tab's scroll", async () => {
     const a = mockFile("a.ts", "const first = true;\n");
     const b = mockFile("b.ts", "const second = true;\n");
