@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { create } from "zustand";
-import { isExcluded } from "../config";
+import { isExcluded } from "./excluded-paths";
 
 export interface TreeEntry {
   name: string;

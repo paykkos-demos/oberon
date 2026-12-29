@@ -4,10 +4,10 @@ import { NativeImage, type ImageRenderable } from "@opentui/core";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { palette } from "../../theme";
-import { hexToRgb, matchBlackPoint } from "../../utils/image-levels";
+import { palette } from "../shared/theme";
+import { hexToRgb, matchBlackPoint } from "./image-levels";
 
-const FRAMES_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../../assets/frames");
+const FRAMES_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../assets/frames");
 
 const FRAME_FPS = 30;
 

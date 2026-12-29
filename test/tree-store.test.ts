@@ -1,9 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
-import { isExcluded } from "../src/config";
-import { useTreeStore } from "../src/store/tree";
-import { matchGlob } from "../src/utils/glob";
+import { isExcluded } from "../src/file-tree/excluded-paths";
+import { useTreeStore } from "../src/file-tree/tree-store";
+import { matchGlob } from "../src/file-tree/glob";
 import { createTempProject } from "./utils/temp-project";
 
 describe("tree store", () => {

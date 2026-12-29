@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { parseColor, type MouseEvent, type OptimizedBuffer, type RGBA, type ScrollBoxRenderable } from "@opentui/core";
-import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
-import { useRepaintToken } from "../../utils/repaint";
-import type { TreeEntry } from "../../utils/fs-tree";
-import { palette } from "../../theme";
-import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "./scroll-bar";
+import { iconSourceForDirectory, iconSourceForFile } from "../icons";
+import { useRepaintToken } from "../shared/repaint-store";
+import type { TreeEntry } from "./tree-store";
+import { palette } from "../shared/theme";
+import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "../shared/scroll-bar";
 
 export interface FileTreePanelProps {
   entries: TreeEntry[];

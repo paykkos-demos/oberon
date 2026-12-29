@@ -1,17 +1,17 @@
 import { useEffect, useRef } from "react";
 import { useKeyboard, useOnResize } from "@opentui/react";
-import { CodeEditorPanel } from "../ui-elements/CodeEditorPanel";
-import { ContextMenu } from "../ui-elements/ContextMenu";
-import { FileTreePanel } from "../ui-elements/FileTreePanel";
-import { useDirectoryTree } from "../../utils/fs-tree";
-import { useFocusStore } from "../../store/focus";
-import { useEditorStore } from "../../store/editor";
-import { useSelectionStore } from "../../store/selection";
-import { useContextMenuStore, isContextMenuOpen } from "../../store/context-menu";
-import { isMenuBarOpen } from "../../store/menu-bar";
-import { palette } from "../../theme";
-import { TREE_PANEL_WIDTH, PANEL_GAP } from "../../layout";
-import { bumpRepaint } from "../../utils/repaint";
+import { CodeEditorPanel } from "../editor/CodeEditorPanel";
+import { ContextMenu } from "../menus/ContextMenu";
+import { FileTreePanel } from "../file-tree/FileTreePanel";
+import { useDirectoryTree } from "../file-tree/tree-store";
+import { useFocusStore } from "./focus-store";
+import { useEditorStore } from "../editor/editor-store";
+import { useSelectionStore } from "../file-tree/selection-store";
+import { useContextMenuStore, isContextMenuOpen } from "../menus/context-menu-store";
+import { isMenuBarOpen } from "../menus/menu-bar-store";
+import { palette } from "../shared/theme";
+import { TREE_PANEL_WIDTH, PANEL_GAP } from "./layout";
+import { bumpRepaint } from "../shared/repaint-store";
 
 const RESIZE_SETTLE_MS = 100;
 

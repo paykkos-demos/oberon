@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
-import { App } from "./App";
-import { palette } from "./theme";
+import { App } from "./app/App";
+import { palette } from "./shared/theme";
 
 async function main() {
   const renderer = await createCliRenderer({

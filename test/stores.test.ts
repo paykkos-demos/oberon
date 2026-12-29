@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { useContextMenuStore } from "../src/store/context-menu";
-import { useEditorStore } from "../src/store/editor";
-import { useMenuBarStore } from "../src/store/menu-bar";
-import { useSelectionStore } from "../src/store/selection";
+import { useContextMenuStore } from "../src/menus/context-menu-store";
+import { useEditorStore } from "../src/editor/editor-store";
+import { useMenuBarStore } from "../src/menus/menu-bar-store";
+import { useSelectionStore } from "../src/file-tree/selection-store";
 
 describe("selection store", () => {
   const order = ["a", "b", "c", "d"];

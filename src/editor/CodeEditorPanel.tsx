@@ -9,13 +9,13 @@ import {
   type SliderRenderable,
 } from "@opentui/core";
 import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
-import { syntaxStyles } from "../../syntax";
-import { palette } from "../../theme";
-import { tokenStyleId } from "../../token-style";
-import { tokenizeSource } from "../../tokenize";
-import type { CaretPosition, EditorTab, ScrollOffset } from "../../store/editor";
+import { syntaxStyles } from "../highlighting/syntax-styles";
+import { palette } from "../shared/theme";
+import { tokenStyleId } from "../highlighting/token-style";
+import { tokenizeSource } from "../highlighting/tokenize";
+import type { CaretPosition, EditorTab, ScrollOffset } from "./editor-store";
 import { TabBar } from "./TabBar";
-import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "./scroll-bar";
+import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "../shared/scroll-bar";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 

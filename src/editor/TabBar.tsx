@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { TextAttributes } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
-import { iconSourceForFile } from "../../utils/icons";
-import { useRepaintToken } from "../../utils/repaint";
-import { palette } from "../../theme";
-import { TREE_PANEL_WIDTH, PANEL_GAP } from "../../layout";
+import { iconSourceForFile } from "../icons";
+import { useRepaintToken } from "../shared/repaint-store";
+import { palette } from "../shared/theme";
+import { TREE_PANEL_WIDTH, PANEL_GAP } from "../app/layout";
 
 export interface TabBarTab {
   path: string;

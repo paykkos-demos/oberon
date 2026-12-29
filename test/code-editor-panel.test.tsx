@@ -8,8 +8,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { rgbToHex, type CapturedFrame, type CapturedSpan } from "@opentui/core";
 import { mountEditor, type EditorHarness } from "./utils/editor-harness";
-import { palette } from "../src/theme";
-import type { EditorTab } from "../src/store/editor";
+import { palette } from "../src/shared/theme";
+import type { EditorTab } from "../src/editor/editor-store";
 
 /**
  * One mock file: an in-memory buffer with the shape the editor store hands the

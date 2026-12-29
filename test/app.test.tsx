@@ -3,14 +3,14 @@ import path from "node:path";
 import { act } from "react";
 import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
-import { App } from "../src/App";
-import { useContextMenuStore } from "../src/store/context-menu";
-import { useEditorStore } from "../src/store/editor";
-import { useFocusStore } from "../src/store/focus";
-import { useMenuBarStore } from "../src/store/menu-bar";
-import { useSelectionStore } from "../src/store/selection";
-import { useTreeStore } from "../src/store/tree";
-import { useViewStore } from "../src/store/view";
+import { App } from "../src/app/App";
+import { useContextMenuStore } from "../src/menus/context-menu-store";
+import { useEditorStore } from "../src/editor/editor-store";
+import { useFocusStore } from "../src/app/focus-store";
+import { useMenuBarStore } from "../src/menus/menu-bar-store";
+import { useSelectionStore } from "../src/file-tree/selection-store";
+import { useTreeStore } from "../src/file-tree/tree-store";
+import { useViewStore } from "../src/app/view-store";
 import { createTempProject } from "./utils/temp-project";
 
 describe("App", () => {

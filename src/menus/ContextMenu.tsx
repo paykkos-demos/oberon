@@ -1,6 +1,6 @@
 import { useTerminalDimensions } from "@opentui/react";
-import { CONTEXT_MENU_ITEMS, useContextMenuStore } from "../../store/context-menu";
-import { palette } from "../../theme";
+import { CONTEXT_MENU_ITEMS, useContextMenuStore } from "./context-menu-store";
+import { palette } from "../shared/theme";
 
 const MENU_BORDER = palette.highlight;
 const MENU_SURFACE = palette.panel;

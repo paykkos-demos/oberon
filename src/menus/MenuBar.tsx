@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { TextAttributes } from "@opentui/core";
-import { MENU_ITEMS, useMenuBarStore, type MenuItemId } from "../../store/menu-bar";
-import { palette } from "../../theme";
+import { MENU_ITEMS, useMenuBarStore, type MenuItemId } from "./menu-bar-store";
+import { palette } from "../shared/theme";
 
 export interface MenuBarProps {
   onOpenFolder: () => void;

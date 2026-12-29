@@ -1,6 +1,6 @@
-import { Button } from "../ui-elements/Button";
-import { FramePlayer } from "../ui-elements/FramePlayer";
-import { palette } from "../../theme";
+import { Button } from "./Button";
+import { FramePlayer } from "./FramePlayer";
+import { palette } from "../shared/theme";
 
 const VIDEO_WIDTH = 64;
 const VIDEO_HEIGHT = 24;

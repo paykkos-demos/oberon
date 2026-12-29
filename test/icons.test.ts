@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { bumpRepaint } from "../src/utils/repaint";
-import { iconNameForFile, iconSourceForDirectory, iconSourceForFile } from "../src/utils/icons";
-import { hexToRgb, matchBlackPoint } from "../src/utils/image-levels";
+import { bumpRepaint } from "../src/shared/repaint-store";
+import { iconNameForFile, iconSourceForDirectory, iconSourceForFile } from "../src/icons";
+import { hexToRgb, matchBlackPoint } from "../src/welcome/image-levels";
 
 describe("icons", () => {
   it("picks an icon by name, then by extension, then the default", () => {

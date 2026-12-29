@@ -1,18 +1,18 @@
 import { useKeyboard } from "@opentui/react";
-import { MenuBar } from "./components/ui-elements/MenuBar";
-import { WelcomeView } from "./components/views/WelcomeView";
-import { CodeTreeView } from "./components/views/CodeTreeView";
-import { useViewStore } from "./store/view";
-import { useTreeStore } from "./store/tree";
-import { useEditorStore } from "./store/editor";
+import { MenuBar } from "../menus/MenuBar";
+import { WelcomeView } from "../welcome/WelcomeView";
+import { CodeTreeView } from "./CodeTreeView";
+import { useViewStore } from "./view-store";
+import { useTreeStore } from "../file-tree/tree-store";
+import { useEditorStore } from "../editor/editor-store";
 import {
   useMenuBarStore,
   MENU_ITEMS,
   isMenuBarOpen,
   type MenuItemId,
-} from "./store/menu-bar";
-import { pickFolder } from "./utils/folder-picker";
-import { palette } from "./theme";
+} from "../menus/menu-bar-store";
+import { pickFolder } from "../menus/folder-picker";
+import { palette } from "../shared/theme";
 
 interface AppProps {
   onExit: () => void;

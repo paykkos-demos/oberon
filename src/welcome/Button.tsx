@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { palette } from "../../theme";
+import { palette } from "../shared/theme";
 
 export interface ButtonProps {
   label: string;

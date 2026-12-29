@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { iconBackground } from "../../theme";
-import { getRepaintToken } from "../repaint";
+import { iconBackground } from "../shared/theme";
+import { getRepaintToken } from "../shared/repaint-store";
 
 const require = createRequire(import.meta.url);
 

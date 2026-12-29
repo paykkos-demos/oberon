@@ -1,4 +1,4 @@
-import { palette } from "../../theme";
+import { palette } from "./theme";
 
 export type ScrollBarPart = "start" | "end" | "thumb";
 

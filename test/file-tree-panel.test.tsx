@@ -7,8 +7,8 @@ import { act } from "react";
 import { rgbToHex } from "@opentui/core";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
-import { FileTreePanel } from "../src/components/ui-elements/FileTreePanel";
-import { palette } from "../src/theme";
+import { FileTreePanel } from "../src/file-tree/FileTreePanel";
+import { palette } from "../src/shared/theme";
 
 describe("FileTreePanel", () => {
   let setup: TestRendererSetup | null = null;
