@@ -1,6 +1,6 @@
 import { basename, extname } from "node:path";
 
-const extensionToIcon: Record<string, string> = {
+const extensionToIcon = new Map(Object.entries({
   ts: "typescript",
   tsx: "react",
   mjs: "javascript",
@@ -34,10 +34,11 @@ const extensionToIcon: Record<string, string> = {
   cs: "c-sharp",
   php: "php",
   swift: "swift",
-  kotlin: "kotlin",
+  kt: "kotlin",
+  kts: "kotlin",
   dart: "dart",
   lua: "lua",
-  perl: "perl",
+  pl: "perl",
   sh: "shell",
   bash: "shell",
   zsh: "shell",
@@ -71,9 +72,9 @@ const extensionToIcon: Record<string, string> = {
   proto: "config",
   tf: "terraform",
   hcl: "terraform",
-};
+}));
 
-const filenameToIcon: Record<string, string> = {
+const filenameToIcon = new Map(Object.entries({
   "package.json": "npm",
   "package-lock.json": "npm",
   "yarn.lock": "yarn",
@@ -89,12 +90,12 @@ const filenameToIcon: Record<string, string> = {
   "readme.md": "markdown",
   "makefile": "makefile",
   "docker-compose.yml": "docker",
-};
+}));
 
 const defaultIcon = "default";
 
 export function iconNameForFile(filePath: string): string {
-  const base = basename(filePath);
-  const ext = extname(base).slice(1).toLowerCase();
-  return filenameToIcon[base] ?? extensionToIcon[ext] ?? defaultIcon;
+  const base = basename(filePath).toLowerCase();
+  const ext = extname(base).slice(1);
+  return filenameToIcon.get(base) ?? extensionToIcon.get(ext) ?? defaultIcon;
 }

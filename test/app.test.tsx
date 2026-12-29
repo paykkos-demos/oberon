@@ -11,6 +11,8 @@ import { useMenuBarStore } from "../src/menus/menu-bar-store";
 import { useSelectionStore } from "../src/file-tree/selection-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { useViewStore } from "../src/app/view-store";
+import { getRepaintToken } from "../src/shared/repaint-store";
+import { fakeCommands } from "./utils/fake-commands";
 import { createTempProject } from "./utils/temp-project";
 
 describe("App", () => {
@@ -176,5 +178,89 @@ describe("App", () => {
     const close = find("×");
     await click(close.x, close.y);
     expect(useEditorStore.getState().tabs.map((tab) => tab.name)).toEqual(["README.md"]);
+  });
+
+  it("continues from the welcome screen with a click", async () => {
+    act(() => useViewStore.setState({ view: "welcome" }));
+    await settle();
+    const { x, y } = find("Continue");
+    await click(x, y);
+    expect(useViewStore.getState().view).toBe("code-tree");
+  });
+
+  it("opens and closes a folder with its arrow", async () => {
+    const { x, y } = find("▸");
+    await click(x, y);
+    expect(frame()).toContain("one.ts");
+    await click(x, y);
+    expect(frame()).not.toContain("one.ts");
+  });
+
+  it("only selects a file clicked in front of its name", async () => {
+    const { y } = find("b.ts");
+    await click(find("▸").x, y);
+    expect(selected()).toEqual(inProject("b.ts"));
+    expect([...useTreeStore.getState().openPaths]).toEqual([]);
+  });
+
+  it("opens the context menu for the whole selection, or for the row outside it", async () => {
+    const targets = () => useContextMenuStore.getState().targetPaths;
+    const [file, readme, folder] = ["b.ts", "README.md", "alpha"].map(find);
+    await click(file.x, file.y);
+    await click(readme.x, readme.y, 0, { modifiers: { ctrl: true } });
+    await click(file.x, file.y, 2);
+    expect(targets()).toEqual(inProject("b.ts", "README.md"));
+    await press("ESCAPE");
+    await click(folder.x, folder.y, 2);
+    expect(targets()).toEqual(inProject("alpha"));
+    expect(selected()).toEqual(inProject("alpha"));
+  });
+
+  it("walks through a menu in both directions", async () => {
+    const file = find("File");
+    await click(file.x, file.y);
+    await press("ARROW_UP");
+    await press("RETURN");
+    expect(exits).toBe(1);
+    await click(file.x, file.y);
+    await press("ARROW_DOWN");
+    await press("ARROW_UP");
+    expect(useMenuBarStore.getState().highlightedIndex).toBe(0);
+  });
+
+  it("opens the picked folder and closes the tabs, unless the dialog is cancelled", async () => {
+    const openFolder = async (script: string) => {
+      const commands = fakeCommands(["osascript", "zenity"], script);
+      const file = find("File");
+      await click(file.x, file.y);
+      const entry = find("Open Folder");
+      await click(entry.x, entry.y);
+      await Bun.sleep(200);
+      await settle();
+      commands.restore();
+    };
+    act(() => useEditorStore.getState().open(inProject("b.ts")[0]));
+    await openFolder("exit 1");
+    expect(useTreeStore.getState().root).toBe(project);
+    expect(useEditorStore.getState().tabs).toHaveLength(1);
+
+    await openFolder(`echo "${inProject("alpha")[0]}"`);
+    expect(useTreeStore.getState().root).toBe(inProject("alpha")[0]);
+    expect(useEditorStore.getState().tabs).toEqual([]);
+    expect(frame()).toContain("one.ts");
+  });
+
+  it("keeps tabs and text through a resize, and redraws the icons once", async () => {
+    act(() => useEditorStore.getState().open(inProject("b.ts")[0]));
+    act(() => useFocusStore.getState().setFocus("editor"));
+    await settle();
+    await setup.mockInput.typeText("X");
+    await settle();
+    const token = getRepaintToken();
+    for (const width of [90, 80, 70]) setup.resize(width, 25);
+    await Bun.sleep(150);
+    await settle();
+    expect(getRepaintToken()).toBe(token + 1);
+    expect(frame()).toContain("Xconst b = 1;");
   });
 });

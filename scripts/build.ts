@@ -1,7 +1,11 @@
-import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { $, type BunPlugin } from "bun";
+import { layoutFor, type Layout } from "./layout";
+import { finishMacApp } from "./mac-app";
 import { targets, type Target } from "./targets";
+import { wezTermFiles } from "./wezterm";
+import { brandWindowsProgram } from "./windows-app";
 
 const ROOT = join(import.meta.dir, "..");
 const DIST = join(ROOT, "dist");
@@ -35,20 +39,34 @@ function onlyTargetLibraries(target: Target): BunPlugin {
   };
 }
 
-function copyLicenses(target: Target, folder: string): void {
+function copyLicenses(target: Target, licenses: string): void {
   const packages = { opentui: `@opentui/core-${target.opentui}`, "seti-ui": "seti-ui" };
   for (const [name, packageName] of Object.entries(packages)) {
     const source = join(MODULES, packageName);
     for (const file of readdirSync(source).filter((each) => LICENSE_FILE.test(each))) {
-      cpSync(join(source, file), join(folder, "licenses", name, file));
+      cpSync(join(source, file), join(licenses, name, file));
     }
   }
+  if (target.wezterm) cpSync(join(ROOT, "assets/licenses"), join(licenses, "wezterm"), { recursive: true });
+}
+
+async function addWezTerm(target: Target, layout: Layout): Promise<void> {
+  if (!target.wezterm) return;
+  for (const [name, bytes] of await wezTermFiles(target.wezterm)) {
+    const isWindowsProgram = name === "wezterm-gui.exe";
+    const file = join(layout.terminal, isWindowsProgram ? "Oberon.exe" : name);
+    await Bun.write(file, isWindowsProgram ? brandWindowsProgram(bytes) : bytes);
+    chmodSync(file, 0o755);
+  }
+  cpSync(join(ROOT, "assets/wezterm.lua"), layout.settings);
 }
 
 async function buildTarget(target: Target): Promise<void> {
   const folder = join(DIST, target.name);
   rmSync(folder, { recursive: true, force: true });
-  mkdirSync(folder, { recursive: true });
+  const layout = layoutFor(target, folder);
+  mkdirSync(dirname(layout.program), { recursive: true });
+  mkdirSync(dirname(layout.settings), { recursive: true });
 
   await Bun.build({
     entrypoints: [join(ROOT, "src/index.tsx")],
@@ -60,13 +78,15 @@ async function buildTarget(target: Target): Promise<void> {
     plugins: [onlyTargetLibraries(target)],
     compile: {
       target: target.bun,
-      outfile: join(folder, "oberon"),
-      assets: [join(ROOT, "assets/frames"), join(MODULES, "seti-ui/icons")],
+      outfile: layout.program,
+      assets: [join(ROOT, "assets/welcome.mp4"), join(MODULES, "seti-ui/icons")],
       autoloadDotenv: false,
       autoloadBunfig: false,
     },
   });
-  copyLicenses(target, folder);
+  copyLicenses(target, layout.licenses);
+  await addWezTerm(target, layout);
+  if (layout.macApp) await finishMacApp(layout.macApp);
 }
 
 const chosen = chosenTargets(Bun.argv.slice(2));

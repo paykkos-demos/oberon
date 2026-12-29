@@ -37,13 +37,19 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
 | `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
 | `test/build-targets.test.ts` | That every build target has its native packages |
-| `test/icons.test.ts` | Icon choice, caching, image black point |
+| `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
+| `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
+| `test/welcome.test.tsx` | The looping welcome video, and its temporary copy |
+| `test/system-commands.test.ts` | Starting the folder dialog and opening links |
+| `test/bundle.test.ts` | Where the apps find their terminal, and its settings |
+| `test/app-icon.test.ts` | The sizes in the Mac and Windows icons |
 
 The panel tests mount a real panel in OpenTUI's headless renderer, send mouse and key
 input, and check the characters and colors on screen. `test/utils/editor-harness.tsx`
 does this for the editor.
 
-The folder picker and the welcome animation have no tests. The headless renderer does
+Tests never start real system programs: `test/utils/fake-commands.ts` replaces them with
+scripts. `bun test --coverage` lists lines that no test runs. The headless renderer does
 not show how a real terminal draws images, so check image changes by hand.
 
 ## Common changes

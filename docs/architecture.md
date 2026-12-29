@@ -6,7 +6,7 @@
 src/index.tsx                renderer, signals, shutdown
 └── app/App.tsx              active view, File menu
     ├── menus/MenuBar        only on the code-tree view
-    ├── welcome/WelcomeView  FramePlayer, Button
+    ├── welcome/WelcomeView  video, Button
     └── app/CodeTreeView     connects the stores to the panels
         ├── file-tree/FileTreePanel ── TreeRow
         ├── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
@@ -23,8 +23,8 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/highlighting/` | Text to tokens, tokens to styles |
 | `src/icons/` | File icons as PNG |
 | `src/menus/` | File menu, context menu, folder picker |
-| `src/shared/` | Colors, layout sizes, scrollbar geometry, the repaint counter, `useLatest`, asset folders |
-| `src/welcome/` | The welcome screen and its animation |
+| `src/shared/` | Colors, layout sizes, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
+| `src/welcome/` | The welcome screen and its video |
 
 File names say what is inside: `PascalCase.tsx` is a component, `use-*.ts` a hook,
 `*-store.ts` a Zustand store, and any other name a set of plain functions.

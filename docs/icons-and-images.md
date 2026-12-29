@@ -27,21 +27,23 @@ always the same object. The repaint counter is part of the cache key: bumping it
 a resize produces new PNG objects. Components that show icons call `useRepaintToken()`
 so they render again.
 
-## Welcome animation
+## Welcome video
 
-`src/welcome/FramePlayer.tsx` plays the PNG files in `assets/frames` at 30 frames per second. It reads
-all of them into memory when it mounts.
+`WelcomeView` plays `assets/welcome.mp4` in a loop with OpenTUI's `<video>`. It is
+silent: `audio={false}` keeps OpenTUI from opening an audio device. If the video cannot
+be played, its place stays empty and the screen still works.
 
-- `loadFrames` and `renderFrame` in `frame-image.ts` read the files and scale a frame.
-- Each frame is one `<image>` per row. `startRowSweep` in `row-sweep.ts` times them: the rows are updated one after another across the
-  frame's time instead of all at once.
-- `matchBlackPoint` shifts the frame's black to the app's background color.
-- Nothing is drawn if the terminal does not report its size in pixels.
-
-To replace the animation, empty `assets/frames` and run:
+To replace the video, run:
 
 ```bash
-bun assets/extract-frames.ts <video> assets/frames
+bun assets/prepare-video.ts <video>
 ```
 
-The script also removes color metadata that OpenTUI's decoder rejects.
+The script writes `assets/welcome.mp4`. It raises the video's black to
+`palette.background`, so its edges blend into the screen. Run it again with the original
+video when that color changes. The current original is
+`assets/oberon_uranus_crt_slow.mp4`.
+
+OpenTUI's video code cannot read a file inside a standalone app. There, `fileOnDisk`
+(`src/shared/file-on-disk.ts`) writes the video to a private temporary folder and deletes
+it when Oberon exits.

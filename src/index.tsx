@@ -2,9 +2,12 @@
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { App } from "./app/App";
+import { moveToOwnTerminal } from "./app/own-terminal";
 import { palette } from "./shared/theme";
 
 async function main() {
+  moveToOwnTerminal();
+
   const renderer = await createCliRenderer({
     screenMode: "alternate-screen",
     exitOnCtrlC: false,

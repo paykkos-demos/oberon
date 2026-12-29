@@ -1,0 +1,63 @@
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { onlyArchitecture } from "../scripts/archives";
+import { layoutFor } from "../scripts/layout";
+import { targets } from "../scripts/targets";
+import { findOwnTerminal, moveToOwnTerminal } from "../src/app/own-terminal";
+import { palette } from "../src/shared/theme";
+
+describe("App with its own terminal", () => {
+  let dist: string;
+
+  beforeEach(() => {
+    dist = fs.mkdtempSync(path.join(os.tmpdir(), "oberon-dist-"));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dist, { recursive: true, force: true });
+  });
+
+  it.each(["macos-arm64", "linux-x64"])("is found where the build puts it: %s", (name) => {
+    const layout = layoutFor(targets.find((target) => target.name === name)!, dist);
+    const folder = path.dirname(layout.program);
+    expect(findOwnTerminal(folder)).toBeUndefined();
+
+    for (const file of [path.join(layout.terminal, "wezterm-gui"), layout.settings]) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, "");
+    }
+    const found = findOwnTerminal(folder)!;
+    expect(found.program).toBe(path.join(layout.terminal, "wezterm-gui"));
+    expect(path.resolve(found.settings)).toBe(layout.settings);
+  });
+
+  it("is not started when running from source", () => {
+    expect(moveToOwnTerminal()).toBeUndefined();
+  });
+
+  it("has Oberon's background color", () => {
+    const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
+    expect(settings).toContain(`background = '${palette.background}'`);
+  });
+});
+
+describe("onlyArchitecture", () => {
+  it("cuts one part out of a universal program, and leaves others alone", () => {
+    const program = new Uint8Array(60);
+    const data = new DataView(program.buffer);
+    data.setUint32(0, 0xcafebabe);
+    data.setUint32(4, 2);
+    [0x01000007, 0x0100000c].forEach((cpu, i) => {
+      data.setUint32(8 + i * 20, cpu);
+      data.setUint32(16 + i * 20, 50 + i * 4);
+      data.setUint32(20 + i * 20, 4);
+      program.fill(i + 1, 50 + i * 4, 54 + i * 4);
+    });
+    expect([...onlyArchitecture(program, "x64")]).toEqual([1, 1, 1, 1]);
+    expect([...onlyArchitecture(program, "arm64")]).toEqual([2, 2, 2, 2]);
+    const single = new Uint8Array([0xcf, 0xfa, 0xed, 0xfe]);
+    expect(onlyArchitecture(single, "arm64")).toBe(single);
+  });
+});

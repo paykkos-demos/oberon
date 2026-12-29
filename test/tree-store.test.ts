@@ -40,6 +40,27 @@ describe("tree store", () => {
     expect(rows()).toContain("new.txt");
     fs.rmSync(file);
   });
+
+  it("drops an open folder that is deleted on disk", async () => {
+    const folder = path.join(root, "gone");
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, "inside.txt"), "");
+    store().openFolder(root);
+    store().toggle(folder);
+    expect(rows()).toContain("  inside.txt");
+    await Bun.sleep(100);
+    fs.rmSync(folder, { recursive: true });
+    for (let i = 0; i < 40 && rows().includes("gone"); i++) await Bun.sleep(50);
+    expect(rows()).not.toContain("gone");
+    expect(rows()).not.toContain("  inside.txt");
+  });
+
+  it("shows a folder that cannot be read as empty", () => {
+    store().openFolder(path.join(root, "missing"));
+    expect(rows()).toEqual([]);
+    store().toggle(path.join(root, "missing/deeper"));
+    expect(rows()).toEqual([]);
+  });
 });
 
 describe("hidden paths", () => {
