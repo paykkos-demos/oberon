@@ -122,8 +122,8 @@ The panel uses the native `<scrollbox>` and colors its scrollbar through
   focused, `palette.textDim` when unfocused), so the controls never disappear into
   the rail.
 
-The code editor panel uses the same native scrollbar component with the same three
-tones, so the two panels match.
+The code editor panel uses the same native scrollbar component with the same tones,
+except that its unfocused thumb is `palette.textDim`, so it stays visible.
 
 ## Scrolling the cursor into view
 

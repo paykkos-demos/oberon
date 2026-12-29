@@ -38,7 +38,7 @@ The `focused` flag drives the whole visual state, one tone per channel:
 | Title | `palette.text` | `palette.textDim` |
 | Background | `palette.surfaceFocus` | `palette.panel` |
 | Code text | `palette.text` | `palette.textDim` |
-| Scrollbar thumb | `palette.accent` | `palette.muted` |
+| Scrollbar thumb | `palette.accent` | `palette.textDim` |
 | Scrollbar arrows | `palette.accent` | `palette.textDim` |
 | Gutter numbers | `palette.textDim` | `palette.muted` |
 
@@ -106,10 +106,8 @@ arrows and the track, and reports the press through `onSelect` from there.
 ### Colors
 
 - **Track** is always `palette.muted`.
-- **Thumb** is `palette.accent` when focused and `palette.muted` when unfocused, so
-  it fades into the track.
-- **Arrows** are `palette.accent` when focused and `palette.textDim` when unfocused,
-  so they never disappear into the track.
+- **Thumb** and **arrows** are `palette.accent` when focused and `palette.textDim`
+  when unfocused, so they never disappear into the track.
 
 ## Scrolling is decoupled from the caret
 

@@ -294,6 +294,21 @@ describe("CodeEditorPanel", () => {
       expect(track().every(({ char, bg }) => char === "▄" && bg === palette.panel)).toBe(true);
     });
 
+    it("keeps both thumbs visible when the panel loses focus", async () => {
+      const editor = await mountBig();
+      await editor.setProps({ focused: false });
+
+      const up = cellOf(editor, "▲");
+      const vertical = rowCells(editor, up.y + 1)[up.x]!;
+      expect(vertical).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
+
+      const left = cellOf(editor, "◀");
+      const horizontal = rowCells(editor, left.y).slice(left.x + 2, cellOf(editor, "▶").x - 1);
+      expect(horizontal[0]!.fg).toBe(palette.textDim);
+      expect(horizontal.at(-1)!.fg).toBe(palette.muted);
+      expect(palette.textDim).not.toBe(palette.muted);
+    });
+
     it("dims the arrows when the panel loses focus", async () => {
       const editor = await mountBig();
       const arrowTone = () => rgbToHex(spanWith(editor.spans(), "▲")!.fg).toLowerCase();

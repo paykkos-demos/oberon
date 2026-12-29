@@ -290,11 +290,12 @@ export function CodeEditorPanel({ focused, tabs, activePath, scrollOffsets, care
     const onMouse = (event: MouseEvent) => {
       if (event.type === "down") onSelectRef.current();
     };
+    const foregroundColor = focused ? palette.accent : palette.textDim;
     return {
-      arrowOptions: { foregroundColor: focused ? palette.accent : palette.textDim, onMouse },
+      arrowOptions: { foregroundColor, onMouse },
       trackOptions: {
         backgroundColor: palette.muted,
-        foregroundColor: focused ? palette.accent : palette.muted,
+        foregroundColor,
         onMouse,
       },
     };
