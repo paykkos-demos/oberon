@@ -83,7 +83,7 @@ Press `Ctrl+Q` to quit.
 - `src/components/ui-elements/` holds the panels themselves:
   - `FileTreePanel` lists files and directories with Seti icons.
   - `CodeEditorPanel` wraps OpenTUI's `<textarea>`, injects syntax highlighting,
-    and draws custom, non-native scrollbars.
+    and connects OpenTUI's scrollbars to it.
 - `src/utils/icons/` resolves and rasterizes the Seti icon set (the same set
   VSCode's Seti theme uses) to PNG via `@resvg/resvg-js`.
 - `src/theme.ts` is the single source of truth for the color palette;

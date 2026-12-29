@@ -100,7 +100,7 @@ The `focused` flag drives the whole visual state, one tone per channel:
 | Title | `palette.text` | `palette.textDim` |
 | Background | `palette.surfaceFocus` | `palette.panel` |
 | Scrollbar track | `palette.muted` (always) | `palette.muted` (always) |
-| Scrollbar thumb | `palette.accent` | `palette.muted` |
+| Scrollbar thumb | `palette.accent` | `palette.textDim` |
 | Scrollbar arrows | `palette.accent` | `palette.textDim` |
 
 The same `focused` flag also decides the scrollbar's thumb and arrows, so the
@@ -108,24 +108,43 @@ whole panel dims or brightens as one when focus moves between the tree and the
 editor. See `docs/code-editor-panel.md` for the other half of this pattern — the
 code editor panel renders the same two states from the same global store.
 
-## Scrollbar
+## Scrollbars
 
-Unlike the code editor panel — which draws a **custom** scrollbar because
-OpenTUI's `<textarea>` ships none — the file tree panel uses the **native**
-`<scrollbox>` and colors its scrollbar through `verticalScrollbarOptions`:
+The panel uses the native `<scrollbox>`, scrolling on both axes, and colors its bars
+through `verticalScrollbarOptions` and `horizontalScrollbarOptions`. A bar hides
+itself when its axis fits.
 
 - The **track** is always the muted tone (`palette.muted`) — the "empty rail" the
   thumb slides along.
-- The **thumb** takes the accent (`palette.accent`) when focused and collapses to
-  the muted tone when unfocused, so it fades into the rail once the panel loses
-  focus.
-- The **arrows** (▲▼) keep a bright tone of their own in both states (accent when
-  focused, `palette.textDim` when unfocused), so the controls never disappear into
-  the rail.
+- The **thumb** and the **arrows** (▲▼◀▶) take the accent (`palette.accent`) when
+  focused and `palette.textDim` when unfocused, so they never disappear into the
+  rail.
+- The part **under the pointer** (one arrow, or a thumb) takes `palette.highlight`,
+  focused or not. The bare track has no hover. A dragged thumb stays highlighted
+  until the button is released, even when the pointer leaves the bar.
 
-These are the same three tones the code editor panel's custom scrollbar paints,
-so the two panels' scrollbars read as one family even though one is native and
-one is hand-drawn.
+The bars are not elements of their own, so the panel works out the hovered part from
+the pointer's position and the bar's geometry (`partAt`). `paintBars` then draws what
+the scrollbox has no option for:
+
+- The horizontal track at **half height** (`paintSlimTrack`), as thin as the vertical
+  one. Its first and last cell are half empty, which sets the track off from the
+  arrows without moving it away from where the scrollbox takes clicks.
+- The **hovered arrow**, because `arrowOptions` colors both arrows alike.
+
+The scrollbox draws its bars after its own paint hooks, so `paintBars` hangs on a
+one-cell box that comes after the scrollbox, on the panel's border corner.
+
+The colors and the thumb geometry come from `src/components/ui-elements/scroll-bar.ts`,
+which both panels share, so the two panels match.
+
+## Long names
+
+A name is never cut short: a row wider than the panel is reached by scrolling
+sideways (the horizontal bar, a sideways wheel, or shift + wheel). The native text is
+never measured wider than the visible area, so each name sets its own `minWidth`
+(`Bun.stringWidth`). Without it the content would end before the name does. The rows
+all stretch to the widest one, so a selection band always spans the panel.
 
 ## Scrolling the cursor into view
 
@@ -136,3 +155,6 @@ above or below the fold. It does this with the native
 `scrollChildIntoView(cursorPath, { align: "nearest" })`, which moves the row the
 least: a row already in view is left alone, so moving the cursor within the
 visible rows never jitters the scroll.
+
+Only the row counts: the panel puts the sideways position back after the call, so
+moving the cursor never shifts the names.

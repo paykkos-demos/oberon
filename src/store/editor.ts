@@ -69,8 +69,17 @@ export interface ScrollOffset {
 }
 
 /**
+ * A tab's caret: a zero-based line, and a display-cell column on that line, the
+ * same units the textarea's `logicalCursor` and `setCursor` use.
+ */
+export interface CaretPosition {
+  row: number;
+  col: number;
+}
+
+/**
  * The editor store's state: the open tabs, the active tab, the actions that
- * change them, and each tab's scroll position.
+ * change them, and each tab's scroll and caret position.
  */
 export interface EditorState {
   /** The open files, in the order they were opened. */
@@ -84,12 +93,17 @@ export interface EditorState {
    * entry; closing a tab drops it, the same way closing drops the buffer.
    */
   scrollOffsets: Record<string, ScrollOffset>;
+  /**
+   * Each open tab's caret, keyed by its path. Saved, restored and dropped
+   * together with the tab's scroll position.
+   */
+  carets: Record<string, CaretPosition>;
   /** Open a file in a tab and make it active; re-opening an open file activates it. */
   open: (file: string) => void;
   /** Close a tab and activate a neighbour. */
   close: (file: string) => void;
   /**
-   * Close every open tab at once, dropping all buffers and scroll positions. Used
+   * Close every open tab at once, dropping all buffers and positions. Used
    * when the workspace changes: the tabs belong to the folder being left, so they
    * do not travel to the new one.
    */
@@ -100,6 +114,8 @@ export interface EditorState {
   setContent: (file: string, content: string) => void;
   /** Record a tab's scroll position; the panel saves the tab it is leaving. */
   setScrollOffset: (file: string, offset: ScrollOffset) => void;
+  /** Record a tab's caret; the panel saves the tab it is leaving. */
+  setCaret: (file: string, caret: CaretPosition) => void;
 }
 
 /**
@@ -130,9 +146,9 @@ function readTab(file: string): EditorTab {
 
 /**
  * The editor store: the live, syntax-highlighted buffers the code-editor panel
- * paints. Its state is the open tabs, the active tab, and each tab's scroll
- * position; its actions, `open`, `close`, `activate`, `setContent`, and
- * `setScrollOffset`, change them.
+ * paints. Its state is the open tabs, the active tab, and each tab's scroll and
+ * caret position; its actions, `open`, `close`, `activate`, `setContent`,
+ * `setScrollOffset`, and `setCaret`, change them.
  *
  * The store reads a file from disk only when it is opened, so a project with a
  * large `node_modules` costs nothing until the user opens a file from it.
@@ -141,6 +157,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   tabs: [],
   activePath: null,
   scrollOffsets: {},
+  carets: {},
 
   open: (file) =>
     set((state) => {
@@ -160,10 +177,11 @@ export const useEditorStore = create<EditorState>((set) => ({
       // Activate the tab that takes the closed one's place: the one to its right,
       // or the last one when the closed tab was the last.
       const activePath = tabs.length > 0 ? tabs[Math.min(idx, tabs.length - 1)].path : null;
-      // Drop the closed tab's scroll position too, the same way the buffer is
+      // Drop the closed tab's scroll position and caret too, the same way the buffer is
       // dropped: a reopened file starts at the top, not where it was left.
-      const { [file]: _dropped, ...scrollOffsets } = state.scrollOffsets;
-      return { tabs, activePath, scrollOffsets };
+      const { [file]: _scroll, ...scrollOffsets } = state.scrollOffsets;
+      const { [file]: _caret, ...carets } = state.carets;
+      return { tabs, activePath, scrollOffsets, carets };
     }),
 
   closeAll: () =>
@@ -171,9 +189,9 @@ export const useEditorStore = create<EditorState>((set) => ({
       // Nothing open means nothing to close, and returning the same state object
       // makes zustand skip the notification, so an empty editor never re-renders.
       if (state.tabs.length === 0) return state;
-      // Every tab's buffer and scroll position are dropped together: the tabs
+      // Every tab's buffer, scroll position and caret are dropped together: the tabs
       // belong to the folder being left, so none of them travel to the new one.
-      return { tabs: [], activePath: null, scrollOffsets: {} };
+      return { tabs: [], activePath: null, scrollOffsets: {}, carets: {} };
     }),
 
   activate: (file) =>
@@ -204,5 +222,14 @@ export const useEditorStore = create<EditorState>((set) => ({
       // zustand skip the notification, so an unchanged scroll never feeds itself.
       if (current && current.x === offset.x && current.y === offset.y) return state;
       return { scrollOffsets: { ...state.scrollOffsets, [file]: offset } };
+    }),
+
+  setCaret: (file, caret) =>
+    set((state) => {
+      // The same two guards as `setScrollOffset`: closed tabs and no-op writes.
+      if (!state.tabs.some((t) => t.path === file)) return state;
+      const current = state.carets[file];
+      if (current && current.row === caret.row && current.col === caret.col) return state;
+      return { carets: { ...state.carets, [file]: caret } };
     }),
 }));

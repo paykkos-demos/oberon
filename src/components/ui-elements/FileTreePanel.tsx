@@ -50,12 +50,13 @@
  * directory contains, which rows are selected — lives in the stores, so the
  * panel never owns or mutates it.
  */
-import { useEffect, useRef } from "react";
-import type { MouseEvent, ScrollBoxRenderable } from "@opentui/core";
+import { useEffect, useRef, useState } from "react";
+import { parseColor, type MouseEvent, type OptimizedBuffer, type RGBA, type ScrollBoxRenderable } from "@opentui/core";
 import { iconSourceForDirectory, iconSourceForFile } from "../../utils/icons";
 import { useRepaintToken } from "../../utils/repaint";
 import type { TreeEntry } from "../../utils/fs-tree";
 import { palette } from "../../theme";
+import { isOnThumb, partColor, thumbSpan, type ScrollBarPart } from "./scroll-bar";
 
 export interface FileTreePanelProps {
   /** The rows to list, top to bottom. */
@@ -79,8 +80,8 @@ export interface FileTreePanelProps {
   cursorPath: string | null;
   /**
    * Fixed width of the sidebar. A file tree should have a predictable width
-   * rather than scaling away on large terminals; the caller picks it so the
-   * panel's content (the longest name plus its icon and indent) fits.
+   * rather than scaling away on large terminals; a row that does not fit is
+   * reached by scrolling sideways.
    */
   width: number;
   /**
@@ -258,14 +259,45 @@ function TreeRow({
       />
       <text
         fg={nameColor}
+        // Left to itself, a text is never measured wider than the visible area.
+        minWidth={Bun.stringWidth(entry.name)}
         flexGrow={1}
+        flexShrink={0}
         wrapMode="none"
-        truncate
       >
         {entry.name}
       </text>
     </box>
   );
+}
+
+type ScrollBoxBar = ScrollBoxRenderable["verticalScrollBar"];
+
+/** The part of a bar the pointer is on, "track" for the bare track, or null. */
+function partAt(bar: ScrollBoxBar, event: MouseEvent): ScrollBarPart | "track" | null {
+  const { x, y, width, height } = bar;
+  if (!bar.visible || event.x < x || event.x >= x + width || event.y < y || event.y >= y + height) return null;
+  const vertical = bar.orientation === "vertical";
+  const length = vertical ? height : width;
+  const cell = vertical ? event.y - y : event.x - x;
+  if (cell === 0) return "start";
+  if (cell === length - 1) return "end";
+  const range = bar.scrollSize - bar.viewportSize;
+  return isOnThumb(cell - 1, thumbSpan(length - 2, bar.viewportSize, range, bar.scrollPosition)) ? "thumb" : "track";
+}
+
+/**
+ * Redraw a horizontal track at half height, so it looks as thin as the vertical one.
+ * The outer half of its first and last cell stays empty, which sets it off from the
+ * arrows without moving it away from where the scrollbox takes clicks.
+ */
+function paintSlimTrack(bar: ScrollBoxBar, buffer: OptimizedBuffer, thumb: string, track: string, surface: RGBA): void {
+  const length = bar.width - 2;
+  const span = thumbSpan(length, bar.viewportSize, bar.scrollSize - bar.viewportSize, bar.scrollPosition);
+  for (let i = 0; i < length; i++) {
+    const char = i === 0 ? "▗" : i === length - 1 ? "▖" : "▄";
+    buffer.setCell(bar.x + 1 + i, bar.y, char, parseColor(isOnThumb(i, span) ? thumb : track), surface);
+  }
 }
 
 export function FileTreePanel({
@@ -285,13 +317,65 @@ export function FileTreePanel({
   const titleColor = focused ? palette.text : palette.textDim;
   const backgroundColor = focused ? palette.surfaceFocus : palette.panel;
   const trackColor = palette.muted;
-  const thumbColor = focused ? palette.accent : palette.muted;
-  const arrowColor = focused ? palette.accent : palette.textDim;
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
+  const [barHover, setBarHover] = useState<{ x: ScrollBarPart | null; y: ScrollBarPart | null }>({ x: null, y: null });
+  const draggingRef = useRef<"x" | "y" | null>(null);
+
+  const onScrollBoxMouse = (event: MouseEvent) => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const parts = { x: partAt(box.horizontalScrollBar, event), y: partAt(box.verticalScrollBar, event) };
+    if (event.type === "down") {
+      const pressed = parts.y !== null ? "y" : parts.x !== null ? "x" : null;
+      const isTrack = pressed !== null && (parts[pressed] === "thumb" || parts[pressed] === "track");
+      draggingRef.current = event.button === 0 && isTrack ? pressed : null;
+    }
+    if (event.type === "up") draggingRef.current = null;
+
+    const next = { x: null, y: null } as typeof barHover;
+    for (const axis of ["x", "y"] as const) {
+      const part = parts[axis];
+      // A drag keeps its hold on the thumb wherever the pointer goes.
+      if (draggingRef.current !== null) next[axis] = draggingRef.current === axis ? "thumb" : null;
+      else if (event.type !== "out" && part !== "track") next[axis] = part;
+    }
+    setBarHover((hover) => (hover.x === next.x && hover.y === next.y ? hover : next));
+  };
+
+  // What the scrollbox cannot draw itself: a slim horizontal bar, and a color of its
+  // own for the hovered arrow.
+  const paintBars = (buffer: OptimizedBuffer) => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const surface = parseColor(backgroundColor);
+    if (box.horizontalScrollBar.visible) {
+      paintSlimTrack(box.horizontalScrollBar, buffer, partColor("thumb", barHover.x, focused), trackColor, surface);
+    }
+    for (const [bar, hovered, arrows] of [
+      [box.horizontalScrollBar, barHover.x, "◀▶"],
+      [box.verticalScrollBar, barHover.y, "▲▼"],
+    ] as const) {
+      if (!bar.visible || (hovered !== "start" && hovered !== "end")) continue;
+      const x = hovered === "end" ? bar.x + bar.width - 1 : bar.x;
+      const y = hovered === "end" ? bar.y + bar.height - 1 : bar.y;
+      buffer.setCell(x, y, arrows[hovered === "start" ? 0 : 1]!, parseColor(partColor(hovered, hovered, focused)), surface);
+    }
+  };
+
+  const barOptions = (hovered: ScrollBarPart | null) => ({
+    showArrows: true,
+    arrowOptions: { foregroundColor: partColor("start", null, focused) },
+    trackOptions: { backgroundColor: trackColor, foregroundColor: partColor("thumb", hovered, focused) },
+  });
 
   useEffect(() => {
     if (cursorPath !== null) {
-      scrollRef.current?.scrollChildIntoView(cursorPath, { align: "nearest" });
+      const box = scrollRef.current;
+      if (!box) return;
+      // Only the row matters here, so the sideways position stays where it was.
+      const left = box.scrollLeft;
+      box.scrollChildIntoView(cursorPath, { align: "nearest" });
+      box.scrollLeft = left;
     }
   }, [cursorPath]);
 
@@ -315,16 +399,12 @@ export function FileTreePanel({
     >
       <scrollbox
         ref={scrollRef}
+        scrollX
         scrollY
         flexGrow={1}
-        verticalScrollbarOptions={{
-          showArrows: true,
-          arrowOptions: { foregroundColor: arrowColor },
-          trackOptions: {
-            backgroundColor: trackColor,
-            foregroundColor: thumbColor,
-          },
-        }}
+        onMouse={onScrollBoxMouse}
+        verticalScrollbarOptions={barOptions(barHover.y)}
+        horizontalScrollbarOptions={barOptions(barHover.x)}
       >
         {entries.map((entry) => (
           <TreeRow
@@ -342,6 +422,9 @@ export function FileTreePanel({
           />
         ))}
       </scrollbox>
+      {/* The scrollbox paints its bars after its own hooks, so they are touched up
+          from a later sibling, kept on the border corner where it covers no row. */}
+      <box position="absolute" left={-1} top={-1} width={1} height={1} renderAfter={paintBars} />
     </box>
   );
 }

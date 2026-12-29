@@ -27,6 +27,8 @@ export function CodeTreeView() {
   const setContent = useEditorStore((s) => s.setContent);
   const scrollOffsets = useEditorStore((s) => s.scrollOffsets);
   const setScrollOffset = useEditorStore((s) => s.setScrollOffset);
+  const carets = useEditorStore((s) => s.carets);
+  const setCaret = useEditorStore((s) => s.setCaret);
 
   const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { entries, openPaths, toggle: toggleDirectory } = useDirectoryTree();
@@ -180,12 +182,14 @@ export function CodeTreeView() {
         tabs={tabs}
         activePath={activePath}
         scrollOffsets={scrollOffsets}
+        carets={carets}
         onActivate={activate}
         onClose={close}
         onContent={(content) => {
           if (activePath !== null) setContent(activePath, content);
         }}
         onScrollOffset={setScrollOffset}
+        onCaret={setCaret}
         onSelect={() => setFocus("editor")}
       />
       <ContextMenu />
