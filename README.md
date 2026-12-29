@@ -68,6 +68,12 @@ bun run typecheck
 
 Press `Ctrl+Q` to quit.
 
+## Documentation
+
+The [documentation](docs/README.md) covers how to use Oberon, how it is built and how
+to work on it. Edits cannot be saved to disk yet; see the
+[current limits](docs/user-guide.md#current-limits).
+
 ## How it works
 
 - `src/index.tsx` creates the CLI renderer with `screenMode: "alternate-screen"`,

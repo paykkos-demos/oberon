@@ -1,0 +1,73 @@
+# File tree
+
+| File | Role |
+|---|---|
+| `src/store/tree.ts` | Reads and watches folders, builds the list of visible rows |
+| `src/store/selection.ts` | Selection, cursor and range anchor |
+| `src/config.ts`, `src/utils/glob.ts` | Hidden paths |
+| `src/components/ui-elements/FileTreePanel.tsx` | Draws the rows |
+| `src/components/views/CodeTreeView.tsx` | Keys, and what a click means |
+
+## Reading folders
+
+The tree starts at the folder Oberon was started in. `openFolder` replaces the root and
+clears everything read so far.
+
+- A folder is read when it is opened, not before. Folders sort first, then names
+  without regard to case. An unreadable folder appears empty.
+- The root and each open folder have an `fs.watch` watcher. A change reads that folder
+  again. Closing a folder closes its watcher.
+- Every change builds a new snapshot: a flat, ordered list of visible entries, each
+  with its depth.
+
+**Hidden paths** match a pattern in `config.files.exclude`. Patterns are relative to
+the root and support `**`, `*`, `?`, `[abc]`, `[!abc]` and `{a,b}`. Set a pattern to
+`false` to turn it off.
+
+**Ignored files** are found with one `git check-ignore` call per snapshot, and are only
+dimmed. Outside a git repository nothing is dimmed. The call is synchronous, so its
+time adds to every tree update.
+
+## Selection and cursor
+
+They are independent: the selection sets a row's background, the cursor its text color.
+
+| Action | Selection | Cursor | Anchor |
+|---|---|---|---|
+| `select` | Only this row | This row | This row |
+| `toggle` | Adds or removes the row | This row | This row |
+| `extend` | Anchor to this row | This row | Unchanged |
+| `selectAll` | All visible rows | Unchanged | Unchanged |
+| `clear` | None | Unchanged | None |
+| `moveCursor`, `setCursor` | Unchanged | Moves | Unchanged |
+
+`extend` acts like `select` when the anchor is missing or no longer visible.
+
+A right-click on a selected row targets the whole selection. On any other row it
+selects that row first.
+
+## Rows
+
+A row is an indicator (▸, ▾ or blank), an icon and a name, indented two columns per
+level. OpenTUI reports no click count, so each row treats two clicks within 400 ms as a
+double-click.
+
+Names are never shortened. Text left to itself is measured no wider than the visible
+area, so each name sets a `minWidth` from `Bun.stringWidth`. Without it, the end of a
+long name could not be reached.
+
+When the cursor moves, its row is scrolled into view. The sideways position is put back
+afterwards, so the names do not shift.
+
+## Scrollbars
+
+The rows are in a native `<scrollbox>`. Its bars are drawn by the renderer and are not
+elements, so the panel adds what the options do not offer:
+
+- `partAt` works out which part of a bar the pointer is on.
+- `paintBars` draws the slim horizontal track and the hovered arrow. Its half-filled
+  end cells leave a gap beside the arrows without moving the clickable area.
+
+The scrollbox draws its bars after its own paint hooks. `paintBars` therefore runs from
+a one-cell box placed after the scrollbox, on the panel's border corner, where it
+covers no row.

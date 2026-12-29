@@ -1,0 +1,17 @@
+# Oberon documentation
+
+Oberon is a mouse-first code editor for the terminal, built with Bun, React and
+[OpenTUI](https://github.com/anomalyco/opentui). It is an early project: read
+[Current limits](user-guide.md#current-limits) before you use it on real work.
+
+| Document | Read it to |
+|---|---|
+| [User guide](user-guide.md) | use the app: panels, mouse, keys, limits |
+| [Architecture](architecture.md) | see how the parts fit together, and where state lives |
+| [Code editor](code-editor.md) | change tabs, scrolling, the scrollbars or the gutter |
+| [File tree](file-tree.md) | change the tree, its selection, or how folders are read |
+| [Syntax highlighting](syntax-highlighting.md) | change how text is colored, or how Markdown is handled |
+| [Icons and images](icons-and-images.md) | change file icons or the welcome animation |
+| [Development](development.md) | set up, run, test and extend the project |
+
+A change to behavior described here updates the document in the same commit.

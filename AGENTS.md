@@ -2,18 +2,19 @@
 
 ## Read the docs first
 
-**Before touching any code in this repo, read the matching doc under `docs/`** —
-the docs are the authoritative description of the custom approaches, and they
-describe what the code actually does. The docs, and what each covers:
+**Before touching any code in this repo, read the matching doc under `docs/`.**
+`docs/README.md` is the index:
 
-- `docs/code-editor-panel.md` — the code editor panel's **scrollbars**,
-  **sticky line-number gutter**, and **focus** state.
-- `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
-  cursor** channels, **focus** state, and **native** scrollbar.
-- `docs/markdown-highlighting.md` — how **Markdown** buffers are tokenized: code
-  blocks in their own language, wrapped text, tables.
-- `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
-  `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
+- `docs/architecture.md` — the component tree, the stores, focus, keyboard, resize
+  and shutdown.
+- `docs/code-editor.md` — tabs, caret-independent scrolling, the scrollbars and the
+  line-number gutter.
+- `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
+  scrollbars.
+- `docs/syntax-highlighting.md` — tokens, styles and the Markdown corrections.
+- `docs/icons-and-images.md` — file icons and the welcome animation.
+- `docs/user-guide.md` — what the app does for its user, and its current limits.
+- `docs/development.md` — commands, tests and common changes.
 
 If a change touches a custom approach, read its doc **and** update the doc in the
 same change, so the docs always describe what the code actually does.
@@ -36,8 +37,11 @@ view is composed of two panels. Read this before touching them.
   - `src/store/tree.ts` — the file tree's live contents: which directories are
     open, each directory's cached children, and the `fs.watch` lifecycle. Exposed
     to consumers through the `src/utils/fs-tree.ts` adapter.
-  - `src/store/editor.ts` — the editor buffer's content and filetype, and the
-    `setContent` / `setFiletype` actions.
+  - `src/store/editor.ts` — the open tabs with their content and filetype, the active
+    tab, and each tab's scroll position and caret.
+  - `src/store/selection.ts` — the tree's selected rows, cursor and range anchor.
+  - `src/store/menu-bar.ts` / `src/store/context-menu.ts` — whether each menu is open,
+    and its highlighted entry.
   - `src/store/repaint.ts` — the repaint token (a counter bumped on a settled
     resize), exposed through the `src/utils/repaint.ts` adapter.
 - **Transient** interaction state — a hover, a scroll mirror, a double-click
@@ -171,9 +175,9 @@ view is composed of two panels. Read this before touching them.
   it threw away all panel state; it was reverted. `src/App.tsx` renders the
   active view straight from the view store's state with no resize-driven key, and
   that is the pattern to keep.
-- The library's native resize path needs no help from app code: the renderables
-  re-read the terminal geometry on every render pass, so icons, text and scroll
-  position all adapt to the new size on their own.
+- Text and scroll position adapt to the new size on their own. Icons do not: an
+  `<image>` only redraws for a new `source` object, so `CodeTreeView` bumps the repaint
+  token once a resize settles. See `docs/icons-and-images.md`.
 
 ### Shared modules
 - `src/store/` — the Zustand stores (see "State architecture" above), the single
@@ -198,18 +202,6 @@ you choose — or change — a custom approach (building something by hand inste
 using the native/stock component), **write or update the matching doc in the same
 change**, so the docs always describe what the code actually does. A custom
 approach without a doc is incomplete work.
-
-Current custom approaches and their docs:
-- `docs/code-editor-panel.md` — the code editor panel's **caret-independent
-  scrolling**, **sticky line-number gutter**, **focus** state, and how the native
-  scrollbars are wired to a `<textarea>` that ships none.
-- `docs/file-tree-panel.md` — the file tree panel's **rows**, **selection &
-  cursor** channels, **focus** state, and **native** scrollbar. The panel colors
-  the native `<scrollbox>`'s scrollbar through `verticalScrollbarOptions`.
-- `docs/markdown-highlighting.md` — how **Markdown** buffers are tokenized: code
-  blocks in their own language, wrapped text, tables.
-- `docs/icons.md` — the **Seti icon pipeline**: file-type icons resolved from the
-  `seti-ui` SVGs and rasterized to PNG via `@resvg/resvg-js`.
 
 ## Testing
 

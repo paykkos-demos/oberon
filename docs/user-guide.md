@@ -1,0 +1,91 @@
+# User guide
+
+## Start and quit
+
+```bash
+bun install
+bun run start
+```
+
+Oberon opens the folder you start it in. The welcome screen shows an animation and a
+**Continue** button: click it, or press Enter or Space.
+
+Ctrl+Q quits. While the File menu is open, close the menu first.
+
+Oberon needs a terminal with mouse reporting, and one with inline images for sharp
+icons. The [README](../README.md#recommended-terminal) lists terminals and the iTerm2
+setting that right-click needs.
+
+## Panels and focus
+
+The file tree is on the left and the code editor on the right. One of them has focus,
+shown by an orange border. Click or scroll in a panel to focus it. There is no key for
+switching focus.
+
+## File tree
+
+With the mouse:
+
+| Action | Result |
+|---|---|
+| Click a row | Select it |
+| Ctrl+click | Add the row to the selection, or remove it |
+| Shift+click | Select the range from the last selected row |
+| Click ▸ or ▾ | Open or close the folder |
+| Double-click | Open the file, or open or close the folder |
+| Right-click | Open the context menu |
+
+With the keyboard, while the tree has focus:
+
+| Key | Result |
+|---|---|
+| Up, Down | Move the cursor |
+| Home, End | Move the cursor to the first or last row |
+| Enter | Open the file, or open or close the folder |
+| Space | Add the cursor's row to the selection, or remove it |
+| V | Select the range from the last selected row to the cursor |
+| A | Select every visible row |
+| Escape | Clear the selection |
+
+The cursor's row has blue text. Selected rows have a raised background. Files that git
+ignores are dimmed, and `.git`, `.svn` and `.hg` are hidden. The tree updates when
+files change on disk.
+
+## Code editor
+
+Each file opens in its own tab. Click a tab to switch to it. Point at a tab and click
+its × to close it. A tab remembers its scroll position and caret until it is closed.
+
+Scrolling does not move the caret. The view goes back to the caret when you type,
+paste or press a key the editor handles.
+
+## Scrolling
+
+Both panels scroll the same way:
+
+- Mouse wheel for up and down.
+- Shift + wheel, or a sideways swipe, for left and right.
+- The scrollbars: drag the thumb, click the track, or hold an arrow.
+
+A scrollbar is hidden when everything fits.
+
+## File menu
+
+Click **File** at the top left.
+
+- **Open Folder** shows the system's folder picker, closes all tabs and opens the
+  chosen folder. It works on macOS, and on Linux with `zenity` installed.
+- **Exit** quits.
+
+Use Up, Down, Enter and Escape, or the mouse.
+
+## Current limits
+
+- **Edits are not saved.** There is no save command. Changes live in the open tab, and
+  closing the tab, opening another folder or quitting discards them without a warning.
+- An open tab does not pick up changes made to its file by another program.
+- A file that cannot be read opens as an empty tab.
+- The context menu's entries (Open, Rename, Delete, Move) only close the menu.
+- While the tree has focus, a key used in the File menu also reaches the tree: Enter
+  opens the item under the cursor, and Escape clears the selection.
+- The tree has no key for scrolling sideways.
