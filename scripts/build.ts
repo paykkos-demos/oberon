@@ -79,7 +79,12 @@ async function buildTarget(target: Target): Promise<void> {
     compile: {
       target: target.bun,
       outfile: layout.program,
-      assets: [join(ROOT, "assets/welcome.mp4"), join(MODULES, "seti-ui/icons")],
+      assets: [
+        join(ROOT, "assets/welcome/stars.png"),
+        join(ROOT, "assets/welcome/uranus.png"),
+        join(ROOT, "assets/icon/moon.png"),
+        join(MODULES, "seti-ui/icons"),
+      ],
       autoloadDotenv: false,
       autoloadBunfig: false,
     },

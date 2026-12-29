@@ -39,7 +39,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/build-targets.test.ts` | That every build target has its native packages |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
-| `test/welcome.test.tsx` | The looping welcome video, and its temporary copy |
+| `test/welcome.test.tsx` | That the welcome screen keeps moving and blends into the background |
+| `test/welcome-scene.test.ts` | Drawing the layers, the CRT effect, the size of the frames |
 | `test/system-commands.test.ts` | Starting the folder dialog and opening links |
 | `test/bundle.test.ts` | Where the apps find their terminal, and its settings |
 | `test/app-icon.test.ts` | The sizes in the Mac and Windows icons |
