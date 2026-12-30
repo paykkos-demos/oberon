@@ -8,7 +8,9 @@ src/index.tsx                renderer, signals, shutdown
     ├── menus/MenuBar        only on the code-tree view
     ├── welcome/WelcomeView  WelcomeScene, Button
     └── app/CodeTreeView     connects the stores to the panels
-        ├── navigation/NavigationPanel ── NavigationTab, file-tree/FileTree ── TreeRow
+        ├── navigation/NavigationPanel ── NavigationTab
+        │   ├── file-tree/FileTree ── TreeRow
+        │   └── version-control/ChangesView ── GroupRow, FileRow
         ├── app/PanelDivider     the draggable bar between the panels
         ├── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
         ├── app/StatusBar        the row below the panels
@@ -28,7 +30,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/language/` | The TypeScript language server and finding definitions |
 | `src/menus/` | File menu, context menu, folder picker |
 | `src/shared/` | Colors, tab colors, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
-| `src/version-control/` | The git branch and the number of changes |
+| `src/version-control/` | The git status, and the list of changed files |
 | `src/welcome/` | The welcome screen and its live-drawn scene |
 
 File names say what is inside: `PascalCase.tsx` is a component, `use-*.ts` a hook,
@@ -47,6 +49,8 @@ Hover, drags and timers stay local to the component.
 | `navigation/navigation-store.ts` | The active tab of the navigation panel, or none while it is collapsed |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
+| `version-control/change-selection.ts` | The selection in the list of changed files |
+| `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
 | `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
@@ -87,32 +91,21 @@ resize pointer, which not every terminal supports.
 - Selecting text or dragging a scrollbar across the bar sends it mouse events too. It only
   reacts to a drag that started on it.
 
-## Git status
+## Status bar
 
-`useGitStatus` (`src/version-control/`) gives `CodeTreeView` the current branch and the number of
-changed files. The branch goes to `StatusBar`, the row below both panels, and the number to the
-[navigation panel](navigation-panel.md#change-count).
-
-- `readGitStatus` gets both from one `git status`. Without a branch, it gives the short id of the
-  commit. If the open folder is part of a larger repository, the whole repository counts.
-- It runs again 100 ms after a change on disk, and in any case 1 second after the last run.
-  `watchFolder` reports the changes, also in folders that are closed in the tree and in `.git`.
-  Linux has no watcher for a whole folder tree, so there only the regular run is left.
-- git runs beside the app and takes no locks, so it blocks neither the screen nor other git
-  commands.
-
-The status bar is not a panel: a click on it does not change the focus. Outside a repository it
-stays, but is empty.
+`StatusBar` is the row below both panels. It shows the branch from
+[`useGitStatus`](version-control.md#git-status). It is not a panel: a click on it does not change the
+focus. Outside a repository it stays, but is empty.
 
 ## Keyboard
 
 Two `useKeyboard` handlers see each key:
 
-1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the File menu while it is open, then Ctrl+Q, then Enter and Space on
+1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the File menu while it is open, then the quit key, then Enter and Space on
    the welcome screen.
 2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while the File menu
-   is open, then handles the context menu, then calls `handleTreeKey` if the navigation
-   panel has focus and shows the file tree.
+   is open, then handles the context menu. If the navigation panel has focus, it then calls
+   `handleTreeKey` or `handleChangeKey`, depending on the tab.
 
 Both menus use `handleMenuKey`.
 
@@ -123,6 +116,41 @@ editor.
 and Escape close the menu in `useAppKeys` first, so the tree then acts on the same key. This is
 a known bug.
 
+### Cmd and Ctrl
+
+`src/shared/primary-modifier.ts` decides which key counts: Cmd on macOS, Ctrl elsewhere. Do not read
+`modifiers.ctrl` or `key.ctrl` anywhere else. Terminals make Cmd difficult:
+
+- **Mouse events have no field for Cmd.** iTerm2 reports it as Alt, which it never uses for Option.
+  Elsewhere, `useCommandKey` takes it from the keyboard, if the terminal reports the key on its own.
+  The [bundled terminal](standalone-apps.md#the-bundled-terminal) does.
+- **Most terminals keep keys with Cmd.** Cmd+W closes their tab or window, which sends `SIGHUP`, so
+  Oberon quits that way too. The bundled terminal sends Cmd+W to Oberon.
+- For these reasons, Ctrl also works on macOS for clicks and for selecting everything. It does not
+  quit there, because Ctrl+W deletes a word.
+
+## Selection
+
+`src/shared/list-selection.ts` holds the rules for the file tree and the list of changed files, which
+follow VS Code. They are plain functions on a `ListSelection`: the selected rows, the cursor and the
+anchor. The selection sets a row's background, the cursor its text color. Each list keeps its own
+state in a store.
+
+| Action | Selection | Cursor and anchor |
+|---|---|---|
+| Click | Only this row | This row |
+| Cmd/Ctrl+click, Space | Adds or removes the row | This row |
+| Shift+click, Shift+arrow, Shift+Home/End | Anchor to this row | The cursor moves, the anchor stays |
+| Arrow, Home, End | Unchanged | The cursor moves, the anchor stays |
+| Cmd/Ctrl+A | All visible rows | Unchanged |
+| Escape | None | The cursor stays, the anchor is cleared |
+| Click on empty space | None | None |
+
+- A range replaces the block of selected rows around the anchor, so it can shrink again. Selected
+  rows apart from that block stay. Without an anchor, a range starts at the cursor.
+- `useVisibleSelection` deselects rows that disappear, also when their folder or group is closed.
+- `selectionAfterKey` in `src/shared/selection-keys.ts` handles the keys.
+
 ## Resize
 
 OpenTUI lays out and redraws everything itself, and no component is remounted, so
@@ -132,7 +160,7 @@ resize, `useRepaintAfterResize` bumps the repaint counter. See
 
 ## Shutdown
 
-Ctrl+Q, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP` all call `shutdown` in
+Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP` all call `shutdown` in
 `src/index.tsx`. It unmounts React, destroys the renderer and waits for
 `renderer.closed`, so the terminal is restored. Ctrl+C is not a quit key
 (`exitOnCtrlC: false`).
@@ -149,9 +177,10 @@ with one empty cell at both ends of each bar.
 | `use-bar-options.ts` | Colors, hover and focus |
 | `scroll-bar-element.ts` | Size, hit test and the slim horizontal track |
 | `scroll-bar.ts` | Colors of the parts, and the size of the thumb |
+| `use-scroll-box-bars.ts` | Connects the bars to a `<scrollbox>` |
 
 The panel tells the bars their size and position with `syncBar`, and scrolls its content when they
-report a change.
+report a change. Until the first `syncBar`, the bars are hidden.
 
 ## Colors
 

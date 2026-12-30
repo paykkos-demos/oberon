@@ -15,8 +15,8 @@ export interface NavigationPanelProps {
   onSelect: () => void;
   /** The number of changed files, shown on the version control tab. */
   changeCount: number;
-  /** The content of the first tab. It stays mounted while another tab is shown, to keep its scroll position. */
-  fileTree: ReactNode;
+  /** The content of the tabs. All of it stays mounted, so each keeps its scroll position while another is shown. */
+  contents: Partial<Record<NavigationTabId, ReactNode>>;
 }
 
 export function NavigationPanel({
@@ -26,11 +26,10 @@ export function NavigationPanel({
   onToggle,
   onSelect,
   changeCount,
-  fileTree,
+  contents,
 }: NavigationPanelProps) {
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const activeLabel = NAVIGATION_TABS.find((tab) => tab.id === activeTab)?.label.toLowerCase();
-  const isFileTree = activeTab === "files";
 
   return (
     <box
@@ -61,10 +60,12 @@ export function NavigationPanel({
           />
         ))}
       </box>
-      <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={isFileTree}>
-        {fileTree}
-      </box>
-      {activeTab !== null && !isFileTree && (
+      {NAVIGATION_TABS.filter(({ id }) => id in contents).map(({ id }) => (
+        <box key={id} flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={id === activeTab}>
+          {contents[id]}
+        </box>
+      ))}
+      {activeTab !== null && !(activeTab in contents) && (
         <box flexGrow={1} flexShrink={1} flexBasis={0} paddingX={1} alignItems="center" justifyContent="center">
           <text fg={palette.muted}>not implemented yet</text>
         </box>

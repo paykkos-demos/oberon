@@ -7,10 +7,7 @@ import type { TreeReveal } from "./selection-store";
 import { TreeRow } from "./TreeRow";
 import { useRevealRow } from "./use-reveal-row";
 import { useRowClicks, type RowActions } from "./use-row-clicks";
-import { useTreeBars } from "./use-tree-bars";
-
-/** The scroll box cannot leave its own bars any space at their ends, so `ScrollArea` draws them. */
-const NO_BARS = { visible: false };
+import { NO_BARS, useScrollBoxBars } from "../shared/use-scroll-box-bars";
 
 export interface FileTreeProps extends RowActions {
   entries: TreeEntry[];
@@ -35,7 +32,7 @@ export function FileTree({
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const clicks = useRowClicks(actions);
-  const bars = useTreeBars(scrollRef);
+  const bars = useScrollBoxBars(scrollRef);
 
   useEffect(() => {
     const box = scrollRef.current;
@@ -68,8 +65,6 @@ export function FileTree({
               open={openPaths.has(entry.path)}
               onToggle={actions.onToggle}
               onMouseUp={clicks.onRowMouseUp}
-              onRowClick={actions.onRowClick}
-              onRowContextMenu={actions.onRowContextMenu}
               onSelect={onSelect}
             />
           ))}

@@ -1,12 +1,15 @@
 import { useCallback, useRef, type RefObject } from "react";
 import type { ScrollBarRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useAnimationTick } from "@opentui/react";
-import { syncBar } from "../shared/scroll-bar-element";
+import { syncBar } from "./scroll-bar-element";
 
 const SCROLL_POLL_FPS = 30;
 
-/** Keeps the scrollbars and the rows at the same position. */
-export function useTreeBars(scrollRef: RefObject<ScrollBoxRenderable | null>) {
+/** For the scroll box: it cannot leave its own bars any space at their ends, so `ScrollArea` draws them. */
+export const NO_BARS = { visible: false };
+
+/** Keeps the bars of a `ScrollArea` and a scroll box inside it at the same position. */
+export function useScrollBoxBars(scrollRef: RefObject<ScrollBoxRenderable | null>) {
   const verticalBarRef = useRef<ScrollBarRenderable | null>(null);
   const horizontalBarRef = useRef<ScrollBarRenderable | null>(null);
   const syncingRef = useRef(false);

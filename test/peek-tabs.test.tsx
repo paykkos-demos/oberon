@@ -65,7 +65,7 @@ describe("Peek tabs", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     editor().closeAll();
     useTreeStore.getState().openFolder(project);
-    useSelectionStore.setState({ selectedPaths: new Set(), cursorPath: null, anchorPath: null, revealed: null });
+    useSelectionStore.setState({ selected: new Set(), cursor: null, anchor: null, revealed: null });
     useFocusStore.setState({ focused: "navigation" });
     setup = await createTestRenderer({ width: 110, height: 24 });
     root = createRoot(setup.renderer);

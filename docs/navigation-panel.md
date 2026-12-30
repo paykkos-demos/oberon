@@ -11,8 +11,8 @@ its right. OpenTUI's tabs show text in a row, so these are built by hand.
 | `navigation-tabs.ts` | The tabs, their order and names |
 | `navigation-store.ts` | The active tab |
 
-Only the first tab, the [file tree](file-tree.md), has content. The others show "not implemented
-yet". No tab can be closed.
+The [file tree](file-tree.md) and [version control](version-control.md) have content. The other tabs
+show "not implemented yet". No tab can be closed.
 
 ## Tabs
 
@@ -35,7 +35,7 @@ it. The width store is not touched, so the next press on any tab brings back the
 
 The version control tab shows the number of changed files in its corner (`CountBadge.tsx`), up to
 "99+", and nothing for 0. New files count one by one, ignored ones do not. The number comes from
-`useGitStatus`, see [Architecture](architecture.md#git-status).
+`useGitStatus`, see [Version control](version-control.md#git-status).
 
 ## Tooltip
 
@@ -49,8 +49,9 @@ would be drawn over it. Menus have a higher one.
 
 ## Content
 
-The file tree stays mounted behind the other tabs and in the collapsed panel, with `visible` off. It keeps its scroll
-position, and still follows the active tab of the editor. Its keys only work while it is shown.
+`CodeTreeView` passes the content of the tabs as `contents`. All of it stays mounted behind the
+active tab and in the collapsed panel, with `visible` off, so each tab keeps its scroll position.
+The file tree still follows the active tab of the editor there. The keys of a tab only work while it
+is shown.
 
-To fill a tab, render its component in `NavigationPanel.tsx` in place of the note, and pass its
-data in from `CodeTreeView`, as for `fileTree`.
+To fill a tab, add its component to `contents`. A tab that is not in there shows the note.

@@ -2,6 +2,7 @@ import { useRef, type RefObject } from "react";
 import type { MouseEvent, SyntaxStyle } from "@opentui/core";
 import { languageId } from "../language/code-files";
 import type { Definition, TextPosition } from "../language/find-definition";
+import { isPrimaryClick } from "../shared/primary-modifier";
 import { useLatest } from "../shared/use-latest";
 import { showLink } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
@@ -88,27 +89,27 @@ export function useDefinitionLinks(options: DefinitionLinksOptions) {
       leave();
       return;
     }
-    const { ctrl } = event.modifiers;
+    const primary = isPrimaryClick(event.modifiers);
     pointerRef.current = { x: event.x, y: event.y };
     if (event.type === "down") {
       draggedRef.current = false;
       clickRef.current++;
-      if (!ctrl) reportModifiers(false);
+      if (!primary) reportModifiers(false);
     }
     if (event.type === "drag") draggedRef.current = true;
     if (event.type === "move" || event.type === "over") reportModifiers(true);
 
-    if (ctrl && !draggedRef.current) void underline();
+    if (primary && !draggedRef.current) void underline();
     else hide();
 
     if (event.type === "up") {
-      if (event.button === 0 && ctrl && !draggedRef.current) void open(event.x, event.y);
+      if (event.button === 0 && primary && !draggedRef.current) void open(event.x, event.y);
       draggedRef.current = false;
     }
   };
 
   useLinkKeys({
-    onCtrl: (held) => {
+    onPrimary: (held) => {
       if (!pointerRef.current) return;
       if (held) void underline();
       else hide();

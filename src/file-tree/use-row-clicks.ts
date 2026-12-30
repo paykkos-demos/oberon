@@ -1,12 +1,9 @@
 import { useRef } from "react";
 import type { MouseEvent } from "@opentui/core";
 import { DOUBLE_CLICK_MS } from "../shared/double-click";
+import type { ClickModifiers } from "../shared/list-selection";
+import { isPrimaryClick } from "../shared/primary-modifier";
 import type { TreeEntry } from "./read-directory";
-
-export interface ClickModifiers {
-  shift: boolean;
-  ctrl: boolean;
-}
 
 export interface RowActions {
   onToggle: (path: string) => void;
@@ -14,6 +11,7 @@ export interface RowActions {
   onPeek: (path: string) => void;
   onRowClick: (path: string, modifiers: ClickModifiers) => void;
   onRowContextMenu: (path: string, x: number, y: number) => void;
+  onEmptyClick: () => void;
 }
 
 interface Click {
@@ -26,8 +24,9 @@ interface Click {
  * Tells single from double clicks. The first click can close folders and so move the rows. A second
  * click on the same screen line therefore counts for the first row, whatever is there by then.
  */
-export function useRowClicks({ onToggle, onOpen, onPeek, onRowClick, onRowContextMenu }: RowActions) {
+export function useRowClicks({ onToggle, onOpen, onPeek, onRowClick, onRowContextMenu, onEmptyClick }: RowActions) {
   const lastRef = useRef<Click | null>(null);
+  const rowEventRef = useRef<MouseEvent | null>(null);
   const pressedLineRef = useRef<number | null>(null);
 
   const onPanelMouseDown = (event: MouseEvent) => {
@@ -45,6 +44,7 @@ export function useRowClicks({ onToggle, onOpen, onPeek, onRowClick, onRowContex
   };
 
   const onRowMouseUp = (entry: TreeEntry, event: MouseEvent) => {
+    rowEventRef.current = event;
     if (event.button === 2) {
       onRowContextMenu(entry.path, event.x, event.y);
       return;
@@ -54,13 +54,15 @@ export function useRowClicks({ onToggle, onOpen, onPeek, onRowClick, onRowContex
     const isPressedHere = pressedLineRef.current === event.y;
     if (isPressedHere && finishDoubleClick(event)) return;
     if (isPressedHere) lastRef.current = { entry, event, time: Date.now() };
-    const { shift, ctrl } = event.modifiers;
-    onRowClick(entry.path, { shift, ctrl });
-    if (isPressedHere && event.button === 0 && !entry.isDirectory && !shift && !ctrl) onPeek(entry.path);
+    const { shift } = event.modifiers;
+    const primary = isPrimaryClick(event.modifiers);
+    onRowClick(entry.path, { shift, primary });
+    if (isPressedHere && event.button === 0 && !entry.isDirectory && !shift && !primary) onPeek(entry.path);
   };
 
   const onPanelMouseUp = (event: MouseEvent) => {
-    if (pressedLineRef.current === event.y) finishDoubleClick(event);
+    const isEmpty = rowEventRef.current !== event && event.button === 0;
+    if (pressedLineRef.current === event.y && !finishDoubleClick(event) && isEmpty) onEmptyClick();
     pressedLineRef.current = null;
   };
 

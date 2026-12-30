@@ -137,6 +137,8 @@ A repaint runs 150 ms after the last edit and covers the whole text. See
 
 ## Links
 
+"Ctrl" here also means Cmd on macOS, see [Cmd and Ctrl](architecture.md#cmd-and-ctrl).
+
 `findLinks` in `src/highlighting/find-links.ts` finds the addresses in a line. Only
 `http`, `https` and `mailto` count, and only in Markdown files (`hasLinks`). The painter
 gives them the `markup.link.url` style on top of the syntax colors.
@@ -152,7 +154,7 @@ link. Losing the terminal's focus or pressing a key ends the hover until the poi
   Option also turns it off, before the character typed with it arrives. Mouse
   events also carry Ctrl, so terminals without that mode still work. There, the underline
   changes only when the pointer moves. WezTerm on macOS is one of them, so the mode stays off
-  there. The [bundled terminal](standalone-apps.md#the-bundled-terminal) reports Ctrl itself.
+  there. The [bundled terminal](standalone-apps.md#the-bundled-terminal) reports both keys itself.
 - **Selection:** OpenTUI extends the current selection on Ctrl+click. While a link is
   active, `selectionLocked` makes the editor ignore that.
 

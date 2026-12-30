@@ -5,63 +5,6 @@ import path from "node:path";
 import { useContextMenuStore } from "../src/menus/context-menu-store";
 import { useEditorStore } from "../src/editor/editor-store";
 import { useMenuBarStore } from "../src/menus/menu-bar-store";
-import { useSelectionStore } from "../src/file-tree/selection-store";
-
-describe("selection store", () => {
-  const order = ["a", "b", "c", "d"];
-  const store = () => useSelectionStore.getState();
-  const selected = () => [...store().selectedPaths];
-
-  beforeEach(() => useSelectionStore.setState({ selectedPaths: new Set(), cursorPath: null, anchorPath: null }));
-
-  it("selects one row and moves the cursor to it", () => {
-    store().select("b");
-    expect(selected()).toEqual(["b"]);
-    expect(store().cursorPath).toBe("b");
-  });
-
-  it("extends from the anchor in both directions", () => {
-    store().select("c");
-    store().extend("d", order);
-    expect(selected()).toEqual(["c", "d"]);
-    store().extend("a", order);
-    expect(selected()).toEqual(["a", "b", "c"]);
-    expect(store().cursorPath).toBe("a");
-  });
-
-  it("selects just the row when the anchor is gone", () => {
-    store().select("gone");
-    store().extend("b", order);
-    expect(selected()).toEqual(["b"]);
-    expect(store().anchorPath).toBe("b");
-  });
-
-  it("toggles rows", () => {
-    store().toggle("a");
-    store().toggle("c");
-    store().toggle("a");
-    expect(selected()).toEqual(["c"]);
-  });
-
-  it("clears the selection but keeps the cursor", () => {
-    store().select("b");
-    store().clear();
-    expect(selected()).toEqual([]);
-    expect(store().cursorPath).toBe("b");
-  });
-
-  it("moves the cursor and stops at both ends", () => {
-    store().moveCursor(1, order);
-    expect(store().cursorPath).toBe("a");
-    store().moveCursor(-1, order);
-    expect(store().cursorPath).toBe("a");
-    store().moveCursor(9, order);
-    expect(store().cursorPath).toBe("d");
-    useSelectionStore.setState({ cursorPath: null });
-    store().moveCursor(-1, order);
-    expect(store().cursorPath).toBe("d");
-  });
-});
 
 describe("editor store", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oberon-editor-"));

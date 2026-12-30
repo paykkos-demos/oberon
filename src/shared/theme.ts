@@ -12,6 +12,10 @@ export const palette = {
   accent: "#7aa2f7",
   highlight: "#ff9e64",
 
+  gitModified: "#e0af68",
+  gitAdded: "#9ece6a",
+  gitDeleted: "#f7768e",
+
   iconOutline: "#ffffff",
 } as const;
 

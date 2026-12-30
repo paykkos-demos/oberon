@@ -1,9 +1,12 @@
 import { useKeyboard } from "@opentui/react";
 import { MENU_ITEMS, useMenuBarStore, type MenuItemId } from "../menus/menu-bar-store";
 import { handleMenuKey } from "../menus/menu-keys";
+import { isQuitKey } from "../shared/primary-modifier";
+import { useCommandKey } from "../shared/use-command-key";
 import { useViewStore } from "./view-store";
 
 export function useAppKeys(onMenuItem: (id: MenuItemId) => void, onExit: () => void): void {
+  useCommandKey();
   useKeyboard((key) => {
     const menu = useMenuBarStore.getState();
     if (menu.open) {
@@ -18,7 +21,7 @@ export function useAppKeys(onMenuItem: (id: MenuItemId) => void, onExit: () => v
       return;
     }
 
-    if (key.name === "q" && key.ctrl) {
+    if (isQuitKey(key)) {
       onExit();
       return;
     }

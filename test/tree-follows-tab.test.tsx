@@ -7,6 +7,7 @@ import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testin
 import { CodeTreeView } from "../src/app/CodeTreeView";
 import { useFocusStore } from "../src/app/focus-store";
 import { useEditorStore } from "../src/editor/editor-store";
+import { selectOnly } from "../src/shared/list-selection";
 import { useSelectionStore } from "../src/file-tree/selection-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { createTempProject } from "./utils/temp-project";
@@ -29,7 +30,7 @@ describe("The tree follows the active tab", () => {
     await setup.flush();
   };
   const editor = () => useEditorStore.getState();
-  const selected = () => [...useSelectionStore.getState().selectedPaths];
+  const selected = () => [...useSelectionStore.getState().selected];
   const lines = () => setup.captureCharFrame().split("\n");
   /** The tree's own part of the screen, without the tab bar. */
   const tree = () => lines().map((line) => line.slice(0, 48));
@@ -49,7 +50,7 @@ describe("The tree follows the active tab", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     editor().closeAll();
     useTreeStore.getState().openFolder(project);
-    useSelectionStore.setState({ selectedPaths: new Set(), cursorPath: null, anchorPath: null, revealed: null });
+    useSelectionStore.setState({ selected: new Set(), cursor: null, anchor: null, revealed: null });
     useFocusStore.setState({ focused: "editor" });
     setup = await createTestRenderer({ width: 110, height: 24 });
     root = createRoot(setup.renderer);
@@ -86,7 +87,7 @@ describe("The tree follows the active tab", () => {
   it("scrolls back even if the cursor is already on the file", async () => {
     await show(middle);
     await show(top);
-    act(() => useSelectionStore.getState().select(middle));
+    act(() => useSelectionStore.setState(selectOnly(middle)));
     await settle();
     for (let i = 0; i < 40; i++) await setup.mockMouse.scroll(15, 10, "up");
     await settle();

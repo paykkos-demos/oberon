@@ -10,7 +10,7 @@ bun run start
 Oberon opens the folder you start it in. The welcome screen shows a moving space scene and a
 **Continue** button: click it, or press Enter or Space.
 
-Ctrl+Q quits. While the File menu is open, close the menu first.
+Ctrl+W quits, or Cmd+W on macOS. While the File menu is open, close the menu first.
 
 Oberon needs a terminal with mouse reporting, and one with inline images for sharp
 icons. The [README](../README.md#recommended-terminal) lists terminals and the iTerm2
@@ -31,12 +31,36 @@ The icons on the left switch between four tabs. Rest the pointer on one for 3
 seconds to see its name:
 
 - **File tree**
-- **File search**, **Version control** and **Agent mode** do nothing yet.
+- **File search**, which does nothing yet
+- **Version control**
+- **Agent mode**, which does nothing yet
 
 Click the active tab again to hide its content, which leaves more room for the editor. Click any tab
 to bring the panel back at its previous width.
 
 The number on the version control tab is the number of files with git changes. It follows every change on disk.
+
+## Version control
+
+This tab lists the files with git changes in up to two groups, **Staged** and **Changes**. Click a
+group to close or open it. A group without files is not shown. The list follows every change on disk.
+
+Each row shows the file, its folder and a letter:
+
+| Letter | Meaning |
+|---|---|
+| M | Modified |
+| A | Added |
+| U | New, and not known to git yet |
+| D | Deleted |
+| R, C | Renamed, copied |
+| ! | Merge conflict |
+
+Select files with the same clicks and keys as in the [file tree](#file-tree). There are no actions for
+them yet.
+
+A file that was changed again after it was staged is in both groups. Names that do not fit are
+shortened in the middle.
 
 ## Status bar
 
@@ -66,8 +90,9 @@ With the mouse:
 |---|---|
 | Click a file | Select it and open it in a peek tab |
 | Click a folder | Select it |
-| Ctrl+click | Add the row to the selection, or remove it |
-| Shift+click | Select the range from the last selected row |
+| Cmd+click (macOS), Ctrl+click | Add the row to the selection, or remove it |
+| Shift+click | Select the range from the last row you clicked |
+| Click empty space | Clear the selection |
 | Click ▸ or ▾ | Open or close the folder |
 | Double-click | Open the file in a regular tab, or open or close the folder |
 | Right-click | Open the context menu |
@@ -80,9 +105,15 @@ With the keyboard, while the panel has focus and shows the tree:
 | Home, End | Move the cursor to the first or last row |
 | Enter | Open the file in a regular tab, or open or close the folder |
 | Space | Add the cursor's row to the selection, or remove it |
-| V | Select the range from the last selected row to the cursor |
-| A | Select every visible row |
+| Shift+Up, Shift+Down | Extend the selection, or shrink it |
+| Shift+Home, Shift+End | Extend the selection to the first or last row |
+| Cmd+A (macOS), Ctrl+A | Select every visible row |
 | Escape | Clear the selection |
+
+On macOS, Ctrl also works for clicks and for A, because terminals keep some of the Cmd keys for
+themselves. In iTerm2, Cmd+click on a file in the folder you started from opens it in another app.
+To give these clicks to Oberon, turn off **Settings → Pointer → General → "Cmd-click opens
+filenames/URLs"**.
 
 The cursor's row has blue text. Selected rows have a raised background. Files that git
 ignores are dimmed, and `.git`, `.svn` and `.hg` are hidden. The tree updates when
@@ -108,18 +139,18 @@ To keep it, double-click its title, double-click the file in the tree, or edit t
 ### Links
 
 In Markdown files, web and mail addresses have their own color. Point at one and it turns
-orange. Hold Ctrl and it is also underlined. Ctrl+click opens it in the browser or mail
+orange. Hold Ctrl, or Cmd on macOS, and it is also underlined. A click then opens it in the browser or mail
 app. Links to files, such as `docs/a.md`, cannot be opened.
 
-Some terminals only report Ctrl together with the mouse. There the underline appears
-once the pointer moves. Terminals usually keep Cmd+click for themselves. In iTerm2, enable
+Some terminals only report the key together with the mouse. There the underline appears
+once the pointer moves. Ctrl+click works on macOS too. For that, enable in iTerm2
 **Settings → Pointer → "Ctrl-click reported to apps, does not open menu"**.
 
 ### Go to definition
 
-In TypeScript and JavaScript files, including JSX, hold Ctrl and point at a function,
+In TypeScript and JavaScript files, including JSX, hold Ctrl, or Cmd on macOS, and point at a function,
 component, type, variable or import. If Oberon knows where it is defined, it is underlined.
-Ctrl+click opens that file in a peek tab, or switches to its tab, and puts the caret on the
+A click then opens that file in a peek tab, or switches to its tab, and puts the caret on the
 definition. The first time takes a moment.
 
 For packages, this is usually the file that describes their types (`.d.ts`).
@@ -149,7 +180,8 @@ Use Up, Down, Enter and Escape, or the mouse.
 
 ## Current limits
 
-- File search, version control and agent mode are not implemented yet.
+- File search and agent mode are not implemented yet.
+- Version control only shows the changed files. You cannot open, stage or commit them there.
 - **Edits are not saved.** There is no save command. Changes live in the open tab, and
   closing the tab, opening another folder or quitting discards them without a warning.
 - An open tab does not pick up changes made to its file by another program.
