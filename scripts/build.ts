@@ -31,11 +31,6 @@ function onlyTargetLibraries(target: Target): BunPlugin {
         contents: `module.exports = require("@resvg/resvg-js-${target.resvg}");`,
         loader: "js",
       }));
-      if (target.libc !== "musl") return;
-      build.onLoad({ filter: /@opentui[\\/]core-linux-(x64|arm64)[\\/]index\.bun\.js$/ }, () => ({
-        contents: 'export default "";',
-        loader: "js",
-      }));
     },
   };
 }
@@ -52,11 +47,10 @@ function copyLicenses(target: Target, licenses: string): void {
       cpSync(join(source, file), join(licenses, name, file));
     }
   }
-  if (target.wezterm) cpSync(join(ROOT, "assets/licenses"), join(licenses, "wezterm"), { recursive: true });
+  cpSync(join(ROOT, "assets/licenses"), join(licenses, "wezterm"), { recursive: true });
 }
 
 async function addWezTerm(target: Target, layout: Layout): Promise<void> {
-  if (!target.wezterm) return;
   for (const [name, bytes] of await wezTermFiles(target.wezterm)) {
     const isWindowsProgram = name === "wezterm-gui.exe";
     const file = join(layout.terminal, isWindowsProgram ? "Oberon.exe" : name);
@@ -83,7 +77,7 @@ async function buildTarget(target: Target): Promise<void> {
     define: {
       "process.env.NODE_ENV": '"production"',
       "process.env.DEV": '"false"',
-      ...(target.libc && { "process.env.OPENTUI_LIBC": JSON.stringify(target.libc) }),
+      ...(target.name.startsWith("linux") && { "process.env.OPENTUI_LIBC": '"glibc"' }),
     },
     plugins: [onlyTargetLibraries(target), withoutTreeSitter],
     compile: {

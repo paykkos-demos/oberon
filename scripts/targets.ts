@@ -6,8 +6,7 @@ export interface Target {
   opentui: string;
   resvg: string;
   typescript: string;
-  libc?: "glibc" | "musl";
-  wezterm?: WezTermPackage;
+  wezterm: WezTermPackage;
 }
 
 export const targets: Target[] = [
@@ -33,7 +32,6 @@ export const targets: Target[] = [
     opentui: "linux-x64",
     resvg: "linux-x64-gnu",
     typescript: "linux-x64",
-    libc: "glibc",
     wezterm: "linux-x64",
   },
   {
@@ -42,24 +40,7 @@ export const targets: Target[] = [
     opentui: "linux-arm64",
     resvg: "linux-arm64-gnu",
     typescript: "linux-arm64",
-    libc: "glibc",
     wezterm: "linux-arm64",
-  },
-  {
-    name: "linux-x64-musl",
-    bun: "bun-linux-x64-musl",
-    opentui: "linux-x64-musl",
-    resvg: "linux-x64-musl",
-    typescript: "linux-x64",
-    libc: "musl",
-  },
-  {
-    name: "linux-arm64-musl",
-    bun: "bun-linux-arm64-musl",
-    opentui: "linux-arm64-musl",
-    resvg: "linux-arm64-musl",
-    typescript: "linux-arm64",
-    libc: "musl",
   },
   {
     name: "windows-x64",

@@ -8,7 +8,6 @@ next to it. The user installs nothing: a double-click opens Oberon in its own wi
 |---|---|
 | `macos-arm64`, `macos-x64` | Macs with Apple silicon, Macs with Intel |
 | `linux-x64`, `linux-arm64` | Most Linux distributions (glibc) |
-| `linux-x64-musl`, `linux-arm64-musl` | Alpine and other musl distributions |
 | `windows-x64`, `windows-arm64` | Windows |
 
 Name one or more targets to build only those. The first build downloads Bun and WezTerm.
@@ -20,10 +19,8 @@ with Apple silicon do not open unsigned ones.
 | `dist/macos-*` | `Oberon.app` | `Oberon.app/Contents/MacOS/oberon` |
 | `dist/linux-*` | `oberon` | `oberon` |
 | `dist/windows-*` | `Oberon.exe` | `bin\oberon.exe` |
-| `dist/linux-*-musl` | | `oberon` |
 
-WezTerm has no build for Alpine, so the musl apps need a terminal. Windows on ARM uses the
-x64 WezTerm, which Windows emulates. A double-click opens the home folder.
+Windows on ARM uses the x64 WezTerm, which Windows emulates. A double-click opens the home folder.
 
 **Always ship the `licenses` folder with the app.** OpenTUI's library contains FFmpeg,
 whose license requires it, and so do WezTerm, its fonts and TypeScript. In `Oberon.app` it is in
@@ -37,8 +34,7 @@ whose license requires it, and so do WezTerm, its fonts and TypeScript. In `Ober
   come from `bun.lock`.
 - `@resvg/resvg-js` picks its native package when it runs, which would embed all of
   them. A small plugin replaces that choice with the package for the target.
-- `OPENTUI_LIBC` selects between OpenTUI's two Linux packages. The same plugin keeps the
-  glibc package out of the musl apps, because Bun embeds it even when it is not used.
+- `OPENTUI_LIBC` is fixed to `glibc`, which keeps OpenTUI's package for Alpine out of the Linux apps.
 - The apps ignore `.env` and `bunfig.toml`. Bun would otherwise load them from the folder
   the user opens, and a `bunfig.toml` can run code.
 
@@ -99,7 +95,7 @@ To update WezTerm, change the version and the checksums in `scripts/wezterm.ts`.
 `addTypeScript` in `scripts/build.ts` copies the [language server](language-server.md) and
 TypeScript's own type files into a `typescript` folder, about 29 MB: in `Oberon.app` under
 `Contents/Resources`, elsewhere next to the Oberon program. The type files must stay next to
-the server. One Linux version works with glibc and musl.
+the server.
 
 ## The icon
 
@@ -164,7 +160,7 @@ resets the source. Drop the patch once a WezTerm release supports `OSC 22`.
 - The macOS and Windows apps are not signed by a registered developer. After a download,
   macOS and Windows warn before opening them. Signing needs an Apple Developer account
   and a Windows certificate.
-- On Alpine, `libstdc++` and `libgcc` must be installed.
+- There is no app for Alpine and other musl distributions, because WezTerm has no build for them.
 - **Open Folder** does nothing on Windows.
 - Only the macOS apps have been run on a real system. The Linux apps ran in a virtual machine. On
   Windows, only the terminal was tried, with Wine and without the system's console layer. Test both on
