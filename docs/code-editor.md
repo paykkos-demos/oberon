@@ -137,7 +137,9 @@ link. Losing the terminal's focus or pressing a key ends the hover until the poi
   characters typed with Option. `useModifierReports` turns it on when the pointer enters
   a link, and off when it leaves, at a click without Ctrl, or at a key press. Pressing
   Option also turns it off, before the character typed with it arrives. Mouse
-  events also carry Ctrl, so terminals without that mode still work.
+  events also carry Ctrl, so terminals without that mode still work. There, the underline
+  changes only when the pointer moves. WezTerm on macOS is one of them, so the mode stays off
+  there. The [bundled terminal](standalone-apps.md#the-bundled-terminal) reports Ctrl itself.
 - **Selection:** OpenTUI extends the current selection on Ctrl+click. While a link is
   active, `selectionLocked` makes the editor ignore that.
 

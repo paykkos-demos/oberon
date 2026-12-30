@@ -50,6 +50,16 @@ if mac then
   table.insert(config.keys, { key = 'f', mods = 'CMD|CTRL', action = act.ToggleFullScreen })
 end
 
+if mac then
+  local ctrl_was_held = false
+  wezterm.on('update-status', function(window, pane)
+    local ctrl_held = window:keyboard_modifiers():find 'CTRL' ~= nil
+    if ctrl_held == ctrl_was_held then return end
+    ctrl_was_held = ctrl_held
+    pane:send_text(ctrl_held and '\x1b[57442;5u' or '\x1b[57442;1:3u')
+  end)
+end
+
 wezterm.on('format-window-title', function()
   return 'Oberon'
 end)

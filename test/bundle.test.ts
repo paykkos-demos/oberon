@@ -52,6 +52,12 @@ describe("App with its own terminal", () => {
     expect(settings).toContain(`background = '${palette.background}'`);
   });
 
+  it("reports Ctrl on its own on macOS, where WezTerm does not", () => {
+    const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
+    expect(settings).toContain("wezterm.on('update-status'");
+    expect(settings).toContain("'\\x1b[57442;5u' or '\\x1b[57442;1:3u'");
+  });
+
   it("leaves underlining links to Oberon", () => {
     const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
     expect(settings).toContain("config.hyperlink_rules = {}");
