@@ -35,7 +35,7 @@ describe("App with its own terminal", () => {
     expect(path.resolve(found.settings)).toBe(layout.settings);
   });
 
-  it.each(["macos-arm64", "linux-x64-musl"])("finds the TypeScript server where the build puts it: %s", (name) => {
+  it.each(["macos-arm64", "linux-x64"])("finds the TypeScript server where the build puts it: %s", (name) => {
     const layout = layoutFor(targets.find((target) => target.name === name)!, dist);
     const folder = path.dirname(layout.program);
     expect(findBundledServer(folder)).toBeUndefined();
@@ -100,8 +100,8 @@ describe("onlyArchitecture", () => {
     }
   });
 
-  it("knows where the patched terminal of every app with a window belongs", () => {
-    const names = new Set(targets.flatMap(({ wezterm }) => wezterm ?? []));
+  it("knows where the patched terminal of every app belongs", () => {
+    const names = new Set(targets.map(({ wezterm }) => wezterm));
     expect([...names].sort()).toEqual([...macPlatforms, ...vmPlatforms].sort());
     const folders = [...names].map((name) => path.dirname(path.dirname(patchedProgram(name))));
     expect(new Set(folders).size).toBe(1);
