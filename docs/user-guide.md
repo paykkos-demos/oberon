@@ -18,12 +18,30 @@ setting that right-click needs.
 
 ## Panels and focus
 
-The file tree is on the left and the code editor on the right. One of them has focus,
+The navigation panel is on the left and the code editor on the right. One of them has focus,
 shown by an orange border. Click or scroll in a panel to focus it. There is no key for
 switching focus.
 
 Drag the bar between the panels to change their widths. It looks like the background until
 you point at it, then it shows ↔. The width is not kept after you quit.
+
+## Navigation panel
+
+The icons on the left switch between four tabs. Rest the pointer on one for 3
+seconds to see its name:
+
+- **File tree**
+- **File search**, **Version control** and **Agent mode** do nothing yet.
+
+Click the active tab again to hide its content, which leaves more room for the editor. Click any tab
+to bring the panel back at its previous width.
+
+The number on the version control tab is the number of files with git changes. It follows every change on disk.
+
+## Status bar
+
+The row at the bottom shows the current git branch, or the short id of the commit if no branch is
+checked out. It changes when you switch branches in another program.
 
 ## Zoom
 
@@ -40,6 +58,8 @@ terminal's own zoom keys.
 
 ## File tree
 
+The first row is the project folder. Close it to hide everything else.
+
 With the mouse:
 
 | Action | Result |
@@ -52,7 +72,7 @@ With the mouse:
 | Double-click | Open the file in a regular tab, or open or close the folder |
 | Right-click | Open the context menu |
 
-With the keyboard, while the tree has focus:
+With the keyboard, while the panel has focus and shows the tree:
 
 | Key | Result |
 |---|---|
@@ -129,6 +149,7 @@ Use Up, Down, Enter and Escape, or the mouse.
 
 ## Current limits
 
+- File search, version control and agent mode are not implemented yet.
 - **Edits are not saved.** There is no save command. Changes live in the open tab, and
   closing the tab, opening another folder or quitting discards them without a warning.
 - An open tab does not pick up changes made to its file by another program.

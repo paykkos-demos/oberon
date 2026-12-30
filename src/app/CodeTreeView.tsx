@@ -1,76 +1,100 @@
 import { useTerminalDimensions } from "@opentui/react";
 import { CodeEditorPanel } from "../editor/CodeEditorPanel";
 import { useEditorStore } from "../editor/editor-store";
-import { FileTreePanel } from "../file-tree/FileTreePanel";
+import { FileTree } from "../file-tree/FileTree";
 import { findDefinition } from "../language/find-definition";
 import { handleRowClick, openRowContextMenu } from "../file-tree/row-mouse";
 import { useSelectionStore } from "../file-tree/selection-store";
 import { useTreeStore } from "../file-tree/tree-store";
 import { ContextMenu } from "../menus/ContextMenu";
+import { useNavigationStore } from "../navigation/navigation-store";
+import { COLLAPSED_WIDTH, NavigationPanel } from "../navigation/NavigationPanel";
 import { palette } from "../shared/theme";
+import { useGitStatus } from "../version-control/use-git-status";
 import { useFocusStore } from "./focus-store";
-import { DIVIDER_WIDTH, fitTreeWidth } from "../shared/layout";
+import { DIVIDER_WIDTH, fitNavigationWidth } from "../shared/layout";
 import { openUrl } from "./open-url";
 import { PanelDivider } from "./PanelDivider";
-import { useTreeWidthStore } from "./tree-width-store";
+import { StatusBar } from "./StatusBar";
+import { useNavigationWidthStore } from "./navigation-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
 import { useRepaintAfterResize } from "./use-repaint-after-resize";
 import { useTreeFollowsTab } from "./use-tree-follows-tab";
 
 export function CodeTreeView() {
   const { focused, setFocus } = useFocusStore();
+  const navigation = useNavigationStore();
   const tree = useTreeStore();
   const { selectedPaths, cursorPath, revealed } = useSelectionStore();
   const editor = useEditorStore();
-  const { treeWidth: wantedTreeWidth, setTreeWidth } = useTreeWidthStore();
+  const { navigationWidth: wantedWidth, setNavigationWidth } = useNavigationWidthStore();
   const { width } = useTerminalDimensions();
-  const treeWidth = fitTreeWidth(wantedTreeWidth, width);
+  const isCollapsed = navigation.activeTab === null;
+  const navigationWidth = isCollapsed ? COLLAPSED_WIDTH : fitNavigationWidth(wantedWidth, width);
+
+  const git = useGitStatus(tree.root);
 
   useRepaintAfterResize();
   useCodeTreeKeys();
   useTreeFollowsTab(editor.activePath, editor.peekPath);
 
   return (
-    <box width="100%" height="100%" flexDirection="row" backgroundColor={palette.background}>
-      <FileTreePanel
-        entries={tree.entries}
-        openPaths={tree.openPaths}
-        selectedPaths={selectedPaths}
-        cursorPath={cursorPath}
-        revealed={revealed}
-        width={treeWidth}
-        focused={focused === "tree"}
-        onToggle={tree.toggle}
-        onOpen={editor.open}
-        onPeek={editor.peek}
-        onRowClick={handleRowClick}
-        onRowContextMenu={openRowContextMenu}
-        onSelect={() => setFocus("tree")}
-      />
-      <PanelDivider onDrag={(x) => setTreeWidth(fitTreeWidth(x, width))} />
-      <CodeEditorPanel
-        width={Math.max(0, width - treeWidth - DIVIDER_WIDTH)}
-        focused={focused === "editor"}
-        tabs={editor.tabs}
-        activePath={editor.activePath}
-        peekPath={editor.peekPath}
-        scrollOffsets={editor.scrollOffsets}
-        carets={editor.carets}
-        onActivate={editor.activate}
-        onKeep={editor.keep}
-        onClose={editor.close}
-        onContent={(content) => {
-          if (editor.activePath !== null) editor.setContent(editor.activePath, content);
-        }}
-        onScrollOffset={editor.setScrollOffset}
-        onCaret={editor.setCaret}
-        onOpenLink={openUrl}
-        reveal={editor.reveal}
-        onRevealed={editor.clearReveal}
-        findDefinition={(path, position) => findDefinition(tree.root, useEditorStore.getState().tabs, path, position)}
-        onOpenDefinition={editor.openAt}
-        onSelect={() => setFocus("editor")}
-      />
+    <box width="100%" height="100%" flexDirection="column" backgroundColor={palette.background}>
+      <box flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+        <NavigationPanel
+          width={navigationWidth}
+          focused={focused === "navigation"}
+          activeTab={navigation.activeTab}
+          onToggle={navigation.toggle}
+          onSelect={() => setFocus("navigation")}
+          changeCount={git.changes}
+          fileTree={
+            <FileTree
+              entries={tree.entries}
+              openPaths={tree.openPaths}
+              selectedPaths={selectedPaths}
+              cursorPath={cursorPath}
+              revealed={revealed}
+              focused={focused === "navigation"}
+              onToggle={tree.toggle}
+              onOpen={editor.open}
+              onPeek={editor.peek}
+              onRowClick={handleRowClick}
+              onRowContextMenu={openRowContextMenu}
+              onSelect={() => setFocus("navigation")}
+            />
+          }
+        />
+        {isCollapsed ? (
+          <box width={DIVIDER_WIDTH} flexShrink={0} />
+        ) : (
+          <PanelDivider onDrag={(x) => setNavigationWidth(fitNavigationWidth(x, width))} />
+        )}
+        <CodeEditorPanel
+          width={Math.max(0, width - navigationWidth - DIVIDER_WIDTH)}
+          focused={focused === "editor"}
+          tabs={editor.tabs}
+          activePath={editor.activePath}
+          peekPath={editor.peekPath}
+          scrollOffsets={editor.scrollOffsets}
+          carets={editor.carets}
+          onActivate={editor.activate}
+          onKeep={editor.keep}
+          onClose={editor.close}
+          onContent={(content) => {
+            if (editor.activePath !== null) editor.setContent(editor.activePath, content);
+          }}
+          onScrollOffset={editor.setScrollOffset}
+          onCaret={editor.setCaret}
+          onOpenLink={openUrl}
+          reveal={editor.reveal}
+          onRevealed={editor.clearReveal}
+          findDefinition={(path, position) => findDefinition(tree.root, useEditorStore.getState().tabs, path, position)}
+          onOpenDefinition={editor.openAt}
+          onSelect={() => setFocus("editor")}
+        />
+      </box>
+      <StatusBar branch={git.branch} />
       <ContextMenu />
     </box>
   );

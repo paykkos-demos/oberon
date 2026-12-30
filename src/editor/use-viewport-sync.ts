@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type RefObject } from "react";
 import type { ScrollBarRenderable } from "@opentui/core";
 import { useAnimationTick } from "@opentui/react";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
-import { syncBar } from "./editor-scroll-bars";
+import { syncBar } from "../shared/scroll-bar-element";
 
 const SCROLL_POLL_FPS = 30;
 

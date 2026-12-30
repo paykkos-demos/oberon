@@ -12,7 +12,7 @@ import { useSelectionStore } from "../src/file-tree/selection-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { createTempProject } from "./utils/temp-project";
 
-const TREE_WIDTH = 34;
+const TREE_WIDTH = 48;
 
 describe("Peek tabs", () => {
   const project = createTempProject();
@@ -29,7 +29,9 @@ describe("Peek tabs", () => {
   };
   const editor = () => useEditorStore.getState();
   const tabs = () => editor().tabs.map((tab) => tab.name);
-  const openFolders = () => [...useTreeStore.getState().openPaths].map((dir) => path.relative(project, dir)).sort();
+  /** The open folders below the root. */
+  const openFolders = () =>
+    [...useTreeStore.getState().openPaths].map((dir) => path.relative(project, dir)).filter(Boolean).sort();
   const lines = () => setup.captureCharFrame().split("\n");
   const inTree = (name: string) => {
     const y = lines().findIndex((line) => line.slice(0, TREE_WIDTH).includes(name));
@@ -64,7 +66,7 @@ describe("Peek tabs", () => {
     editor().closeAll();
     useTreeStore.getState().openFolder(project);
     useSelectionStore.setState({ selectedPaths: new Set(), cursorPath: null, anchorPath: null, revealed: null });
-    useFocusStore.setState({ focused: "tree" });
+    useFocusStore.setState({ focused: "navigation" });
     setup = await createTestRenderer({ width: 110, height: 24 });
     root = createRoot(setup.renderer);
     act(() => root.render(<CodeTreeView />));
@@ -83,7 +85,7 @@ describe("Peek tabs", () => {
     await click(inTree("b.ts"));
     expect(editor().peekPath).toBe(b);
     expect(italic()).toEqual(["b.ts"]);
-    expect(useFocusStore.getState().focused).toBe("tree");
+    expect(useFocusStore.getState().focused).toBe("navigation");
     await clickOnce(inTree("README.md"));
     expect(tabs()).toEqual(["README.md"]);
     expect(italic()).toEqual(["README.md"]);

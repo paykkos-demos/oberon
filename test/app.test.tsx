@@ -51,7 +51,7 @@ describe("App", () => {
     useEditorStore.getState().closeAll();
     useTreeStore.getState().openFolder(project);
     useSelectionStore.setState({ selectedPaths: new Set(), cursorPath: null, anchorPath: null });
-    useFocusStore.setState({ focused: "tree" });
+    useFocusStore.setState({ focused: "navigation" });
     useMenuBarStore.getState().closeMenu();
     useContextMenuStore.getState().closeMenu();
     useViewStore.setState({ view: "code-tree" });
@@ -86,6 +86,8 @@ describe("App", () => {
 
   it("drives the tree with the keyboard", async () => {
     await press("ARROW_DOWN");
+    expect(cursor()).toBe(project);
+    await press("ARROW_DOWN");
     expect(cursor()).toBe(inProject("alpha")[0]);
     await press("RETURN");
     expect(frame()).toContain("one.ts");
@@ -94,6 +96,8 @@ describe("App", () => {
     expect(useEditorStore.getState().activePath).toBe(inProject("README.md")[0]);
     expect(frame()).toContain("Some **bold** text.");
     await press("HOME");
+    expect(cursor()).toBe(project);
+    await press("ARROW_DOWN");
     await press(" ");
     await press("ARROW_DOWN");
     await press("ARROW_DOWN");
@@ -145,7 +149,7 @@ describe("App", () => {
     await setup.mockMouse.doubleClick(one.x, one.y);
     await settle();
     expect(useEditorStore.getState().activePath).toBe(inProject("alpha/one.ts")[0]);
-    expect(useFocusStore.getState().focused).toBe("tree");
+    expect(useFocusStore.getState().focused).toBe("navigation");
   });
 
   it("moves focus to the panel that is clicked, and types there", async () => {
@@ -172,7 +176,7 @@ describe("App", () => {
     await click(file.x, file.y, 2);
     await click(90, 25);
     expect(frame()).not.toContain("Rename");
-    expect(useFocusStore.getState().focused).toBe("tree");
+    expect(useFocusStore.getState().focused).toBe("navigation");
   });
 
   it("opens the File menu, exits from it, and leaves focus alone", async () => {
@@ -227,7 +231,7 @@ describe("App", () => {
     const { y } = find("b.ts");
     await click(find("▸").x, y);
     expect(selected()).toEqual(inProject("b.ts"));
-    expect([...useTreeStore.getState().openPaths]).toEqual([]);
+    expect([...useTreeStore.getState().openPaths]).toEqual([project]);
   });
 
   it("opens the context menu for the whole selection, or for the row outside it", async () => {

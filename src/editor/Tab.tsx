@@ -3,7 +3,7 @@ import { TextAttributes } from "@opentui/core";
 import { iconSourceForFile } from "../icons";
 import { DOUBLE_CLICK_MS } from "../shared/double-click";
 import { useRepaintToken } from "../shared/repaint-store";
-import { palette } from "../shared/theme";
+import { tabColors } from "../shared/tab-colors";
 import { shortTabName, type TabBarTab } from "./tab-rows";
 
 const ICON_WIDTH = 2;
@@ -41,14 +41,8 @@ export function Tab({
     lastClickRef.current = now;
   };
 
-  const backgroundColor = active
-    ? palette.surfaceFocus
-    : hovered
-      ? palette.surfaceHover
-      : palette.panel;
-  const borderColor = active ? palette.accent : hovered ? palette.muted : palette.borderDim;
-  const fg = active || hovered ? palette.text : palette.textDim;
-  const source = iconSourceForFile(tab.path, 32, backgroundColor);
+  const colors = tabColors(active, hovered);
+  const source = iconSourceForFile(tab.path, 32, colors.background);
 
   return (
     <box
@@ -56,8 +50,8 @@ export function Tab({
       gap={1}
       border={topmost ? ["left", "right"] : ["top", "left", "right"]}
       borderStyle="rounded"
-      borderColor={borderColor}
-      backgroundColor={backgroundColor}
+      borderColor={colors.border}
+      backgroundColor={colors.background}
       paddingX={1}
       flexShrink={0}
       onMouseOver={() => setHovered(true)}
@@ -73,7 +67,7 @@ export function Tab({
         flexShrink={0}
       />
       <text
-        fg={fg}
+        fg={colors.foreground}
         wrapMode="none"
         flexShrink={0}
         attributes={(active ? TextAttributes.BOLD : 0) | (peek ? TextAttributes.ITALIC : 0)}
@@ -81,7 +75,7 @@ export function Tab({
         {shortTabName(tab.name)}
       </text>
       <text
-        fg={fg}
+        fg={colors.foreground}
         flexShrink={0}
         onMouseUp={(e) => {
           if (!hovered) return;

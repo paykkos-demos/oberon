@@ -16,15 +16,12 @@
 | `use-reveal.ts` | Jumps to a position in the text |
 | `use-modifier-reports.ts` | Makes the terminal report Ctrl on its own |
 | `use-viewport-sync.ts` | Reads the viewport and keeps the scrollbars in step |
-| `use-bar-options.ts` | Scrollbar colors, hover and focus |
-| `editor-scroll-bars.ts` | Scrollbar size, hit test and slim track |
 | `editor-panel-props.ts` | The panel's props |
 | `LineNumbers.tsx` | The gutter |
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
 
-The colors and thumb geometry shared with the file tree are in
-`src/shared/scroll-bar.ts`.
+The scrollbars are shared with the file tree, see [Scrollbars](architecture.md#scrollbars).
 
 Without an open file the panel shows
 "no file open" and mounts no text element.

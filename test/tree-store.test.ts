@@ -9,10 +9,22 @@ import { createTempProject } from "./utils/temp-project";
 describe("tree store", () => {
   const root = createTempProject();
   const store = () => useTreeStore.getState();
-  const rows = () => store().entries.map(({ name, depth }) => `${"  ".repeat(depth)}${name}`);
+  /** The rows below the root folder. */
+  const rows = () => store().entries.slice(1).map(({ name, depth }) => `${"  ".repeat(depth - 1)}${name}`);
 
   beforeEach(() => store().openFolder(root));
   afterAll(() => store().openFolder(process.cwd()));
+
+  it("starts with the root folder, which is open and can be closed", () => {
+    expect(store().entries[0]).toEqual({ name: path.basename(root), path: root, isDirectory: true, depth: 0, ignored: false });
+    expect(rows()).toContain("b.ts");
+    store().toggle(root);
+    expect(store().entries).toHaveLength(1);
+    expect(store().showFile(path.join(root, "alpha/one.ts"), true)).toBe(true);
+    expect(rows()).toContain("  one.ts");
+    store().showFile(null, false);
+    expect(store().entries).toHaveLength(1);
+  });
 
   it("lists folders first, without regard to case, and hides .git", () => {
     expect(store().root).toBe(root);
@@ -68,7 +80,7 @@ describe("tree store", () => {
 
   it("shows a folder that cannot be read as empty", () => {
     store().openFolder(path.join(root, "missing"));
-    expect(rows()).toEqual([]);
+    expect(store().entries.map(({ name }) => name)).toEqual(["missing"]);
     store().toggle(path.join(root, "missing/deeper"));
     expect(rows()).toEqual([]);
   });

@@ -9,6 +9,7 @@
   and shutdown.
 - `docs/code-editor.md` — tabs, caret-independent scrolling, the scrollbars and the
   line-number gutter.
+- `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
 - `docs/syntax-highlighting.md` — tokens, styles and the Markdown corrections.
@@ -25,7 +26,7 @@ same change, so the docs always describe what the code actually does.
 
 The app is built on **OpenTUI** (`@opentui/core` / `@opentui/react`). Code is grouped by
 feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
-`menus`, `shared`, `welcome`. The file tables in `docs/` say what each file does.
+`menus`, `navigation`, `shared`, `version-control`, `welcome`. The file tables in `docs/` say what each file does.
 
 - **Keep files small.** One job per file, under about 150 lines, so a small model can
   read a whole file before changing it. Split along the lines described in
@@ -40,7 +41,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
 - State shared by components, or that must outlive one, lives in a Zustand store, one
   store per concern. A component never keeps its own copy.
 - Transient state (hover, drag, timers, scroll mirrors) stays local to the component.
-- `FileTreePanel` and `CodeEditorPanel` are driven by props from `CodeTreeView` and
+- `NavigationPanel`, `FileTree` and `CodeEditorPanel` are driven by props from `CodeTreeView` and
   report through callbacks. The only store they may read is the repaint counter.
 
 ### Focus
@@ -57,6 +58,8 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
   with `palette.text`. An active or open element keeps its own color instead.
 - A scrollbar's hovered thumb or arrow takes `palette.highlight`, in both focus states.
   Without hover, thumbs and arrows never share the track's color.
+- Every scrolling panel uses `ScrollArea` from `src/shared/`, so all scrollbars look the same and
+  leave one cell empty at both ends. Do not use the bars of a `<scrollbox>`.
 
 ### Code editor
 - Pointer scrolling (wheel, scrollbars) never moves the caret. Typing, caret movement

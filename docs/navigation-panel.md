@@ -1,0 +1,56 @@
+# Navigation panel
+
+The left panel. A column of icon tabs is on its left side, and the content of the active tab on
+its right. OpenTUI's tabs show text in a row, so these are built by hand.
+
+| File in `src/navigation/` | Role |
+|---|---|
+| `NavigationPanel.tsx` | The frame, the tabs and the content |
+| `NavigationTab.tsx`, `CountBadge.tsx` | One tab, and the number in its corner |
+| `Tooltip.tsx`, `use-tooltip.ts` | The tab's name on hover, and when to show it |
+| `navigation-tabs.ts` | The tabs, their order and names |
+| `navigation-store.ts` | The active tab |
+
+Only the first tab, the [file tree](file-tree.md), has content. The others show "not implemented
+yet". No tab can be closed.
+
+## Tabs
+
+- A tab is an icon on a colored area of 8 by 3 cells, without lines around it. The column under
+  the tabs keeps the color of an idle tab, also while the panel has focus. The colors come from
+  `tabColors` in `src/shared/tab-colors.ts`, which the code editor's tabs use too.
+- The picture has the exact shape of the tab in pixels, from `cellSize`, with the icon in its
+  middle. OpenTUI places a smaller picture on whole cells only, which puts it off the middle.
+- A tab reacts to the press, not the release. A text selection that is dragged out of the editor
+  may be released on a tab, and must not switch it.
+- The panel's title names the active tab.
+
+## Collapsing
+
+A press on the active tab deselects it: `activeTab` is then null. The panel shrinks to its tabs
+(`COLLAPSED_WIDTH`), without a title or content. An empty column replaces the draggable bar beside
+it. The width store is not touched, so the next press on any tab brings back the width from before.
+
+## Change count
+
+The version control tab shows the number of changed files in its corner (`CountBadge.tsx`), up to
+"99+", and nothing for 0. New files count one by one, ignored ones do not. The number comes from
+`useGitStatus`, see [Architecture](architecture.md#git-status).
+
+## Tooltip
+
+`useTooltip` shows the tooltip once the pointer has been on a tab for 3 seconds
+(`TOOLTIP_DELAY_MS`). A press hides it until the pointer comes back.
+
+It starts one row above the tab and covers the tab's last column. An empty box on top of the tab
+takes the mouse there, or the tooltip would close itself. The tooltip may be wider than the
+panel. The panel and the tab column therefore have a `zIndex`, or the content and the code editor
+would be drawn over it. Menus have a higher one.
+
+## Content
+
+The file tree stays mounted behind the other tabs and in the collapsed panel, with `visible` off. It keeps its scroll
+position, and still follows the active tab of the editor. Its keys only work while it is shown.
+
+To fill a tab, render its component in `NavigationPanel.tsx` in place of the note, and pass its
+data in from `CodeTreeView`, as for `fileTree`.

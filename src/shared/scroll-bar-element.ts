@@ -6,7 +6,7 @@ import {
   type SliderRenderable,
 } from "@opentui/core";
 import { extend } from "@opentui/react";
-import { isOnThumb, thumbSpan, type ScrollBarPart } from "../shared/scroll-bar";
+import { isOnThumb, thumbSpan, type ScrollBarPart } from "./scroll-bar";
 
 extend({ "scroll-bar": ScrollBarRenderable });
 

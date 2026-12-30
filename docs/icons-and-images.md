@@ -16,9 +16,23 @@ An icon has no transparency. Pass the color of the surface it is on as `backgrou
 it shows as a square of another color. The folder icon is drawn at 90%, because it fills
 more of its canvas than the file icons do.
 
+Many file icons are black or dark. A white line of one pixel around their shapes (`outline`) keeps
+them visible on the dark surfaces, in the tree and in the editor's tabs. The folder icon has none.
+The line is drawn behind the shape, so it takes nothing away from it.
+
 To add a file type, add it to `extensionToIcon` or `filenameToIcon` in `mapper.ts`. The
 value is the name of an SVG in `node_modules/seti-ui/icons`. A name that does not exist
 gives no icon.
+
+### Tab icons
+
+`iconSourceForNavigation` draws the icons of the [navigation panel](navigation-panel.md). They
+are single-colored: `rasterize.ts` replaces the colors of the SVG with the one it is given.
+
+- They are drawn in the shape of the whole tab (`aspect`), with the icon in the middle.
+- `navigation-icons.ts` picks an icon per tab, and a scale that makes them look equally large.
+- `own-icons.ts` holds the icons that `seti-ui` does not have, as SVG text. They need no file in
+  the standalone apps. `iconPng` looks there first.
 
 ### Redrawing after a resize
 

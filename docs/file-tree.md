@@ -1,9 +1,12 @@
 # File tree
 
+The content of the first tab of the [navigation panel](navigation-panel.md), which draws the frame
+and the title around it.
+
 | File in `src/file-tree/` | Role |
 |---|---|
-| `FileTreePanel.tsx`, `TreeRow.tsx` | The panel and one row |
-| `use-tree-scroll-bars.ts`, `tree-scroll-bars.ts` | Scrollbar hover and drawing |
+| `FileTree.tsx`, `TreeRow.tsx` | The tree and one row |
+| `use-tree-bars.ts` | Keeps the scrollbars in step with the rows |
 | `tree-store.ts` | The root, open folders and visible entries |
 | `read-directory.ts` | Reads and sorts one folder |
 | `visible-entries.ts` | Builds the flat list of rows |
@@ -17,8 +20,9 @@
 
 ## Reading folders
 
-The tree starts at the folder Oberon was started in. `openFolder` replaces the root and
-clears everything read so far.
+The first row is the root folder itself, and everything else is below it. It starts open and can
+be closed like any folder: `openPaths` contains it. The root is the folder Oberon was started in,
+until `openFolder` replaces it and clears everything read so far.
 
 - A folder is read when it is opened, not before. Folders sort first, then names
   without regard to case. An unreadable folder appears empty.
@@ -59,7 +63,7 @@ selects that row first.
 When the active tab changes, `useTreeFollowsTab` (`src/app/use-tree-follows-tab.ts`) shows its
 file in the tree. The focus does not change.
 
-1. `showFile` opens every closed folder above the file, and closes the folders that were only
+1. `showFile` opens every closed folder above the file, also the root, and closes the folders that were only
    open for the last [peek tab](code-editor.md#peek-tabs), as one tree update.
 2. `reveal` selects the file. It also stores a new `revealed` object, so the panel scrolls even
    if the cursor was already on that row.
@@ -96,13 +100,6 @@ afterwards, so the names do not shift.
 
 ## Scrollbars
 
-The rows are in a native `<scrollbox>`. Its bars are drawn by the renderer and are not
-elements, so the panel adds what the options do not offer:
-
-- `partAt` works out which part of a bar the pointer is on.
-- `paint` in `useTreeScrollBars` draws the slim horizontal track and the hovered arrow. Its half-filled
-  end cells leave a gap beside the arrows without moving the clickable area.
-
-The scrollbox draws its bars after its own paint hooks. `paint` therefore runs from
-a one-cell box placed after the scrollbox, on the panel's border corner, where it
-covers no row.
+The rows are in a native `<scrollbox>`, but its own bars are off: they cannot leave a gap at their
+ends. `ScrollArea` draws the bars instead, the same ones as in the code editor, see
+[Scrollbars](architecture.md#scrollbars). `useTreeBars` keeps them and the rows at the same position.

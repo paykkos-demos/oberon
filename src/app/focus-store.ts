@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type PanelId = "tree" | "editor";
+export type PanelId = "navigation" | "editor";
 
 export interface FocusStore {
   focused: PanelId;
@@ -8,6 +8,6 @@ export interface FocusStore {
 }
 
 export const useFocusStore = create<FocusStore>((set) => ({
-  focused: "tree",
+  focused: "navigation",
   setFocus: (panel) => set({ focused: panel }),
 }));

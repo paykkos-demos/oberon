@@ -3,6 +3,7 @@ import { handleTreeKey } from "../file-tree/tree-keys";
 import { useContextMenuStore } from "../menus/context-menu-store";
 import { useMenuBarStore } from "../menus/menu-bar-store";
 import { handleMenuKey } from "../menus/menu-keys";
+import { useNavigationStore } from "../navigation/navigation-store";
 import { useFocusStore } from "./focus-store";
 
 export function useCodeTreeKeys(): void {
@@ -16,6 +17,8 @@ export function useCodeTreeKeys(): void {
       handleMenuKey(key, contextMenu);
       return;
     }
-    if (useFocusStore.getState().focused === "tree" && handleTreeKey(key)) key.preventDefault();
+    const isTreeInUse =
+      useFocusStore.getState().focused === "navigation" && useNavigationStore.getState().activeTab === "files";
+    if (isTreeInUse && handleTreeKey(key)) key.preventDefault();
   });
 }

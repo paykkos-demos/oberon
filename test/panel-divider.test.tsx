@@ -6,10 +6,10 @@ import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { CodeTreeView } from "../src/app/CodeTreeView";
 import { useFocusStore } from "../src/app/focus-store";
-import { useTreeWidthStore } from "../src/app/tree-width-store";
+import { useNavigationWidthStore } from "../src/app/navigation-width-store";
 import { useEditorStore } from "../src/editor/editor-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
-import { DEFAULT_TREE_WIDTH, fitTreeWidth, MIN_EDITOR_WIDTH, MIN_TREE_WIDTH } from "../src/shared/layout";
+import { DEFAULT_NAVIGATION_WIDTH, fitNavigationWidth, MIN_EDITOR_WIDTH, MIN_NAVIGATION_WIDTH } from "../src/shared/layout";
 import { palette } from "../src/shared/theme";
 import { createTempProject } from "./utils/temp-project";
 
@@ -48,8 +48,8 @@ describe("PanelDivider", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     useEditorStore.getState().closeAll();
     useTreeStore.getState().openFolder(project);
-    useFocusStore.setState({ focused: "tree" });
-    useTreeWidthStore.setState({ treeWidth: DEFAULT_TREE_WIDTH });
+    useFocusStore.setState({ focused: "navigation" });
+    useNavigationWidthStore.setState({ navigationWidth: DEFAULT_NAVIGATION_WIDTH });
     setup = await createTestRenderer({ width: WIDTH, height: 24 });
     root = createRoot(setup.renderer);
     act(() => root.render(<CodeTreeView />));
@@ -59,12 +59,12 @@ describe("PanelDivider", () => {
   afterEach(() => {
     act(() => root.unmount());
     setup.renderer.destroy();
-    useTreeWidthStore.setState({ treeWidth: DEFAULT_TREE_WIDTH });
+    useNavigationWidthStore.setState({ navigationWidth: DEFAULT_NAVIGATION_WIDTH });
   });
   afterAll(() => useTreeStore.getState().openFolder(process.cwd()));
 
   it("looks like the background until the pointer is on it", async () => {
-    const x = DEFAULT_TREE_WIDTH;
+    const x = DEFAULT_NAVIGATION_WIDTH;
     expect(background(x, 5)).toEqual(color(palette.background));
     expect(setup.captureCharFrame()).not.toContain("↔");
     await mouse("move", x, 5);
@@ -76,47 +76,47 @@ describe("PanelDivider", () => {
   });
 
   it("follows the pointer in both directions and keeps the focus", async () => {
-    await mouse("move", 32);
-    await mouse("down", 32);
+    await mouse("move", 48);
+    await mouse("down", 48);
     await mouse("drag", 50);
     expect(editorLeft()).toBe(51);
     expect(background(50, 5)).toEqual(color(palette.surfaceHover));
-    await mouse("drag", 25);
-    expect(editorLeft()).toBe(26);
-    await mouse("up", 25);
+    await mouse("drag", 30);
+    expect(editorLeft()).toBe(31);
+    await mouse("up", 30);
     await mouse("move", 60);
-    expect(editorLeft()).toBe(26);
-    expect(background(25, 5)).toEqual(color(palette.background));
-    expect(useFocusStore.getState().focused).toBe("tree");
+    expect(editorLeft()).toBe(31);
+    expect(background(30, 5)).toEqual(color(palette.background));
+    expect(useFocusStore.getState().focused).toBe("navigation");
   });
 
   it("can be dragged by its arrow", async () => {
-    await mouse("move", 32);
-    const y = lines().findIndex((line) => line[32] === "↔");
-    await mouse("down", 32, y);
-    await mouse("drag", 45, y);
-    await mouse("up", 45, y);
-    expect(editorLeft()).toBe(46);
+    await mouse("move", 48);
+    const y = lines().findIndex((line) => line[48] === "↔");
+    await mouse("down", 48, y);
+    await mouse("drag", 55, y);
+    await mouse("up", 55, y);
+    expect(editorLeft()).toBe(56);
   });
 
   it("stops while both panels are still usable", async () => {
-    await mouse("down", 32);
+    await mouse("down", 48);
     await mouse("drag", 0);
-    expect(editorLeft()).toBe(MIN_TREE_WIDTH + 1);
+    expect(editorLeft()).toBe(MIN_NAVIGATION_WIDTH + 1);
     await mouse("drag", WIDTH - 1);
     expect(editorLeft()).toBe(WIDTH - MIN_EDITOR_WIDTH);
     await mouse("up", WIDTH - 1);
   });
 
   it("makes room in a small terminal and returns to the chosen width", async () => {
-    act(() => useTreeWidthStore.getState().setTreeWidth(60));
+    act(() => useNavigationWidthStore.getState().setNavigationWidth(60));
     setup.resize(70, 24);
     await settle();
     expect(editorLeft()).toBe(70 - MIN_EDITOR_WIDTH);
     setup.resize(WIDTH, 24);
     await settle();
     expect(editorLeft()).toBe(61);
-    expect(fitTreeWidth(60, 10)).toBe(MIN_TREE_WIDTH);
+    expect(fitNavigationWidth(60, 10)).toBe(MIN_NAVIGATION_WIDTH);
   });
 
   it("wraps the tabs to the editor's new width", async () => {
@@ -124,7 +124,7 @@ describe("PanelDivider", () => {
     await settle();
     const tabRow = (name: string) => lines().findIndex((line) => line.slice(editorLeft()).includes(` ${name} `));
     expect(tabRow("README.md")).toBe(tabRow("b.ts"));
-    await mouse("down", 32);
+    await mouse("down", 48);
     await mouse("drag", 70);
     await mouse("up", 70);
     expect(tabRow("README.md")).toBeGreaterThan(tabRow("b.ts"));
@@ -137,16 +137,16 @@ describe("PanelDivider", () => {
     const x = lines()[y].indexOf("const b");
     await mouse("down", x + 5, y);
     await mouse("drag", x, y);
-    await mouse("drag", 32, y);
-    expect(editorLeft()).toBe(33);
+    await mouse("drag", 48, y);
+    expect(editorLeft()).toBe(49);
     await mouse("drag", x, y);
     await mouse("up", x, y);
     const selected = () => setup.renderer.getSelection()?.getSelectedText();
     expect(selected()).toBe("const ");
-    await mouse("down", 32);
-    await mouse("drag", 45);
-    await mouse("up", 45);
-    expect(editorLeft()).toBe(46);
+    await mouse("down", 48);
+    await mouse("drag", 55);
+    await mouse("up", 55);
+    expect(editorLeft()).toBe(56);
     expect(selected()).toBe("const ");
   });
 });

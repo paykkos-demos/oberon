@@ -32,12 +32,12 @@ describe("The tree follows the active tab", () => {
   const selected = () => [...useSelectionStore.getState().selectedPaths];
   const lines = () => setup.captureCharFrame().split("\n");
   /** The tree's own part of the screen, without the tab bar. */
-  const tree = () => lines().map((line) => line.slice(0, 30));
+  const tree = () => lines().map((line) => line.slice(0, 48));
   const rowOf = (text: string) => tree().findIndex((line) => line.includes(text));
   const clickTab = async (name: string) => {
-    const y = lines().findIndex((line) => line.indexOf(name, 34) !== -1);
+    const y = lines().findIndex((line) => line.indexOf(name, 48) !== -1);
     expect(y).toBeGreaterThanOrEqual(0);
-    await setup.mockMouse.click(lines()[y].indexOf(name, 34) + 1, y);
+    await setup.mockMouse.click(lines()[y].indexOf(name, 48) + 1, y);
     await settle();
   };
   const show = async (file: string) => {
@@ -88,7 +88,7 @@ describe("The tree follows the active tab", () => {
     await show(top);
     act(() => useSelectionStore.getState().select(middle));
     await settle();
-    for (let i = 0; i < 40; i++) await setup.mockMouse.scroll(5, 10, "up");
+    for (let i = 0; i < 40; i++) await setup.mockMouse.scroll(15, 10, "up");
     await settle();
     expect(rowOf("f30.ts")).toBe(-1);
     await clickTab("f30.ts");

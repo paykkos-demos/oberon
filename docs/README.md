@@ -9,10 +9,11 @@ Oberon is a mouse-first code editor for the terminal, built with Bun, React and
 | [User guide](user-guide.md) | use the app: panels, mouse, keys, limits |
 | [Architecture](architecture.md) | see how the parts fit together, and where state lives |
 | [Code editor](code-editor.md) | change tabs, scrolling, the scrollbars or the gutter |
+| [Navigation panel](navigation-panel.md) | change the left panel, its tabs or their tooltips |
 | [File tree](file-tree.md) | change the tree, its selection, or how folders are read |
 | [Syntax highlighting](syntax-highlighting.md) | change how text is colored, or how Markdown is handled |
 | [Language server](language-server.md) | change how definitions are found |
-| [Icons and images](icons-and-images.md) | change file icons or the welcome scene |
+| [Icons and images](icons-and-images.md) | change file icons, tab icons or the welcome scene |
 | [Standalone apps](standalone-apps.md) | build the apps for macOS, Linux and Windows |
 | [Development](development.md) | set up, run, test and extend the project |
 
