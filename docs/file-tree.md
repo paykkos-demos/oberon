@@ -6,14 +6,13 @@ and the title around it.
 | File in `src/file-tree/` | Role |
 |---|---|
 | `FileTree.tsx`, `TreeRow.tsx` | The tree and one row |
-| `use-tree-bars.ts` | Keeps the scrollbars in step with the rows |
 | `tree-store.ts` | The root, open folders and visible entries |
 | `read-directory.ts` | Reads and sorts one folder |
 | `visible-entries.ts` | Builds the flat list of rows |
 | `directory-watchers.ts` | Watches the open folders |
 | `git-ignored.ts` | Asks git which files it ignores |
 | `excluded-paths.ts`, `glob.ts` | Hidden paths and their patterns |
-| `selection-store.ts` | Selection, cursor and range anchor |
+| `selection-store.ts` | The selection, and the row to scroll to |
 | `use-row-clicks.ts` | Single clicks, double-clicks and drags on the rows |
 | `use-reveal-row.ts`, `row-layout.ts` | Scrolling to a row, and the widths inside a row |
 | `tree-keys.ts`, `row-mouse.ts` | What a key, click or right-click does |
@@ -41,22 +40,14 @@ time adds to every tree update.
 
 ## Selection and cursor
 
-They are independent: the selection sets a row's background, the cursor its text color.
-
-| Action | Selection | Cursor | Anchor |
-|---|---|---|---|
-| `select` | Only this row | This row | This row |
-| `reveal` | Only this row, and scrolls to it | This row | This row |
-| `toggle` | Adds or removes the row | This row | This row |
-| `extend` | Anchor to this row | This row | Unchanged |
-| `selectAll` | All visible rows | Unchanged | Unchanged |
-| `clear` | None | Unchanged | None |
-| `moveCursor`, `setCursor` | Unchanged | Moves | Unchanged |
-
-`extend` acts like `select` when the anchor is missing or no longer visible.
+The rules are shared with the list of changed files, see [Selection](architecture.md#selection).
+`reveal` in the selection store also scrolls to the row.
 
 A right-click on a selected row targets the whole selection. On any other row it
 selects that row first.
+
+A click on ▸ or ▾ opens or closes the folder and leaves the selection alone. With Shift or Cmd/Ctrl it
+only selects.
 
 ## Following the active tab
 
@@ -102,4 +93,4 @@ afterwards, so the names do not shift.
 
 The rows are in a native `<scrollbox>`, but its own bars are off: they cannot leave a gap at their
 ends. `ScrollArea` draws the bars instead, the same ones as in the code editor, see
-[Scrollbars](architecture.md#scrollbars). `useTreeBars` keeps them and the rows at the same position.
+[Scrollbars](architecture.md#scrollbars). `useScrollBoxBars` keeps them and the rows at the same position.

@@ -30,6 +30,10 @@ describe("App", () => {
     setup.mockInput.pressKey(key, modifiers);
     await settle();
   };
+  const sendKeys = async (sequence: string) => {
+    setup.renderer.stdin.emit("data", Buffer.from(sequence));
+    await settle();
+  };
   const click = async (x: number, y: number, button: 0 | 1 | 2 = 0, options = {}) => {
     await setup.mockMouse.click(x, y, button, options);
     await settle();
@@ -42,15 +46,15 @@ describe("App", () => {
     return { x: lines[y].indexOf(text), y };
   };
   const inProject = (...names: string[]) => names.map((name) => path.join(project, name));
-  const selected = () => [...useSelectionStore.getState().selectedPaths];
-  const cursor = () => useSelectionStore.getState().cursorPath;
+  const selected = () => [...useSelectionStore.getState().selected];
+  const cursor = () => useSelectionStore.getState().cursor;
 
   beforeEach(async () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     exits = 0;
     useEditorStore.getState().closeAll();
     useTreeStore.getState().openFolder(project);
-    useSelectionStore.setState({ selectedPaths: new Set(), cursorPath: null, anchorPath: null });
+    useSelectionStore.setState({ selected: new Set(), cursor: null, anchor: null });
     useFocusStore.setState({ focused: "navigation" });
     useMenuBarStore.getState().closeMenu();
     useContextMenuStore.getState().closeMenu();
@@ -77,10 +81,18 @@ describe("App", () => {
     expect(frame()).toContain("no file open");
   });
 
-  it("quits on Ctrl+Q only", async () => {
-    await press("q");
-    expect(exits).toBe(0);
+  it("names the quit key of the platform on the welcome screen", async () => {
+    act(() => useViewStore.setState({ view: "welcome" }));
+    setup.resize(100, 40);
+    await settle();
+    expect(frame()).toContain(`press ${process.platform === "darwin" ? "Cmd" : "Ctrl"}+W to quit`);
+  });
+
+  it("quits on Cmd+W on macOS and on Ctrl+W elsewhere", async () => {
+    await press("w");
     await press("q", { ctrl: true });
+    expect(exits).toBe(0);
+    await sendKeys(process.platform === "darwin" ? "\x1b[119;9u" : "\x17");
     expect(exits).toBe(1);
   });
 
@@ -99,11 +111,10 @@ describe("App", () => {
     expect(cursor()).toBe(project);
     await press("ARROW_DOWN");
     await press(" ");
-    await press("ARROW_DOWN");
-    await press("ARROW_DOWN");
-    await press("v");
-    expect(selected()).toEqual(inProject("alpha", "alpha/inner", "alpha/one.ts"));
-    await press("a");
+    await press("ARROW_DOWN", { shift: true });
+    await press("ARROW_DOWN", { shift: true });
+    expect(selected()).toEqual(inProject("alpha", "alpha/inner", "alpha/one.ts", "README.md"));
+    await press("a", { ctrl: true });
     expect(selected().length).toBe(useTreeStore.getState().entries.length);
     await press("ESCAPE");
     expect(selected()).toEqual([]);
@@ -225,6 +236,56 @@ describe("App", () => {
     expect(frame()).toContain("one.ts");
     await click(x, y);
     expect(frame()).not.toContain("one.ts");
+  });
+
+  it("adds, removes and ranges rows like VS Code, and deselects on empty space", async () => {
+    act(() => useTreeStore.getState().toggle(inProject("alpha")[0]));
+    await settle();
+    const shift = { modifiers: { shift: true } };
+    const ctrl = { modifiers: { ctrl: true } };
+    const [inner, one, b, readme] = ["inner", "one.ts", "b.ts", "README.md"].map(find);
+    await click(b.x, b.y);
+    await click(readme.x, readme.y, 0, shift);
+    expect(selected()).toEqual(inProject("b.ts", "ignored.log", "README.md"));
+    await click(one.x, one.y, 0, shift);
+    expect(selected()).toEqual(inProject("alpha/one.ts", "Zeta", ".gitignore", "b.ts"));
+    await click(one.x, one.y, 0, ctrl);
+    expect(selected()).toEqual(inProject("Zeta", ".gitignore", "b.ts"));
+    await click(inner.x, inner.y, 0, ctrl);
+    const arrow = find("▸");
+    await click(arrow.x, arrow.y, 0, ctrl);
+    expect(selected()).toEqual(inProject("Zeta", ".gitignore", "b.ts"));
+    expect(useTreeStore.getState().openPaths.has(inProject("alpha/inner")[0])).toBe(false);
+    await click(20, 24);
+    expect(selected()).toEqual([]);
+    expect(cursor()).toBeNull();
+  });
+
+  it("keeps the selection when a folder is opened with its arrow, and drops rows that get hidden", async () => {
+    const [file, arrow] = [find("b.ts"), find("▸")];
+    await click(file.x, file.y);
+    await click(arrow.x, arrow.y);
+    expect(selected()).toEqual(inProject("b.ts"));
+    const one = find("one.ts");
+    await click(one.x, one.y, 0, { modifiers: { ctrl: true } });
+    expect(selected()).toEqual(inProject("b.ts", "alpha/one.ts"));
+    await click(arrow.x, arrow.y);
+    expect(selected()).toEqual(inProject("b.ts"));
+  });
+
+  it.skipIf(process.platform !== "darwin")("takes Cmd from the keyboard for clicks, until the window loses focus", async () => {
+    const [file, readme, alpha] = ["b.ts", "README.md", "alpha"].map(find);
+    await click(file.x, file.y);
+    await sendKeys("\x1b[57444;9u");
+    await click(readme.x, readme.y);
+    expect(selected()).toEqual(inProject("b.ts", "README.md"));
+    await sendKeys("\x1b[57444;1:3u");
+    await click(readme.x, readme.y);
+    expect(selected()).toEqual(inProject("README.md"));
+    await sendKeys("\x1b[57444;9u");
+    act(() => void setup.renderer.emit("blur"));
+    await click(alpha.x, alpha.y);
+    expect(selected()).toEqual(inProject("alpha"));
   });
 
   it("only selects a file clicked in front of its name", async () => {

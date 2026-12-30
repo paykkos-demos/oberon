@@ -45,18 +45,26 @@ config.keys = {
 }
 if mac then
   table.insert(config.keys, { key = 'q', mods = 'CMD', action = act.QuitApplication })
+  table.insert(config.keys, { key = 'w', mods = 'CMD', action = act.SendString '\x1b[119;9u' })
   table.insert(config.keys, { key = 'h', mods = 'CMD', action = act.HideApplication })
   table.insert(config.keys, { key = 'm', mods = 'CMD', action = act.Hide })
   table.insert(config.keys, { key = 'f', mods = 'CMD|CTRL', action = act.ToggleFullScreen })
 end
 
 if mac then
-  local ctrl_was_held = false
+  local modifiers = {
+    { name = 'CTRL', press = '\x1b[57442;5u', release = '\x1b[57442;1:3u', held = false },
+    { name = 'SUPER', press = '\x1b[57444;9u', release = '\x1b[57444;1:3u', held = false },
+  }
   wezterm.on('update-status', function(window, pane)
-    local ctrl_held = window:keyboard_modifiers():find 'CTRL' ~= nil
-    if ctrl_held == ctrl_was_held then return end
-    ctrl_was_held = ctrl_held
-    pane:send_text(ctrl_held and '\x1b[57442;5u' or '\x1b[57442;1:3u')
+    local pressed = window:keyboard_modifiers()
+    for _, modifier in ipairs(modifiers) do
+      local held = pressed:find(modifier.name) ~= nil
+      if held ~= modifier.held then
+        modifier.held = held
+        pane:send_text(held and modifier.press or modifier.release)
+      end
+    end
   end)
 end
 

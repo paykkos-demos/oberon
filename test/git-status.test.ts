@@ -8,7 +8,7 @@ import { watchFolder } from "../src/version-control/watch-folder";
 import { createTempProject } from "./utils/temp-project";
 
 describe("readGitStatus", () => {
-  const countChanges = async (root: string) => (await readGitStatus(root)).changes;
+  const countChanges = async (root: string) => (await readGitStatus(root)).fileCount;
   const branch = async (root: string) => (await readGitStatus(root)).branch;
   const gitIn = (root: string) => (...args: string[]) =>
     spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: root, encoding: "utf8" });
@@ -26,6 +26,49 @@ describe("readGitStatus", () => {
     expect(await countChanges(root)).toBe(3);
   });
 
+  it("sorts the files into staged and not staged", async () => {
+    const root = createTempProject();
+    const git = gitIn(root);
+    git("add", ".");
+    git("commit", "-qm", "all");
+    fs.writeFileSync(path.join(root, "b.ts"), "staged");
+    git("mv", "alpha/one.ts", "alpha/t w o é.ts");
+    git("add", ".");
+    fs.writeFileSync(path.join(root, "b.ts"), "changed again");
+    fs.rmSync(path.join(root, "README.md"));
+    fs.writeFileSync(path.join(root, "Zeta/new.ts"), "");
+    const { staged, unstaged, fileCount } = await readGitStatus(root);
+    expect(staged).toEqual([
+      { path: "alpha/t w o é.ts", name: "t w o é.ts", folder: "alpha", kind: "renamed" },
+      { path: "b.ts", name: "b.ts", folder: "", kind: "modified" },
+    ]);
+    expect(unstaged.map(({ path: file, kind }) => [file, kind])).toEqual([
+      ["README.md", "deleted"],
+      ["Zeta/new.ts", "untracked"],
+      ["b.ts", "modified"],
+    ]);
+    expect(fileCount).toBe(4);
+  });
+
+  it("lists a merge conflict once, as not staged", async () => {
+    const root = createTempProject();
+    const git = gitIn(root);
+    const commit = (text: string) => {
+      fs.writeFileSync(path.join(root, "b.ts"), text);
+      git("add", ".");
+      git("commit", "-qm", text);
+    };
+    commit("base");
+    git("checkout", "-qb", "other");
+    commit("other");
+    git("checkout", "-q", "-");
+    commit("mine");
+    git("merge", "other");
+    const { staged, unstaged } = await readGitStatus(root);
+    expect(staged).toEqual([]);
+    expect(unstaged).toEqual([{ path: "b.ts", name: "b.ts", folder: "", kind: "conflict" }]);
+  });
+
   it("names the branch, also before the first commit, or the commit without a branch", async () => {
     const root = createTempProject();
     const git = gitIn(root);
@@ -39,7 +82,7 @@ describe("readGitStatus", () => {
 
   it("is 0 outside a repository and for a missing folder", async () => {
     const plain = fs.mkdtempSync(path.join(os.tmpdir(), "oberon-plain-"));
-    expect(await readGitStatus(plain)).toEqual({ branch: null, changes: 0 });
+    expect(await readGitStatus(plain)).toEqual({ branch: null, staged: [], unstaged: [], fileCount: 0 });
     expect(await countChanges(path.join(plain, "missing"))).toBe(0);
   });
 });

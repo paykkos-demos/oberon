@@ -10,6 +10,7 @@
 - `docs/code-editor.md` — tabs, caret-independent scrolling, the scrollbars and the
   line-number gutter.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
+- `docs/version-control.md` — reading the git status, and the list of changed files.
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
 - `docs/syntax-highlighting.md` — tokens, styles and the Markdown corrections.
@@ -41,7 +42,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
 - State shared by components, or that must outlive one, lives in a Zustand store, one
   store per concern. A component never keeps its own copy.
 - Transient state (hover, drag, timers, scroll mirrors) stays local to the component.
-- `NavigationPanel`, `FileTree` and `CodeEditorPanel` are driven by props from `CodeTreeView` and
+- `NavigationPanel`, `FileTree`, `ChangesView` and `CodeEditorPanel` are driven by props from `CodeTreeView` and
   report through callbacks. The only store they may read is the repaint counter.
 
 ### Focus

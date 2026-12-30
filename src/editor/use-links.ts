@@ -1,5 +1,6 @@
 import { useRef, type RefObject } from "react";
 import type { MouseEvent, SyntaxStyle } from "@opentui/core";
+import { isPrimaryClick } from "../shared/primary-modifier";
 import { hasLinks, linkAt, showLink, type EditorLink } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { useLinkKeys } from "./use-link-keys";
@@ -18,14 +19,14 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
   const isActiveRef = useRef(false);
   const draggedRef = useRef(false);
 
-  const show = (link: EditorLink | null, ctrl: boolean) => {
+  const show = (link: EditorLink | null, primary: boolean) => {
     const textarea = textareaRef.current;
     const previous = hoveredRef.current;
     if (!textarea || (link === null && previous === null)) return;
     hoveredRef.current = link;
-    isActiveRef.current = link !== null && ctrl;
+    isActiveRef.current = link !== null && primary;
     textarea.selectionLocked = isActiveRef.current;
-    showLink(textarea, link, syntaxStyle.getStyleId(ctrl ? "markup.link.active" : "markup.link.hover"));
+    showLink(textarea, link, syntaxStyle.getStyleId(primary ? "markup.link.active" : "markup.link.hover"));
     const isSameLink = link?.line === previous?.line && link?.start === previous?.start;
     if (!isSameLink) reportModifiers(link !== null);
   };
@@ -38,11 +39,12 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
       leave();
       return;
     }
+    const primary = isPrimaryClick(event.modifiers);
     if (event.type === "down") draggedRef.current = false;
     if (event.type === "drag") draggedRef.current = true;
 
-    show(draggedRef.current ? null : linkAt(textarea, event.x, event.y), event.modifiers.ctrl);
-    if (event.type === "down" && !event.modifiers.ctrl) reportModifiers(false);
+    show(draggedRef.current ? null : linkAt(textarea, event.x, event.y), primary);
+    if (event.type === "down" && !primary) reportModifiers(false);
 
     if (event.type === "up") {
       if (event.button === 0 && isActiveRef.current && hoveredRef.current) onOpenLink(hoveredRef.current.url);
@@ -51,7 +53,7 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
   };
 
   useLinkKeys({
-    onCtrl: (held) => show(hoveredRef.current, held),
+    onPrimary: (held) => show(hoveredRef.current, held),
     onAlt: () => reportModifiers(false),
     onLeave: leave,
   });

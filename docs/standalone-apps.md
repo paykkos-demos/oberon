@@ -81,9 +81,9 @@ code cannot open them: read the file and pass its bytes.
   German one, `+` has its own key.
 - `bypass_mouse_reporting_modifiers` is set to a combination nobody presses. By default
   WezTerm keeps Shift+click and Shift+wheel for itself, and Oberon uses both.
-- On macOS, WezTerm does not report Ctrl on its own, but Oberon needs it for
-  [links](code-editor.md#links). The `update-status` handler runs whenever a modifier key
-  changes, and sends Oberon the key codes for pressing and releasing Ctrl.
+- On macOS, WezTerm does not report Ctrl and Cmd on their own, but Oberon needs them for
+  [links and clicks](architecture.md#cmd-and-ctrl). The `update-status` handler runs whenever a modifier key
+  changes, and sends Oberon the key codes for pressing and releasing them. Cmd+W is sent as a key code too.
 - `hyperlink_rules` is empty. By default WezTerm finds addresses itself and underlines the one
   under the pointer. Oberon colors and underlines links on its own, see
   [Links](code-editor.md#links).

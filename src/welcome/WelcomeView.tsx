@@ -1,3 +1,4 @@
+import { primaryName } from "../shared/primary-modifier";
 import { palette } from "../shared/theme";
 import { Button } from "./Button";
 import { WelcomeScene } from "./WelcomeScene";
@@ -34,7 +35,7 @@ export function WelcomeView({ onContinue }: WelcomeViewProps) {
         <WelcomeScene width={SCENE_WIDTH} height={SCENE_HEIGHT} />
         <Button label="Continue" onActivate={onContinue} focused={true} />
         <text fg={palette.muted} textAlign="center">
-          press Ctrl+Q to quit
+          {`press ${primaryName()}+W to quit`}
         </text>
       </box>
     </box>

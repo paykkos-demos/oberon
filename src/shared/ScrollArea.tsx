@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import type { ScrollBarRenderable } from "@opentui/core";
 import "./scroll-bar-element";
 import { useBarOptions } from "./use-bar-options";
@@ -29,6 +29,12 @@ export function ScrollArea({
   children,
 }: ScrollAreaProps) {
   const options = useBarOptions({ verticalBarRef, horizontalBarRef, focused, surface, onSelect });
+
+  // A new bar is visible until it gets its first size. Without this, both would flash up.
+  useLayoutEffect(() => {
+    verticalBarRef.current?.resetVisibilityControl();
+    horizontalBarRef.current?.resetVisibilityControl();
+  }, [verticalBarRef, horizontalBarRef]);
 
   return (
     <box flexDirection="row" flexGrow={1} minHeight={0}>

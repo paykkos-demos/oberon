@@ -63,7 +63,7 @@ describe("NavigationPanel", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     useEditorStore.getState().closeAll();
     useTreeStore.getState().openFolder(project);
-    useSelectionStore.setState({ selectedPaths: new Set(), cursorPath: null, anchorPath: null, revealed: null });
+    useSelectionStore.setState({ selected: new Set(), cursor: null, anchor: null, revealed: null });
     useFocusStore.setState({ focused: "editor" });
     useNavigationStore.setState({ activeTab: "files" });
     useNavigationWidthStore.setState({ navigationWidth: DEFAULT_NAVIGATION_WIDTH });
@@ -88,13 +88,13 @@ describe("NavigationPanel", () => {
     expect(lines()[13].slice(1, 9).trim()).toBe("");
   });
 
-  it("shows the file tree first, and a note in the other tabs", async () => {
+  it("shows the file tree first, and a note in the tabs without content", async () => {
     expect(frame()).toContain("README.md");
     for (const [index, tab] of NAVIGATION_TABS.entries()) {
       if (index > 0) await clickTab(index);
       expect(lines()[0]).toContain(` ${tab.label.toLowerCase()} `);
-      expect(frame().includes("not implemented yet")).toBe(index > 0);
-      expect(frame().includes("README.md")).toBe(index === 0);
+      expect(frame().includes("not implemented yet")).toBe(tab.id === "search" || tab.id === "agent");
+      expect(frame().includes("▸")).toBe(index === 0);
     }
   });
 
@@ -158,11 +158,11 @@ describe("NavigationPanel", () => {
     expect(useFocusStore.getState().focused).toBe("navigation");
     setup.mockInput.pressArrow("down");
     await settle();
-    expect(useSelectionStore.getState().cursorPath).toBeNull();
+    expect(useSelectionStore.getState().cursor).toBeNull();
     await clickTab(0);
     setup.mockInput.pressArrow("down");
     await settle();
-    expect(useSelectionStore.getState().cursorPath).not.toBeNull();
+    expect(useSelectionStore.getState().cursor).not.toBeNull();
   });
 
   it("does not switch when a text selection ends on a tab", async () => {
@@ -215,7 +215,7 @@ describe("NavigationPanel", () => {
       expect(lines()[0]).toContain(" version control ");
       await clickTab(2);
       expect(editorLeft()).toBe(11);
-      expect(frame()).not.toContain("not implemented yet");
+      expect(frame()).not.toContain("Changes");
       await clickTab(0);
       expect(editorLeft()).toBe(56);
       expect(frame()).toContain("README.md");
@@ -231,7 +231,7 @@ describe("NavigationPanel", () => {
       setup.mockInput.pressArrow("down");
       await settle();
       expect(editorLeft()).toBe(11);
-      expect(useSelectionStore.getState().cursorPath).toBeNull();
+      expect(useSelectionStore.getState().cursor).toBeNull();
     });
 
     it("keeps the tree's scroll position, and shows a file opened meanwhile", async () => {

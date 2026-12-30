@@ -56,6 +56,7 @@ describe("FileTree", () => {
             openPaths={new Set()}
             selectedPaths={new Set(["/mock/file1.txt"])}
             cursorPath={cursorPath}
+            onEmptyClick={() => {}}
             revealed={null}
             focused={focused}
             onToggle={noop}

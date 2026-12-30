@@ -1,15 +1,20 @@
+import { useMemo } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import { CodeEditorPanel } from "../editor/CodeEditorPanel";
 import { useEditorStore } from "../editor/editor-store";
 import { FileTree } from "../file-tree/FileTree";
 import { findDefinition } from "../language/find-definition";
-import { handleRowClick, openRowContextMenu } from "../file-tree/row-mouse";
+import { handleEmptyClick, handleRowClick, openRowContextMenu } from "../file-tree/row-mouse";
 import { useSelectionStore } from "../file-tree/selection-store";
 import { useTreeStore } from "../file-tree/tree-store";
 import { ContextMenu } from "../menus/ContextMenu";
 import { useNavigationStore } from "../navigation/navigation-store";
 import { COLLAPSED_WIDTH, NavigationPanel } from "../navigation/NavigationPanel";
 import { palette } from "../shared/theme";
+import { useChangeGroupsStore } from "../version-control/change-groups-store";
+import { changeRows, fileKeys } from "../version-control/change-rows";
+import { handleChangeClick, handleEmptyChangeClick, useChangeSelectionStore } from "../version-control/change-selection";
+import { ChangesView } from "../version-control/ChangesView";
 import { useGitStatus } from "../version-control/use-git-status";
 import { useFocusStore } from "./focus-store";
 import { DIVIDER_WIDTH, fitNavigationWidth } from "../shared/layout";
@@ -20,12 +25,13 @@ import { useNavigationWidthStore } from "./navigation-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
 import { useRepaintAfterResize } from "./use-repaint-after-resize";
 import { useTreeFollowsTab } from "./use-tree-follows-tab";
+import { useVisibleSelection } from "./use-visible-selection";
 
 export function CodeTreeView() {
   const { focused, setFocus } = useFocusStore();
   const navigation = useNavigationStore();
   const tree = useTreeStore();
-  const { selectedPaths, cursorPath, revealed } = useSelectionStore();
+  const treeSelection = useSelectionStore();
   const editor = useEditorStore();
   const { navigationWidth: wantedWidth, setNavigationWidth } = useNavigationWidthStore();
   const { width } = useTerminalDimensions();
@@ -33,9 +39,18 @@ export function CodeTreeView() {
   const navigationWidth = isCollapsed ? COLLAPSED_WIDTH : fitNavigationWidth(wantedWidth, width);
 
   const git = useGitStatus(tree.root);
+  const changeGroups = useChangeGroupsStore();
+  const changeSelection = useChangeSelectionStore();
+  const { rows, order } = useMemo(() => {
+    const rows = changeRows(git, changeGroups.collapsed);
+    return { rows, order: fileKeys(rows) };
+  }, [git, changeGroups.collapsed]);
+  const treeOrder = useMemo(() => tree.entries.map((entry) => entry.path), [tree.entries]);
 
   useRepaintAfterResize();
-  useCodeTreeKeys();
+  useVisibleSelection(useSelectionStore, treeOrder);
+  useVisibleSelection(useChangeSelectionStore, order);
+  useCodeTreeKeys(order);
   useTreeFollowsTab(editor.activePath, editor.peekPath);
 
   return (
@@ -47,23 +62,39 @@ export function CodeTreeView() {
           activeTab={navigation.activeTab}
           onToggle={navigation.toggle}
           onSelect={() => setFocus("navigation")}
-          changeCount={git.changes}
-          fileTree={
-            <FileTree
-              entries={tree.entries}
-              openPaths={tree.openPaths}
-              selectedPaths={selectedPaths}
-              cursorPath={cursorPath}
-              revealed={revealed}
-              focused={focused === "navigation"}
-              onToggle={tree.toggle}
-              onOpen={editor.open}
-              onPeek={editor.peek}
-              onRowClick={handleRowClick}
-              onRowContextMenu={openRowContextMenu}
-              onSelect={() => setFocus("navigation")}
-            />
-          }
+          changeCount={git.fileCount}
+          contents={{
+            files: (
+              <FileTree
+                entries={tree.entries}
+                openPaths={tree.openPaths}
+                selectedPaths={treeSelection.selected}
+                cursorPath={treeSelection.cursor}
+                revealed={treeSelection.revealed}
+                focused={focused === "navigation"}
+                onToggle={tree.toggle}
+                onOpen={editor.open}
+                onPeek={editor.peek}
+                onRowClick={handleRowClick}
+                onRowContextMenu={openRowContextMenu}
+                onEmptyClick={handleEmptyClick}
+                onSelect={() => setFocus("navigation")}
+              />
+            ),
+            "version-control": (
+              <ChangesView
+                rows={rows}
+                isRepository={git.branch !== null}
+                selected={changeSelection.selected}
+                cursor={changeSelection.cursor}
+                focused={focused === "navigation"}
+                onToggle={changeGroups.toggle}
+                onRowClick={(key, modifiers) => handleChangeClick(key, modifiers, order)}
+                onEmptyClick={handleEmptyChangeClick}
+                onSelect={() => setFocus("navigation")}
+              />
+            ),
+          }}
         />
         {isCollapsed ? (
           <box width={DIVIDER_WIDTH} flexShrink={0} />

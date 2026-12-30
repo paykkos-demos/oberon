@@ -1,0 +1,47 @@
+# Version control
+
+The third tab of the [navigation panel](navigation-panel.md): the files with git changes. They can be
+selected, but there are no actions yet.
+
+| File in `src/version-control/` | Role |
+|---|---|
+| `use-git-status.ts` | Reads the status again and again |
+| `git-status.ts`, `parse-status.ts` | Runs `git status`, and reads its output |
+| `watch-folder.ts` | Reports changes on disk |
+| `change-groups-store.ts` | Which groups are collapsed |
+| `change-selection.ts` | The selected files, and what a click or key does to them |
+| `change-rows.ts` | Builds the flat list of rows |
+| `ChangesView.tsx`, `GroupRow.tsx`, `FileRow.tsx` | The view and its two kinds of rows |
+| `use-visible-rows.ts` | Which rows have to be mounted |
+
+## Git status
+
+`useGitStatus` gives `CodeTreeView` the branch and the changed files. The branch goes to the
+[status bar](architecture.md#status-bar), the number of files to the
+[tab](navigation-panel.md#change-count), and the files to `ChangesView`.
+
+- `readGitStatus` gets everything from one `git status`. With `-z`, git gives paths as they are, also
+  with spaces and accents. Without a branch, the short id of the commit takes its place. If the open
+  folder is part of a larger repository, the whole repository counts.
+- It runs again 100 ms after a change on disk, and in any case 1 second after the last run.
+  `watchFolder` reports the changes, also in folders that are closed in the tree and in `.git`.
+  Linux has no watcher for a whole folder tree, so there only the regular run is left.
+- git runs beside the app and takes no locks, so it blocks neither the screen nor other git
+  commands.
+
+## The list
+
+There are up to two groups, "Staged" and "Changes", each with a flat list of files sorted by path. A
+group without files has no row. A file that was changed again after staging is in both, but counts
+once on the tab. New files and conflicts are in "Changes".
+
+- There is no sideways scrolling. A row that is too narrow shortens the folder first, and then the
+  name, both in the middle.
+- A press on a group row toggles it.
+- File rows are selected as in the file tree, see [Selection](architecture.md#selection). Group rows
+  cannot be selected, and a range can span both groups. A row is known by its group and path, so a
+  file that is staged is no longer selected. Like in the file tree, file rows have no hover color: it
+  would look the same as the selection.
+- Only the rows near the visible part are mounted, with empty boxes in place of the others. A
+  repository can have thousands of new files, and a row for each would freeze the app. This only
+  works because every row is one cell high.

@@ -1,18 +1,19 @@
 import { useContextMenuStore } from "../menus/context-menu-store";
+import { clickRow, NO_SELECTION, selectOnly, type ClickModifiers } from "../shared/list-selection";
 import { useSelectionStore } from "./selection-store";
-import { useTreeStore } from "./tree-store";
-import type { ClickModifiers } from "./use-row-clicks";
+import { visiblePaths } from "./tree-keys";
 
 export function handleRowClick(path: string, modifiers: ClickModifiers): void {
-  const { toggle, extend, select } = useSelectionStore.getState();
-  if (modifiers.ctrl) toggle(path);
-  else if (modifiers.shift) extend(path, useTreeStore.getState().entries.map((entry) => entry.path));
-  else select(path);
+  useSelectionStore.setState((state) => clickRow(state, path, modifiers, visiblePaths()));
+}
+
+export function handleEmptyClick(): void {
+  useSelectionStore.setState(NO_SELECTION);
 }
 
 export function openRowContextMenu(path: string, x: number, y: number): void {
-  const { selectedPaths, select } = useSelectionStore.getState();
-  const isSelected = selectedPaths.has(path);
-  if (!isSelected) select(path);
-  useContextMenuStore.getState().openMenu(isSelected ? [...selectedPaths] : [path], { x, y });
+  const { selected } = useSelectionStore.getState();
+  const isSelected = selected.has(path);
+  if (!isSelected) useSelectionStore.setState(selectOnly(path));
+  useContextMenuStore.getState().openMenu(isSelected ? [...selected] : [path], { x, y });
 }

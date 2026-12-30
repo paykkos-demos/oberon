@@ -1,9 +1,9 @@
 import type { MouseEvent } from "@opentui/core";
 import { iconSourceForDirectory, iconSourceForFile } from "../icons";
+import { isPrimaryClick } from "../shared/primary-modifier";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
 import type { TreeEntry } from "./read-directory";
-import type { ClickModifiers } from "./use-row-clicks";
 import { GAP, ICON_WIDTH, INDENT, INDICATOR_WIDTH } from "./row-layout";
 
 const ICON_HEIGHT = 1;
@@ -16,8 +16,6 @@ interface TreeRowProps {
   open: boolean;
   onToggle: (path: string) => void;
   onMouseUp: (entry: TreeEntry, event: MouseEvent) => void;
-  onRowClick: (path: string, modifiers: ClickModifiers) => void;
-  onRowContextMenu: (path: string, x: number, y: number) => void;
   onSelect: () => void;
 }
 
@@ -29,8 +27,6 @@ export function TreeRow({
   open,
   onToggle,
   onMouseUp,
-  onRowClick,
-  onRowContextMenu,
   onSelect,
 }: TreeRowProps) {
   useRepaintToken();
@@ -62,17 +58,10 @@ export function TreeRow({
         width={INDICATOR_WIDTH}
         flexShrink={0}
         onMouseUp={(e) => {
-          if (!entry.isDirectory) return;
-          if (e.button === 2) {
-            onRowContextMenu(entry.path, e.x, e.y);
-          } else {
-            onSelect();
-            onRowClick(entry.path, {
-              shift: e.modifiers.shift,
-              ctrl: e.modifiers.ctrl,
-            });
-            onToggle(entry.path);
-          }
+          if (!entry.isDirectory || e.button !== 0) return;
+          if (e.modifiers.shift || isPrimaryClick(e.modifiers)) return;
+          onSelect();
+          onToggle(entry.path);
           e.stopPropagation();
         }}
       >

@@ -14,7 +14,7 @@ always restores your previous terminal state, main screen and scrollback include
 
 Oberon is driven primarily by the **mouse**. You click to move focus between
 panels, scroll with the wheel, and select with the pointer. The keyboard is a
-secondary input: `Ctrl+Q` quits, and the focused panel decides what the other
+secondary input: `Ctrl+W` (`Cmd+W` on macOS) quits, and the focused panel decides what the other
 keys mean.
 
 Because it is mouse-first, Oberon leans on terminal features that not every
@@ -68,7 +68,7 @@ bun run typecheck
 bun lint
 ```
 
-Press `Ctrl+Q` to quit.
+Press `Ctrl+W` to quit, or `Cmd+W` on macOS.
 
 ## Build standalone apps
 

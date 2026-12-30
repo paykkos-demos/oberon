@@ -31,7 +31,10 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/code-editor-panel.test.tsx` | Scrolling, scrollbars, tab switches, highlighting |
 | `test/drag-scroll.test.tsx` | Scrolling while a selection is dragged past the edge, and keeping the view on a resize |
 | `test/navigation-panel.test.tsx` | The tabs: icons, colors, tooltips, the change count, focus, keeping the tree's position |
-| `test/git-status.test.ts` | Reading the branch and the number of changes, watching a folder |
+| `test/git-status.test.ts` | Reading the branch and the changed files, watching a folder |
+| `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
+| `test/list-selection.test.ts` | The selection rules, and Cmd or Ctrl per platform |
+| `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
 | `test/status-bar.test.tsx` | The branch below the panels |
 | `test/file-tree.test.tsx` | Scrollbars, hover, sideways scrolling |
 | `test/tokenize.test.ts` | Markdown handling, and that tokens cover every line exactly |
