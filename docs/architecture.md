@@ -125,5 +125,9 @@ Ctrl+Q, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP` all call `shutdown` in
 | Unfocused panel | `borderDim` | `panel` | `textDim` |
 | Hovered item | | `surfaceHover` | `text` |
 
+OpenTUI's text element has separate colors for when it has focus. It copies them from the
+normal colors only once, when it is created, so `CodeEditorPanel` sets both pairs. Otherwise a
+file opened from the tree would keep the unfocused colors when the editor gets focus.
+
 An active tab or an open menu keeps its own color while hovered. Scrollbar thumbs and
 arrows are `accent` with focus, `textDim` without, and `highlight` under the pointer.

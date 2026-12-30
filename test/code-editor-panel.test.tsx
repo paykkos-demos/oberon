@@ -95,6 +95,23 @@ describe("CodeEditorPanel", () => {
     expect(rgbToHex(unfocusedTitle!.fg).toLowerCase()).toBe(palette.textDim);
   });
 
+  it("fills the text area with the panel's color after every focus change", async () => {
+    const file = mockFile("notes.txt", "plain words\n");
+    harness = await mountEditor({ tabs: [file], activePath: file.path, focused: false });
+
+    for (const [focused, surface] of [
+      [false, palette.panel],
+      [true, palette.surfaceFocus],
+      [false, palette.panel],
+    ] as const) {
+      await harness.setProps({ focused });
+      const words = spanWith(harness.spans(), "plain words");
+      expect(rgbToHex(words!.bg).toLowerCase()).toBe(surface);
+      const title = spanWith(harness.spans(), "code editor");
+      expect(rgbToHex(title!.bg).toLowerCase()).toBe(surface);
+    }
+  });
+
   it("draws the scroll tracks only while the buffer can scroll", async () => {
     // A buffer taller than the terminal: the vertical track's arrows and thumb.
     const tall = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);
