@@ -3,7 +3,9 @@
 | File in `src/editor/` | Role |
 |---|---|
 | `CodeEditorPanel.tsx` | Connects the hooks below and lays out the panel |
-| `IndependentScrollEditor.ts` | The text element: a `TextareaRenderable` whose scrolling leaves the caret alone |
+| `IndependentScrollEditor.ts` | The text element: wheel, selection and caret visibility |
+| `HeldViewportEditor.ts` | Its base: a `TextareaRenderable` that can keep the view away from the caret |
+| `sideways-drag.ts` | Sideways scrolling while a selection is dragged |
 | `wheel.ts` | Wheel direction, and one scroll per event |
 | `use-tab-content.ts` | Loads the active tab, saves and restores positions |
 | `use-highlighting.ts`, `highlight-painter.ts` | When to paint highlights, and the painting |
@@ -40,12 +42,19 @@ Tab names are cut at 24 characters. Tabs that do not fit wrap onto another row.
 
 OpenTUI's text element keeps the caret in view: its wheel handler moves the caret, and
 its native view scrolls back to the caret on every render. `IndependentScrollEditor`
-changes both.
+and its base `HeldViewportEditor` change both.
 
 - Every `setViewport` call passes `moveCursor = false`.
 - The native view stops following the caret while a selection exists. After a scroll,
   the element sets an empty selection to use that rule. This is the **hold**
   (`_applyHold`). A real selection is kept, because it has the same effect.
+
+Two more things start the hold, because OpenTUI would scroll to the caret:
+
+- **A resize**, if the view was scrolled away or text is selected. OpenTUI scrolls twice: before the element hears of the new size, and again
+  in `onResize`. `onUpdate` remembers the viewport of each frame (`_lastDrawn`), and
+  `_putOffsetsBack` restores its offsets both times.
+- **Clearing a selection from outside the text**, such as with a click on a line number.
 
 A handled key, a paste, a click in the text or a tab switch ends the hold, and the
 view follows the caret again. The caret is hidden while it is outside the view.
@@ -53,10 +62,27 @@ view follows the caret again. The caret is hidden while it is outside the view.
 | Method | Use |
 |---|---|
 | `scrollAxisTo(axis, offset)` | Scroll one axis, clamped to the text. The scrollbars use it |
-| `restoreScroll(x, y)` | Restore a saved position. Applied again on resize, because the element may not have its final size yet |
+| `restoreScroll(x, y)` | Restore a saved position. Kept for later resizes, because the element may not have its final size yet |
 | `releaseViewport()` | End the hold |
 
 Do not call `setViewport` from the panel: the next render would undo it.
+
+### Dragging a selection past the edge
+
+OpenTUI scrolls up and down while a selection is dragged near the top or bottom, but
+not sideways. `SidewaysDrag` adds that:
+
+- It scrolls 32 columns a second, for as long as the pointer is held on the first or
+  last column of the text or beyond it. That is twice OpenTUI's 16 rows a second,
+  because a cell is about half as wide as it is tall.
+- It runs up to the end of the longest line, like the scrollbar. The line that holds the
+  caret or the pointer does not limit it, so it also scrolls from a short or empty line.
+- After each step it extends the selection to the text now under the pointer. It calls the
+  view's `updateLocalSelection` itself: OpenTUI's `requestSelectionUpdate` would stop the
+  up and down scrolling whenever the selection stays the same, as it does past the end of
+  a short line.
+
+Both axes can scroll at once. Releasing the button ends it.
 
 ## Scrollbars
 

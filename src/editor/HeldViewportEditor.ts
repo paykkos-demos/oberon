@@ -1,0 +1,92 @@
+import { TextareaRenderable, type KeyEvent, type PasteEvent, type Viewport } from "@opentui/core";
+
+type ScrollAxis = "x" | "y";
+
+export abstract class HeldViewportEditor extends TextareaRenderable {
+  protected _viewportHeld = false;
+  protected _restoring: { x: number; y: number } | null = null;
+  protected _lastDrawn: Viewport | null = null;
+
+  protected _holdViewport(): void {
+    this._viewportHeld = true;
+    this._restoring = null;
+    this._applyHold();
+  }
+
+  scrollAxisTo(axis: ScrollAxis, offset: number): void {
+    const { offsetX, offsetY } = this.editorView.getViewport();
+    const target = Math.max(0, Math.min(this._maxOffset(axis), offset));
+    if (target === (axis === "y" ? offsetY : offsetX)) return;
+    this._holdViewport();
+    this._moveViewport(axis === "x" ? target : offsetX, axis === "y" ? target : offsetY);
+  }
+
+  restoreScroll(x: number, y: number): void {
+    this._holdViewport();
+    this._restoring = { x, y };
+    this._scrollTo(this._restoring);
+  }
+
+  protected _scrollTo({ x, y }: { x: number; y: number }): void {
+    this._moveViewport(
+      Math.max(0, Math.min(this._maxOffset("x"), x)),
+      Math.max(0, Math.min(this._maxOffset("y"), y)),
+    );
+  }
+
+  protected _putOffsetsBack(): void {
+    const drawn = this._lastDrawn;
+    const target = this._restoring ?? (drawn && { x: drawn.offsetX, y: drawn.offsetY });
+    if (!target || !(this._viewportHeld || this.hasSelection())) return;
+    this._viewportHeld = true;
+    this._applyHold();
+    this._scrollTo(target);
+  }
+
+  protected onResize(width: number, height: number): void {
+    super.onResize(width, height);
+    this._putOffsetsBack();
+  }
+
+  protected _moveViewport(offsetX: number, offsetY: number): void {
+    const { width, height } = this.editorView.getViewport();
+    this.editorView.setViewport(offsetX, offsetY, width, height, false);
+    this.requestRender();
+  }
+
+  protected _maxOffset(axis: ScrollAxis): number {
+    const { width, height } = this.editorView.getViewport();
+    return axis === "y"
+      ? Math.max(0, this.editorView.getTotalVirtualLineCount() - height)
+      : Math.max(0, this.editorView.getLogicalLineInfo().lineWidthColsMax - width);
+  }
+
+  protected _applyHold(): void {
+    const selection = this.getSelection();
+    if (selection && this._ctx.getSelection()?.isDragging) return;
+    this.editorView.setLocalSelection(0, 0, 0, 0, undefined, undefined, false, false);
+    if (selection) {
+      this.editorView.setSelection(selection.start, selection.end, this._selectionBg, this._selectionFg);
+    }
+  }
+
+  releaseViewport(): void {
+    this._lastDrawn = null;
+    if (!this._viewportHeld) return;
+    this._viewportHeld = false;
+    this._restoring = null;
+    if (!this.hasSelection()) this.editorView.resetLocalSelection();
+    this.requestRender();
+  }
+
+  handleKeyPress(key: KeyEvent): boolean {
+    const handled = super.handleKeyPress(key);
+    if (handled) this.releaseViewport();
+    return handled;
+  }
+
+  handlePaste(event: PasteEvent): void {
+    super.handlePaste(event);
+    this.releaseViewport();
+  }
+}

@@ -105,6 +105,33 @@ describe("App", () => {
     expect(selected()).toEqual([]);
   });
 
+  it("scrolls the editor left while a selection is dragged over the tree", async () => {
+    const file = inProject("README.md")[0];
+    act(() => {
+      useEditorStore.setState({
+        tabs: [{ path: file, name: "README.md", filetype: "text", content: `start${"-".repeat(120)}end` }],
+        activePath: file,
+        scrollOffsets: { [file]: { x: 20, y: 0 } },
+      });
+    });
+    await settle();
+    expect(frame()).not.toContain("start");
+    const { y } = find("-----");
+    await setup.mockMouse.pressDown(80, y);
+    for (let i = 0; i < 9; i++) {
+      await setup.mockMouse.emitMouseEvent("drag", 5, y);
+      await settle();
+    }
+    expect(frame()).toContain("start");
+    const textEdge = find("start").x;
+    await setup.mockMouse.emitMouseEvent("drag", textEdge, y);
+    await setup.mockMouse.release(textEdge, y);
+    await settle();
+    await setup.mockInput.typeText("Q");
+    await settle();
+    expect(useEditorStore.getState().tabs[0].content).toMatch(/^Q-+end$/);
+  });
+
   it("selects and opens rows with the mouse", async () => {
     const alpha = find("alpha");
     const file = find("b.ts");
