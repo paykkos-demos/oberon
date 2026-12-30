@@ -15,6 +15,8 @@ export interface CaretPosition {
 export interface Reveal {
   path: string;
   position: TextPosition;
+  /** How many characters to select from there. */
+  length?: number;
 }
 
 export interface EditorState {
@@ -28,7 +30,7 @@ export interface EditorState {
   open: (file: string) => void;
   peek: (file: string) => void;
   keep: (file: string) => void;
-  openAt: (file: string, position: TextPosition) => void;
+  openAt: (file: string, position: TextPosition, length?: number) => void;
   clearReveal: () => void;
   close: (file: string) => void;
   closeAll: () => void;
@@ -75,9 +77,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   keep: (file) => set((state) => (state.peekPath === file ? { peekPath: null } : state)),
 
-  openAt: (file, position) => {
+  openAt: (file, position, length) => {
     get().peek(file);
-    set({ reveal: { path: file, position } });
+    set({ reveal: { path: file, position, length } });
   },
 
   clearReveal: () => set({ reveal: null }),

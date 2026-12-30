@@ -12,7 +12,6 @@ selected, but there are no actions yet.
 | `change-selection.ts` | The selected files, and what a click or key does to them |
 | `change-rows.ts` | Builds the flat list of rows |
 | `ChangesView.tsx`, `GroupRow.tsx`, `FileRow.tsx` | The view and its two kinds of rows |
-| `use-visible-rows.ts` | Which rows have to be mounted |
 
 ## Git status
 
@@ -42,6 +41,6 @@ once on the tab. New files and conflicts are in "Changes".
   cannot be selected, and a range can span both groups. A row is known by its group and path, so a
   file that is staged is no longer selected. Like in the file tree, file rows have no hover color: it
   would look the same as the selection.
-- Only the rows near the visible part are mounted, with empty boxes in place of the others. A
+- Only the rows near the visible part are mounted (`src/shared/use-visible-rows.ts`), with empty boxes in place of the others. A
   repository can have thousands of new files, and a row for each would freeze the app. This only
   works because every row is one cell high.

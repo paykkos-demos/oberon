@@ -13,7 +13,7 @@ import { useSelectionStore } from "../src/file-tree/selection-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { useNavigationStore } from "../src/navigation/navigation-store";
 import { NAVIGATION_TABS } from "../src/navigation/navigation-tabs";
-import { TOOLTIP_DELAY_MS } from "../src/navigation/use-tooltip";
+import { TOOLTIP_DELAY_MS } from "../src/shared/use-tooltip";
 import { useOverlayStore } from "../src/shared/overlay-store";
 import { DEFAULT_NAVIGATION_WIDTH } from "../src/shared/layout";
 import { palette } from "../src/shared/theme";
@@ -94,7 +94,7 @@ describe("NavigationPanel", () => {
     for (const [index, tab] of NAVIGATION_TABS.entries()) {
       if (index > 0) await clickTab(index);
       expect(lines()[0]).toContain(` ${tab.label.toLowerCase()} `);
-      expect(frame().includes("not implemented yet")).toBe(tab.id === "search" || tab.id === "agent");
+      expect(frame().includes("not implemented yet")).toBe(tab.id === "agent");
       expect(frame().includes("▸")).toBe(index === 0);
     }
   });

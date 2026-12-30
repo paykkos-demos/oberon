@@ -10,7 +10,7 @@ import type { ChangeGroupId } from "./change-groups-store";
 import type { ChangeRow } from "./change-rows";
 import { FileRow } from "./FileRow";
 import { GroupRow } from "./GroupRow";
-import { useVisibleRows } from "./use-visible-rows";
+import { useVisibleRows } from "../shared/use-visible-rows";
 
 export interface ChangesViewProps {
   rows: ChangeRow[];

@@ -7,8 +7,8 @@ import { useRepaintToken } from "../shared/repaint-store";
 import { tabColors } from "../shared/tab-colors";
 import { CountBadge } from "./CountBadge";
 import type { NavigationTabInfo } from "./navigation-tabs";
-import { Tooltip } from "./Tooltip";
-import { useTooltip } from "./use-tooltip";
+import { Tooltip } from "../shared/Tooltip";
+import { useTooltip } from "../shared/use-tooltip";
 
 export const TAB_WIDTH = 8;
 const TAB_HEIGHT = 3;

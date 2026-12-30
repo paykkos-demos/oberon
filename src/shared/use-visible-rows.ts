@@ -7,8 +7,8 @@ const POLL_FPS = 30;
 const BLOCK = 20;
 
 /**
- * The part of a long list that has to be mounted. A repository can have thousands of new files, and
- * mounting a row for each would freeze the app. Every row must be one cell high.
+ * The part of a long list that has to be mounted. There can be thousands of changed files or
+ * search results, and mounting a row for each would freeze the app. Every row must be one cell high.
  */
 export function useVisibleRows(scrollRef: RefObject<ScrollBoxRenderable | null>, count: number) {
   const [{ first, size }, setRange] = useState({ first: 0, size: 2 * BLOCK });

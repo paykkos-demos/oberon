@@ -1,5 +1,5 @@
-import { useOverlay } from "../shared/overlay-store";
-import { palette } from "../shared/theme";
+import { useOverlay } from "./overlay-store";
+import { palette } from "./theme";
 
 const FRAME_WIDTH = 4;
 

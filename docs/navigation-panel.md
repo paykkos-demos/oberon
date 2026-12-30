@@ -7,12 +7,11 @@ its right. OpenTUI's tabs show text in a row, so these are built by hand.
 |---|---|
 | `NavigationPanel.tsx` | The frame, the tabs and the content |
 | `NavigationTab.tsx`, `CountBadge.tsx` | One tab, and the number in its corner |
-| `Tooltip.tsx`, `use-tooltip.ts` | The tab's name on hover, and when to show it |
 | `navigation-tabs.ts` | The tabs, their order and names |
 | `navigation-store.ts` | The active tab |
 
-The [file tree](file-tree.md) and [version control](version-control.md) have content. The other tabs
-show "not implemented yet". No tab can be closed.
+The [file tree](file-tree.md), [file search](search.md) and [version control](version-control.md) have
+content. Agent mode shows "not implemented yet". No tab can be closed.
 
 ## Tabs
 
@@ -38,6 +37,8 @@ The version control tab shows the number of changed files in its corner (`CountB
 `useGitStatus`, see [Version control](version-control.md#git-status).
 
 ## Tooltip
+
+`Tooltip` and `useTooltip` are in `src/shared/`, because the buttons of the search use them too.
 
 `useTooltip` shows the tooltip once the pointer has been on a tab for 3 seconds
 (`TOOLTIP_DELAY_MS`). A press hides it until the pointer comes back. The rest of

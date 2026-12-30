@@ -11,7 +11,7 @@ and the title around it.
 | `visible-entries.ts` | Builds the flat list of rows |
 | `directory-watchers.ts` | Watches the open folders |
 | `git-ignored.ts` | Asks git which files it ignores |
-| `excluded-paths.ts`, `glob.ts` | Hidden paths and their patterns |
+| `excluded-paths.ts` | Hidden paths. Their patterns are read by `src/shared/glob.ts` |
 | `selection-store.ts` | The selection, and the row to scroll to |
 | `use-row-clicks.ts` | Single clicks, double-clicks and drags on the rows |
 | `use-reveal-row.ts`, `row-layout.ts` | Scrolling to a row, and the widths inside a row |

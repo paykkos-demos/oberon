@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isExcluded } from "../src/file-tree/excluded-paths";
 import { useTreeStore } from "../src/file-tree/tree-store";
-import { matchGlob } from "../src/file-tree/glob";
+import { matchGlob } from "../src/shared/glob";
 import { createTempProject } from "./utils/temp-project";
 
 describe("tree store", () => {

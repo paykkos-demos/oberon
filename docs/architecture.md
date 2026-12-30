@@ -10,6 +10,7 @@ src/index.tsx                renderer, signals, shutdown
     └── app/CodeTreeView     connects the stores to the panels
         ├── navigation/NavigationPanel ── NavigationTab
         │   ├── file-tree/FileTree ── TreeRow
+        │   ├── app/SearchTab ── search/SearchView ── SearchForm, ResultHeader, SearchResults
         │   └── version-control/ChangesView ── GroupRow, FileRow
         ├── app/PanelDivider     the draggable bar between the panels
         ├── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
@@ -29,7 +30,8 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/icons/` | File and tab icons as PNG |
 | `src/language/` | The TypeScript language server and finding definitions |
 | `src/menus/` | File menu, context menu, folder picker |
-| `src/shared/` | Colors, tab colors, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
+| `src/search/` | The file search: its form, the search itself and the results |
+| `src/shared/` | Colors, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
 | `src/version-control/` | The git status, and the list of changed files |
 | `src/welcome/` | The welcome screen and its live-drawn scene |
 
@@ -49,6 +51,7 @@ Hover, drags and timers stay local to the component.
 | `navigation/navigation-store.ts` | The active tab of the navigation panel, or none while it is collapsed |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
+| `search/search-store.ts` | What is searched for, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
@@ -57,7 +60,7 @@ Hover, drags and timers stay local to the component.
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
 | `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |
 
-The panels get their data and callbacks as props from `CodeTreeView`. They do not read
+The panels get their data and callbacks as props from `CodeTreeView`, and the search from `SearchTab`. They do not read
 the focus, navigation, tree, selection or editor stores, so tests can mount them alone. `MenuBar`
 and `ContextMenu` read their own store.
 
@@ -103,7 +106,7 @@ focus. Outside a repository it stays, but is empty.
 |---|---|
 | Hand (`handPointer`) | Everything that can be clicked: buttons, tabs, menus and their entries, ▸ and ▾, scrollbar thumbs and arrows |
 | Resize (`resizePointer`) | The bar between the panels |
-| Text (`textPointer`) | The text and the line numbers of the code editor |
+| Text (`textPointer`) | The text and the line numbers of the code editor, and the search fields |
 | Arrow | Everything else, also the rows of files and folders, and the track of a scrollbar |
 
 An element gets its pointer from a ref of `src/shared/mouse-pointer.ts`, which also counts for
@@ -127,6 +130,7 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
   the cells of the overlays. No component has to know about it.
 - The filter does not reach images. `iconPng` draws darker icons instead, and `useRepaintToken` renders
   their components again.
+- The same step hides the caret. The terminal draws it above everything, so it would shine through a menu.
 - A translucent box over the app does not work: it erases the images below it.
 
 ## Keyboard
@@ -138,7 +142,8 @@ Two `useKeyboard` handlers see each key:
    welcome screen.
 2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while the File menu
    is open, then handles the context menu. If the navigation panel has focus, it then calls
-   `handleTreeKey` or `handleChangeKey`, depending on the tab.
+   `handleTreeKey`, `handleSearchKey` or `handleChangeKey`, depending on the tab. Other keys go to the
+   active search field.
 
 Both menus use `handleMenuKey` and `MenuList`. An entry's `keys` text is shown in a column at the right.
 Only name keys that work. The keys of the File menu work with it open or closed, but Open Folder waits
