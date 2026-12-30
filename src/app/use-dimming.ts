@@ -23,7 +23,7 @@ function cellsOutsideOverlays(columns: number, rows: number): Float32Array {
   return new Float32Array(cells);
 }
 
-/** Darkens the finished frame around open overlays. Icons are not part of it, `iconPng` darkens them. */
+/** Darkens the finished frame around open overlays, and hides the caret. Icons are not part of it, `iconPng` darkens them. */
 export function useDimming(): void {
   const renderer = useRenderer();
   const brightness = useBrightness();
@@ -33,6 +33,9 @@ export function useDimming(): void {
     const matrix = brightnessMatrix(brightness);
     const dim = (buffer: OptimizedBuffer) => {
       buffer.colorMatrix(matrix, cellsOutsideOverlays(buffer.width, buffer.height));
+      // The terminal draws the caret above everything, also above the overlays. The next frame without them
+      // shows it again.
+      renderer.setCursorPosition(0, 0, false);
     };
     renderer.addPostProcessFn(dim);
     renderer.requestRender();

@@ -72,7 +72,7 @@ async function buildTarget(target: Target): Promise<void> {
   mkdirSync(dirname(layout.settings), { recursive: true });
 
   await Bun.build({
-    entrypoints: [join(ROOT, "src/index.tsx")],
+    entrypoints: [join(ROOT, "src/index.tsx"), join(ROOT, "src/search/search-worker.ts")],
     minify: true,
     define: {
       "process.env.NODE_ENV": '"production"',

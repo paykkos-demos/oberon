@@ -20,6 +20,7 @@ import { useFocusStore } from "./focus-store";
 import { DIVIDER_WIDTH, fitNavigationWidth } from "../shared/layout";
 import { openUrl } from "./open-url";
 import { PanelDivider } from "./PanelDivider";
+import { SearchTab } from "./SearchTab";
 import { StatusBar } from "./StatusBar";
 import { useNavigationWidthStore } from "./navigation-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
@@ -78,6 +79,12 @@ export function CodeTreeView() {
                 onRowClick={handleRowClick}
                 onRowContextMenu={openRowContextMenu}
                 onEmptyClick={handleEmptyClick}
+                onSelect={() => setFocus("navigation")}
+              />
+            ),
+            search: (
+              <SearchTab
+                focused={focused === "navigation" && navigation.activeTab === "search"}
                 onSelect={() => setFocus("navigation")}
               />
             ),

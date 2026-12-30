@@ -12,7 +12,8 @@ function matchingBrace(segment: string, open: number): number {
   return -1;
 }
 
-function splitAlternatives(text: string): string[] {
+/** Splits at the commas outside of braces. */
+export function splitAlternatives(text: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let current = "";
@@ -73,7 +74,12 @@ function segmentToRegExpSource(segment: string): string {
   return out;
 }
 
-function compileGlob(pattern: string): RegExp {
+const compiled = new Map<string, RegExp>();
+
+/** Throws if the pattern has a broken [group]. */
+export function compileGlob(pattern: string): RegExp {
+  const known = compiled.get(pattern);
+  if (known) return known;
   const segments = pattern.split("/");
   let source = "";
 
@@ -93,7 +99,9 @@ function compileGlob(pattern: string): RegExp {
     }
   }
 
-  return new RegExp(`^${source}$`);
+  const expression = new RegExp(`^${source}$`);
+  compiled.set(pattern, expression);
+  return expression;
 }
 
 export function matchGlob(pattern: string, path: string): boolean {

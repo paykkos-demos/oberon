@@ -3,6 +3,10 @@ export const palette = {
   panel: "#16161e",
   surfaceFocus: "#1f2335",
   surfaceHover: "#2a2f45",
+  /** Text fields, which have no frame. */
+  field: "#0c0d14",
+  /** Active buttons, and the text that was searched for. */
+  marked: "#3d59a1",
 
   borderDim: "#3b4261",
   muted: "#565f89",

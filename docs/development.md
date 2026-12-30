@@ -33,6 +33,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/drag-scroll.test.tsx` | Scrolling while a selection is dragged past the edge, and keeping the view on a resize |
 | `test/navigation-panel.test.tsx` | The tabs: icons, colors, tooltips, the change count, focus, keeping the tree's position |
 | `test/git-status.test.ts` | Reading the branch and the changed files, watching a folder |
+| `test/search-files.test.ts` | Expressions, file patterns, which files are searched, limits |
+| `test/search-view.test.tsx` | The search tab: typing, buttons, fields, opening results, stopping a search |
 | `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
 | `test/list-selection.test.ts` | The selection rules, and Cmd or Ctrl per platform |
 | `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |

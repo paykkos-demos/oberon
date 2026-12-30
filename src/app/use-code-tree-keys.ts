@@ -4,6 +4,7 @@ import { useContextMenuStore } from "../menus/context-menu-store";
 import { useMenuBarStore } from "../menus/menu-bar-store";
 import { handleMenuKey } from "../menus/menu-keys";
 import { useNavigationStore } from "../navigation/navigation-store";
+import { handleSearchKey } from "../search/search-store";
 import { handleChangeKey } from "../version-control/change-selection";
 import { useFocusStore } from "./focus-store";
 
@@ -22,6 +23,7 @@ export function useCodeTreeKeys(changeOrder: readonly string[]): void {
     const { activeTab } = useNavigationStore.getState();
     const isUsed =
       (activeTab === "files" && handleTreeKey(key)) ||
+      (activeTab === "search" && handleSearchKey(key)) ||
       (activeTab === "version-control" && handleChangeKey(key, changeOrder));
     if (isUsed) key.preventDefault();
   });

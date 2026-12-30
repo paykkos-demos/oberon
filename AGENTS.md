@@ -10,6 +10,7 @@
 - `docs/code-editor.md` — tabs, caret-independent scrolling, the scrollbars and the
   line-number gutter.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
+- `docs/search.md` — searching the text of all files, the search fields and the results.
 - `docs/version-control.md` — reading the git status, and the list of changed files.
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
@@ -27,7 +28,7 @@ same change, so the docs always describe what the code actually does.
 
 The app is built on **OpenTUI** (`@opentui/core` / `@opentui/react`). Code is grouped by
 feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
-`menus`, `navigation`, `shared`, `version-control`, `welcome`. The file tables in `docs/` say what each file does.
+`menus`, `navigation`, `search`, `shared`, `version-control`, `welcome`. The file tables in `docs/` say what each file does.
 
 - **Keep files small.** One job per file, under about 150 lines, so a small model can
   read a whole file before changing it. Split along the lines described in
@@ -42,8 +43,8 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
 - State shared by components, or that must outlive one, lives in a Zustand store, one
   store per concern. A component never keeps its own copy.
 - Transient state (hover, drag, timers, scroll mirrors) stays local to the component.
-- `NavigationPanel`, `FileTree`, `ChangesView` and `CodeEditorPanel` are driven by props from `CodeTreeView` and
-  report through callbacks. The only store they may read is the repaint counter.
+- `NavigationPanel`, `FileTree`, `SearchView`, `ChangesView` and `CodeEditorPanel` are driven by props from
+  `CodeTreeView` or `SearchTab` and report through callbacks. The only store they may read is the repaint counter.
 
 ### Focus
 - The focus store is the only source of focus, and only a panel's `onSelect` changes it.
@@ -62,7 +63,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
   Without hover, thumbs and arrows never share the track's color.
 - The mouse pointer follows one rule, set with the refs in `src/shared/mouse-pointer.ts`: a hand over
   everything that can be clicked, a resize pointer over the panel bar, a text pointer inside the code
-  editor, and the regular arrow elsewhere, also over file and folder rows. New elements follow it too.
+  editor and text fields, and the regular arrow elsewhere, also over file and folder rows. New elements follow it too.
 - Every scrolling panel uses `ScrollArea` from `src/shared/`, so all scrollbars look the same and
   leave one cell empty at both ends. Do not use the bars of a `<scrollbox>`.
 

@@ -23,11 +23,17 @@ export function useReveal({ textareaRef, loadedPathRef, reveal, onRevealed }: Re
     const lines = textarea.plainText.split("\n");
     const row = Math.min(reveal.position.line, lines.length - 1);
     const column = columnOf(textarea, lines[row], reveal.position.character);
+    const end = columnOf(textarea, lines[row], reveal.position.character + (reveal.length ?? 0));
     const { offsetY, width, height } = textarea.editorView.getViewport();
     const isVisible = row >= offsetY && row < offsetY + height;
 
     textarea.releaseViewport();
+    textarea.clearSelection();
     textarea.setCursor(row, column);
+    if (end > column) {
+      const start = textarea.editBuffer.positionToOffset(row, column);
+      textarea.setSelection(start, start + end - column);
+    }
     textarea.restoreScroll(
       column < width ? 0 : column - Math.floor(width / 2),
       isVisible ? offsetY : row - Math.floor(height * LINES_ABOVE),

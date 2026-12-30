@@ -6,10 +6,12 @@ import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { App } from "../src/app/App";
 import { restorePointer } from "../src/app/show-pointer";
+import { useNavigationWidthStore } from "../src/app/navigation-width-store";
 import { useViewStore } from "../src/app/view-store";
 import { useEditorStore } from "../src/editor/editor-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { useNavigationStore } from "../src/navigation/navigation-store";
+import { NEW_SEARCH, useSearchStore } from "../src/search/search-store";
 import { DEFAULT_NAVIGATION_WIDTH } from "../src/shared/layout";
 import { createTempProject } from "./utils/temp-project";
 
@@ -57,6 +59,7 @@ describe("mouse pointer", () => {
   afterEach(() => {
     act(() => root.unmount());
     setup.renderer.destroy();
+    useNavigationWidthStore.setState({ navigationWidth: DEFAULT_NAVIGATION_WIDTH });
     useEditorStore.getState().closeAll();
   });
   afterAll(() => useTreeStore.getState().openFolder(process.cwd()));
@@ -98,6 +101,21 @@ describe("mouse pointer", () => {
     expect(pointer).toBe("ew-resize");
     await setup.mockMouse.release(DEFAULT_NAVIGATION_WIDTH, 10);
     expect(await over({ x: 80, y: 10 })).toBe("text");
+  });
+
+  it("is a text cursor in the search fields, and a hand on their buttons and the results", async () => {
+    act(() => {
+      useNavigationStore.setState({ activeTab: "search" });
+      useSearchStore.getState().setOptions({ query: "line3" });
+    });
+    for (let i = 0; i < 20 && !lines().some((line) => line.includes("1 result")); i++) await settle();
+    expect(await over(find("Search"))).toBe("default");
+    expect(await over({ x: find("Search").x + 2, y: find("Search").y + 1 })).toBe("text");
+    expect(await over(find("Aa"))).toBe("pointer");
+    expect(await over(find("···"))).toBe("pointer");
+    expect(await over({ x: find(" ▾ ").x + 1, y: find(" ▾ ").y })).toBe("pointer");
+    expect(await over({ x: find(" ▾ ").x + 5, y: find(" ▾ ").y + 1 })).toBe("pointer");
+    act(() => useSearchStore.setState(NEW_SEARCH));
   });
 
   it("is a hand on menu entries only while a menu is open", async () => {

@@ -57,6 +57,9 @@ Bun's trimming is experimental, so run the built app after updating Bun or OpenT
 do not use Bun's ahead-of-time compiler: it saves no more space here, cannot build for other
 platforms, and Bun's docs warn that it can run untyped npm code more slowly.
 
+The [search worker](search.md#the-search) is a second entry point of the build. A new worker has to be added
+there too.
+
 Embedded files are in a different place than in the source tree. Read them through
 `src/shared/asset-paths.ts`, and add new ones to `assets` in `scripts/build.ts` too. Native
 code cannot open them: read the file and pass its bytes.

@@ -34,7 +34,7 @@ The icons on the left switch between four tabs. Rest the pointer on one for 3
 seconds to see its name:
 
 - **File tree**
-- **File search**, which does nothing yet
+- **File search**
 - **Version control**
 - **Agent mode**, which does nothing yet
 
@@ -42,6 +42,27 @@ Click the active tab again to hide its content, which leaves more room for the e
 to bring the panel back at its previous width.
 
 The number on the version control tab is the number of files with git changes. It follows every change on disk.
+
+## File search
+
+This tab searches the text of all files in the open folder while you type. Press Enter to search again, for
+example after files changed.
+
+| Button | Name | Result |
+|---|---|---|
+| Aa | Match case | Tells upper and lower case apart |
+| ab | Match word | Finds whole words only |
+| .* | Use regular expression | Reads the text as a regular expression |
+| ··· | Toggle search details | Shows the fields for files to include and exclude |
+
+Write patterns into those two fields, separated by commas, such as `*.ts, src/app`. A folder stands
+for everything in it. Start with `./` for a place directly in the open folder. Tab moves to the next field.
+
+`node_modules` and files that git ignores are not searched. To search one, write its name into **Files to
+include**, for example `node_modules/react`.
+
+Click a result to open it in a [peek tab](#peek-tabs) with the text selected. Click a file to hide its results, or to show them again.
+The arrows at the right above the results do that for all files at once.
 
 ## Version control
 
@@ -185,7 +206,8 @@ itself.
 
 ## Current limits
 
-- File search and agent mode are not implemented yet.
+- Agent mode is not implemented yet.
+- File search cannot replace text, and shows the first 10,000 results at most.
 - Version control only shows the changed files. You cannot open, stage or commit them there.
 - **Edits are not saved.** There is no save command. Changes live in the open tab, and
   closing the tab, opening another folder or quitting discards them without a warning.

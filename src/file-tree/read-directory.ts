@@ -9,7 +9,9 @@ export interface TreeEntry {
   ignored: boolean;
 }
 
-function foldersFirstThenName(a: TreeEntry, b: TreeEntry): number {
+type Sortable = Pick<TreeEntry, "name" | "isDirectory">;
+
+export function foldersFirstThenName(a: Sortable, b: Sortable): number {
   if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
   const x = a.name.toLowerCase();
   const y = b.name.toLowerCase();

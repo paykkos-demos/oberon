@@ -9,6 +9,7 @@ import { useContextMenuStore } from "../src/menus/context-menu-store";
 import { useEditorStore } from "../src/editor/editor-store";
 import { useFocusStore } from "../src/app/focus-store";
 import { useMenuBarStore } from "../src/menus/menu-bar-store";
+import { useNavigationStore } from "../src/navigation/navigation-store";
 import { palette } from "../src/shared/theme";
 import { useSelectionStore } from "../src/file-tree/selection-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
@@ -131,6 +132,23 @@ describe("App", () => {
     await settle();
     expect(colorsOf("README.md")).toEqual(name);
     expect(iconCell()).toEqual(icon);
+  });
+
+  it("hides the caret of the editor and of the search field behind a menu", async () => {
+    const isCaretVisible = () => setup.renderer.getCursorState().visible;
+    act(() => useEditorStore.getState().open(path.join(project, "b.ts")));
+    act(() => useFocusStore.setState({ focused: "editor" }));
+    for (const tab of ["files", "search"] as const) {
+      act(() => useNavigationStore.setState({ activeTab: tab }));
+      if (tab === "search") act(() => useFocusStore.setState({ focused: "navigation" }));
+      await settle();
+      expect(isCaretVisible()).toBe(true);
+      await click(3, 0);
+      expect(isCaretVisible()).toBe(false);
+      await press("ESCAPE");
+      expect(isCaretVisible()).toBe(true);
+    }
+    act(() => useNavigationStore.setState({ activeTab: "files" }));
   });
 
   it("takes the quit key while a menu is open", async () => {

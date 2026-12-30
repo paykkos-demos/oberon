@@ -1,4 +1,4 @@
-import { matchGlob } from "./glob";
+import { matchGlob } from "../shared/glob";
 
 export type ExcludeRules = Record<string, boolean>;
 
