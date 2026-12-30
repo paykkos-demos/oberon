@@ -79,6 +79,9 @@ Both panels scroll the same way:
 
 A scrollbar is hidden when everything fits.
 
+In the editor, dragging a selection to an edge of the text also scrolls that way, for as
+long as the button is held.
+
 ## File menu
 
 Click **File** at the top left.

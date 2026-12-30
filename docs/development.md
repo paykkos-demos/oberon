@@ -29,6 +29,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | File | Covers |
 |---|---|
 | `test/code-editor-panel.test.tsx` | Scrolling, scrollbars, tab switches, highlighting |
+| `test/drag-scroll.test.tsx` | Scrolling while a selection is dragged past the edge, and keeping the view on a resize |
 | `test/file-tree-panel.test.tsx` | Scrollbars, hover, sideways scrolling |
 | `test/tokenize.test.ts` | Markdown handling, and that tokens cover every line exactly |
 | `test/token-style.test.ts` | Token to style mapping |

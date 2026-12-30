@@ -96,6 +96,10 @@ export interface EditorHarness {
   dragTo(x: number, y: number, modifiers?: Modifiers): Promise<void>;
   /** Release the left button at a terminal cell. */
   release(x: number, y: number, modifiers?: Modifiers): Promise<void>;
+  /** Resize the terminal. */
+  resize(width: number, height: number): Promise<void>;
+  /** Send no input until the next frames are drawn. */
+  wait(): Promise<void>;
   /** Press the down arrow key, with or without Shift. */
   arrowDown(shift?: boolean): Promise<void>;
   /** Whether the terminal's caret is showing. */
@@ -232,6 +236,11 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
       await setup.mockMouse.release(x, y, undefined, { modifiers });
       await settle(setup);
     },
+    async resize(width, height) {
+      setup.resize(width, height);
+      await settle(setup);
+    },
+    wait: () => settle(setup),
     async arrowDown(shift = false) {
       setup.mockInput.pressArrow("down", { shift });
       await settle(setup);
