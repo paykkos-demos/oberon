@@ -42,6 +42,25 @@ whose license requires it, and so do WezTerm and its fonts. In `Oberon.app` it i
 - The apps ignore `.env` and `bunfig.toml`. Bun would otherwise load them from the folder
   the user opens, and a `bunfig.toml` can run code.
 
+### Leaving out what Oberon does not use
+
+`scripts/unused-parts.ts` lists what the build leaves out:
+
+- `trim` in `scripts/build.ts` removes Bun's command line, and `unusedBunFeatures` names
+  more parts of Bun to remove. Using one of them, for example `Bun.Image` or `WebAssembly`,
+  works from source and in the tests, but throws `ERR_FEATURE_REMOVED` in the apps. Take the
+  feature off the list before using it.
+- `withoutTreeSitter` replaces OpenTUI's syntax parsers with empty files, because Oberon
+  colors code with `ts-syntax-highlighter`. OpenTUI's `<code>`, `<markdown>` and `<diff>`
+  elements need the parsers, and WebAssembly.
+- `process.env.DEV` is fixed to `false`, which drops the React developer tools.
+- `strip` removes the symbol table from WezTerm in the macOS apps, before signing. It only
+  runs on a Mac.
+
+Bun's trimming is experimental, so run the built app after updating Bun or OpenTUI. The apps
+do not use Bun's ahead-of-time compiler: it saves no more space here, cannot build for other
+platforms, and Bun's docs warn that it can run untyped npm code more slowly.
+
 Embedded files are in a different place than in the source tree. Read them through
 `src/shared/asset-paths.ts`, and add new ones to `assets` in `scripts/build.ts` too. Native
 code cannot open them: read the file and pass its bytes.

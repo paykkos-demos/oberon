@@ -4,6 +4,7 @@ import { $, type BunPlugin } from "bun";
 import { layoutFor, type Layout } from "./layout";
 import { finishMacApp } from "./mac-app";
 import { targets, type Target } from "./targets";
+import { unusedBunFeatures, withoutTreeSitter } from "./unused-parts";
 import { wezTermFiles } from "./wezterm";
 import { brandWindowsProgram } from "./windows-app";
 
@@ -73,9 +74,10 @@ async function buildTarget(target: Target): Promise<void> {
     minify: true,
     define: {
       "process.env.NODE_ENV": '"production"',
+      "process.env.DEV": '"false"',
       ...(target.libc && { "process.env.OPENTUI_LIBC": JSON.stringify(target.libc) }),
     },
-    plugins: [onlyTargetLibraries(target)],
+    plugins: [onlyTargetLibraries(target), withoutTreeSitter],
     compile: {
       target: target.bun,
       outfile: layout.program,
@@ -87,6 +89,7 @@ async function buildTarget(target: Target): Promise<void> {
       ],
       autoloadDotenv: false,
       autoloadBunfig: false,
+      trim: { remove: unusedBunFeatures },
     },
   });
   copyLicenses(target, layout.licenses);
