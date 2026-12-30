@@ -41,6 +41,22 @@ One text element serves all tabs. When the active file changes, `useTabContent`:
 Every edit goes to the store through `onContent`. `close` and `closeAll` drop a file's
 text and saved positions.
 
+### Peek tabs
+
+A single click in the file tree and going to a definition open a peek tab (`peek` in the
+editor store). Its title is italic. `peekPath` names it, and it is always the active tab: `show`
+closes it as soon as another tab becomes active. So there is never more than one.
+
+It becomes a regular tab (`keep`, `open` or `setContent`) when
+
+- its title is double-clicked,
+- its file is double-clicked in the tree, or opened there with Enter,
+- its text is edited. Edits cannot be saved, so closing the tab would lose them. The text element
+  also reports its text after loading, with `\r\n` turned into `\n`, which does not count.
+
+Peeking at a file that has a regular tab only switches to that tab. For the folders a peek tab
+opens in the tree, see [Following the active tab](file-tree.md#following-the-active-tab).
+
 Tab names are cut at 24 characters. Tabs that do not fit wrap onto another row.
 
 ## Scrolling without the caret
@@ -154,7 +170,7 @@ underlines the name under the pointer if it has a definition, and Ctrl+click ope
   dropped. A click waits for its answer, which matters while the server starts.
 - `useModifierReports` is on while the pointer moves over the text, not only over a link,
   because Ctrl alone must be noticed on any name.
-- `openAt` in the editor store opens the tab, or switches to it, and sets `reveal`.
+- `openAt` in the editor store opens a peek tab, or switches to it, and sets `reveal`.
   `useReveal` runs after `useTabContent` has loaded the text. It places the caret and, if
   the line is not visible, scrolls it to a third of the height. Then it clears `reveal`.
 - Columns are not characters: tabs and wide characters take several cells. Convert with

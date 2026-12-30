@@ -43,7 +43,7 @@ Hover, drags and timers stay local to the component.
 | `app/tree-width-store.ts` | The width of the file tree that the user chose |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
-| `editor/editor-store.ts` | Open tabs with their text, the active tab, scroll and caret per file, and a position to jump to |
+| `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
 | `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
 | `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |

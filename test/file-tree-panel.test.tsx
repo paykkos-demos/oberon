@@ -61,6 +61,7 @@ describe("FileTreePanel", () => {
             focused={focused}
             onToggle={noop}
             onOpen={noop}
+            onPeek={noop}
             onRowClick={noop}
             onRowContextMenu={noop}
             onSelect={noop}

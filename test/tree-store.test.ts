@@ -33,13 +33,13 @@ describe("tree store", () => {
   });
 
   it("opens the folders above a file, and nothing for a file it cannot show", () => {
-    expect(store().openParents(path.join(root, "alpha/inner/deep.ts"))).toBe(true);
+    expect(store().showFile(path.join(root, "alpha/inner/deep.ts"), false)).toBe(true);
     expect(rows().slice(0, 5)).toEqual(["alpha", "  inner", "    deep.ts", "  one.ts", "Zeta"]);
     const before = store().entries;
     for (const file of ["alpha/missing.ts", "missing/a.ts", ".git/HEAD", "../outside.ts", "Zeta/missing.txt"]) {
-      expect(store().openParents(path.join(root, file))).toBe(false);
+      expect(store().showFile(path.join(root, file), false)).toBe(false);
     }
-    expect(store().openParents("/elsewhere/lib.d.ts")).toBe(false);
+    expect(store().showFile("/elsewhere/lib.d.ts", false)).toBe(false);
     expect(store().entries).toBe(before);
   });
 

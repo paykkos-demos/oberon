@@ -7,9 +7,11 @@ export interface CodeEditorPanelProps {
   focused: boolean;
   tabs: EditorTab[];
   activePath: string | null;
+  peekPath: string | null;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
   onActivate: (path: string) => void;
+  onKeep: (path: string) => void;
   onClose: (path: string) => void;
   onContent: (content: string) => void;
   onScrollOffset: (path: string, offset: ScrollOffset) => void;

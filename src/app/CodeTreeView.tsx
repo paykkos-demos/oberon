@@ -28,7 +28,7 @@ export function CodeTreeView() {
 
   useRepaintAfterResize();
   useCodeTreeKeys();
-  useTreeFollowsTab(editor.activePath);
+  useTreeFollowsTab(editor.activePath, editor.peekPath);
 
   return (
     <box width="100%" height="100%" flexDirection="row" backgroundColor={palette.background}>
@@ -42,6 +42,7 @@ export function CodeTreeView() {
         focused={focused === "tree"}
         onToggle={tree.toggle}
         onOpen={editor.open}
+        onPeek={editor.peek}
         onRowClick={handleRowClick}
         onRowContextMenu={openRowContextMenu}
         onSelect={() => setFocus("tree")}
@@ -52,9 +53,11 @@ export function CodeTreeView() {
         focused={focused === "editor"}
         tabs={editor.tabs}
         activePath={editor.activePath}
+        peekPath={editor.peekPath}
         scrollOffsets={editor.scrollOffsets}
         carets={editor.carets}
         onActivate={editor.activate}
+        onKeep={editor.keep}
         onClose={editor.close}
         onContent={(content) => {
           if (editor.activePath !== null) editor.setContent(editor.activePath, content);

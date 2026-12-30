@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TextAttributes } from "@opentui/core";
 import { iconSourceForFile } from "../icons";
+import { DOUBLE_CLICK_MS } from "../shared/double-click";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
 import { shortTabName, type TabBarTab } from "./tab-rows";
@@ -11,21 +12,34 @@ const ICON_HEIGHT = 1;
 interface TabProps {
   tab: TabBarTab;
   active: boolean;
+  peek: boolean;
   topmost: boolean;
   onActivate: (path: string) => void;
+  onKeep: (path: string) => void;
   onClose: (path: string) => void;
 }
 
 export function Tab({
   tab,
   active,
+  peek,
   topmost,
   onActivate,
+  onKeep,
   onClose,
 }: TabProps) {
   const [hovered, setHovered] = useState(false);
 
+  const lastClickRef = useRef(0);
+
   useRepaintToken();
+
+  const handleClick = () => {
+    const now = Date.now();
+    if (now - lastClickRef.current < DOUBLE_CLICK_MS) onKeep(tab.path);
+    else onActivate(tab.path);
+    lastClickRef.current = now;
+  };
 
   const backgroundColor = active
     ? palette.surfaceFocus
@@ -48,7 +62,7 @@ export function Tab({
       flexShrink={0}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
-      onMouseUp={() => onActivate(tab.path)}
+      onMouseUp={handleClick}
     >
       <image
         source={source}
@@ -62,7 +76,7 @@ export function Tab({
         fg={fg}
         wrapMode="none"
         flexShrink={0}
-        attributes={active ? TextAttributes.BOLD : undefined}
+        attributes={(active ? TextAttributes.BOLD : 0) | (peek ? TextAttributes.ITALIC : 0)}
       >
         {shortTabName(tab.name)}
       </text>

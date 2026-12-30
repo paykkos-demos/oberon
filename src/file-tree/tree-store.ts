@@ -11,14 +11,21 @@ export interface TreeState {
   openPaths: ReadonlySet<string>;
   toggle: (dir: string) => void;
   openFolder: (dir: string) => void;
-  /** Opens every folder above a file. Changes nothing and returns false if the tree cannot show the file. */
-  openParents: (file: string) => boolean;
+  /**
+   * Opens the folders above a file and closes those that were only open for the last peek tab.
+   * Returns false if the tree cannot show the file.
+   */
+  showFile: (file: string | null, isPeek: boolean) => boolean;
+  /** Leaves the folders opened for the peek tab open for good. */
+  keepPeekFolders: () => void;
 }
 
 export const useTreeStore = create<TreeState>((set) => {
   let root = process.cwd();
   const openPaths = new Set<string>();
   const contents = new Map<string, TreeEntry[]>();
+  /** The open folders that close together with the peek tab. */
+  const peekFolders = new Set<string>();
 
   const load = (dir: string) => contents.set(dir, readDirectory(dir));
   const snapshot = () => ({
@@ -40,11 +47,28 @@ export const useTreeStore = create<TreeState>((set) => {
     watchers.watchOnly(dirs);
   };
 
+  /** The folders from the root down to a file, with their contents read, or null if the tree cannot show it. */
+  const foldersAbove = (file: string): string[] | null => {
+    const names = path.relative(root, file).split(path.sep);
+    if (names.some((_, i) => isExcluded(names.slice(0, i + 1).join("/")))) return null;
+    const folders: string[] = [];
+    let dir = root;
+    for (const name of names.slice(0, -1)) {
+      const folder = contents.get(dir)?.find((entry) => entry.isDirectory && entry.name === name);
+      if (!folder) return null;
+      dir = folder.path;
+      if (!openPaths.has(dir)) load(dir);
+      folders.push(dir);
+    }
+    return contents.get(dir)?.some((entry) => entry.path === file) ? folders : null;
+  };
+
   loadAndWatchOpenFolders();
 
   return {
     ...snapshot(),
     toggle: (dir) => {
+      peekFolders.delete(dir);
       if (openPaths.has(dir)) {
         openPaths.delete(dir);
       } else {
@@ -54,29 +78,30 @@ export const useTreeStore = create<TreeState>((set) => {
       loadAndWatchOpenFolders();
       set(snapshot());
     },
-    openParents: (file) => {
-      const names = path.relative(root, file).split(path.sep);
-      if (names.some((_, i) => isExcluded(names.slice(0, i + 1).join("/")))) return false;
-      const closed: string[] = [];
-      let dir = root;
-      for (const name of names.slice(0, -1)) {
-        const folder = contents.get(dir)?.find((entry) => entry.isDirectory && entry.name === name);
-        if (!folder) return false;
-        dir = folder.path;
-        if (openPaths.has(dir)) continue;
-        load(dir);
-        closed.push(dir);
+    showFile: (file, isPeek) => {
+      const folders = file === null ? null : foldersAbove(file);
+      const unneeded = [...peekFolders].filter((dir) => !folders?.includes(dir));
+      const closed = (folders ?? []).filter((dir) => !openPaths.has(dir));
+      for (const dir of unneeded) {
+        openPaths.delete(dir);
+        peekFolders.delete(dir);
       }
-      if (!contents.get(dir)?.some((entry) => entry.path === file)) return false;
-      if (closed.length === 0) return true;
-      for (const folder of closed) openPaths.add(folder);
-      loadAndWatchOpenFolders();
-      set(snapshot());
-      return true;
+      for (const dir of closed) {
+        openPaths.add(dir);
+        peekFolders.add(dir);
+      }
+      if (!isPeek) peekFolders.clear();
+      if (unneeded.length > 0 || closed.length > 0) {
+        loadAndWatchOpenFolders();
+        set(snapshot());
+      }
+      return folders !== null;
     },
+    keepPeekFolders: () => peekFolders.clear(),
     openFolder: (dir) => {
       root = dir;
       openPaths.clear();
+      peekFolders.clear();
       contents.clear();
       loadAndWatchOpenFolders();
       set(snapshot());

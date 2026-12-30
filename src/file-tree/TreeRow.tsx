@@ -1,18 +1,12 @@
-import { useRef } from "react";
 import type { MouseEvent } from "@opentui/core";
 import { iconSourceForDirectory, iconSourceForFile } from "../icons";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
 import type { TreeEntry } from "./read-directory";
+import type { ClickModifiers } from "./use-row-clicks";
 import { GAP, ICON_WIDTH, INDENT, INDICATOR_WIDTH } from "./row-layout";
 
 const ICON_HEIGHT = 1;
-const DOUBLE_CLICK_MS = 400;
-
-export interface ClickModifiers {
-  shift: boolean;
-  ctrl: boolean;
-}
 
 interface TreeRowProps {
   entry: TreeEntry;
@@ -21,7 +15,7 @@ interface TreeRowProps {
   cursor: boolean;
   open: boolean;
   onToggle: (path: string) => void;
-  onOpen: (path: string) => void;
+  onMouseUp: (entry: TreeEntry, event: MouseEvent) => void;
   onRowClick: (path: string, modifiers: ClickModifiers) => void;
   onRowContextMenu: (path: string, x: number, y: number) => void;
   onSelect: () => void;
@@ -34,7 +28,7 @@ export function TreeRow({
   cursor,
   open,
   onToggle,
-  onOpen,
+  onMouseUp,
   onRowClick,
   onRowContextMenu,
   onSelect,
@@ -54,31 +48,6 @@ export function TreeRow({
     ? iconSourceForDirectory(32, surface)
     : iconSourceForFile(entry.path, 32, surface);
 
-  const lastClick = useRef(0);
-  const handleClick = (event: MouseEvent) => {
-    if (event.button === 2) {
-      onRowContextMenu(entry.path, event.x, event.y);
-      return;
-    }
-
-    const now = Date.now();
-    const isPair = now - lastClick.current < DOUBLE_CLICK_MS;
-    lastClick.current = isPair ? 0 : now;
-
-    if (isPair) {
-      if (entry.isDirectory) {
-        onToggle(entry.path);
-      } else {
-        onOpen(entry.path);
-      }
-    }
-
-    onRowClick(entry.path, {
-      shift: event.modifiers.shift,
-      ctrl: event.modifiers.ctrl,
-    });
-  };
-
   return (
     <box
       id={entry.path}
@@ -86,7 +55,7 @@ export function TreeRow({
       paddingLeft={entry.depth * INDENT}
       gap={GAP}
       backgroundColor={surface}
-      onMouseUp={handleClick}
+      onMouseUp={(event) => onMouseUp(entry, event)}
     >
       <text
         fg={indicatorColor}

@@ -1,7 +1,7 @@
 import { useContextMenuStore } from "../menus/context-menu-store";
 import { useSelectionStore } from "./selection-store";
-import type { ClickModifiers } from "./TreeRow";
 import { useTreeStore } from "./tree-store";
+import type { ClickModifiers } from "./use-row-clicks";
 
 export function handleRowClick(path: string, modifiers: ClickModifiers): void {
   const { toggle, extend, select } = useSelectionStore.getState();

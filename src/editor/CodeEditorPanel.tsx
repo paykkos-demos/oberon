@@ -91,7 +91,9 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
         focused={focused}
         tabs={tabs}
         activePath={activePath}
+        peekPath={props.peekPath}
         onActivate={props.onActivate}
+        onKeep={props.onKeep}
         onClose={props.onClose}
       />
       {isEmpty ? (

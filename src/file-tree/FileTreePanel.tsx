@@ -3,11 +3,12 @@ import type { ScrollBoxRenderable } from "@opentui/core";
 import { palette } from "../shared/theme";
 import type { TreeEntry } from "./read-directory";
 import type { TreeReveal } from "./selection-store";
-import { TreeRow, type ClickModifiers } from "./TreeRow";
+import { TreeRow } from "./TreeRow";
 import { useRevealRow } from "./use-reveal-row";
+import { useRowClicks, type RowActions } from "./use-row-clicks";
 import { useTreeScrollBars } from "./use-tree-scroll-bars";
 
-export interface FileTreePanelProps {
+export interface FileTreePanelProps extends RowActions {
   entries: TreeEntry[];
   openPaths: ReadonlySet<string>;
   selectedPaths: ReadonlySet<string>;
@@ -15,10 +16,6 @@ export interface FileTreePanelProps {
   revealed: TreeReveal | null;
   width: number;
   focused: boolean;
-  onToggle: (path: string) => void;
-  onOpen: (path: string) => void;
-  onRowClick: (path: string, modifiers: ClickModifiers) => void;
-  onRowContextMenu: (path: string, x: number, y: number) => void;
   onSelect: () => void;
 }
 
@@ -30,14 +27,12 @@ export function FileTreePanel({
   revealed,
   width,
   focused,
-  onToggle,
-  onOpen,
-  onRowClick,
-  onRowContextMenu,
   onSelect,
+  ...actions
 }: FileTreePanelProps) {
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
+  const clicks = useRowClicks(actions);
   const bars = useTreeScrollBars(scrollRef, focused, surface);
 
   useEffect(() => {
@@ -63,8 +58,14 @@ export function FileTreePanel({
       paddingY={0}
       flexShrink={0}
       width={width}
-      onMouseDown={onSelect}
-      onMouseUp={onSelect}
+      onMouseDown={(event) => {
+        onSelect();
+        clicks.onPanelMouseDown(event);
+      }}
+      onMouseUp={(event) => {
+        onSelect();
+        clicks.onPanelMouseUp(event);
+      }}
       onMouseScroll={onSelect}
     >
       <scrollbox
@@ -84,10 +85,10 @@ export function FileTreePanel({
             selected={selectedPaths.has(entry.path)}
             cursor={cursorPath === entry.path}
             open={openPaths.has(entry.path)}
-            onToggle={onToggle}
-            onOpen={onOpen}
-            onRowClick={onRowClick}
-            onRowContextMenu={onRowContextMenu}
+            onToggle={actions.onToggle}
+            onMouseUp={clicks.onRowMouseUp}
+            onRowClick={actions.onRowClick}
+            onRowContextMenu={actions.onRowContextMenu}
             onSelect={onSelect}
           />
         ))}

@@ -44,11 +44,12 @@ With the mouse:
 
 | Action | Result |
 |---|---|
-| Click a row | Select it |
+| Click a file | Select it and open it in a peek tab |
+| Click a folder | Select it |
 | Ctrl+click | Add the row to the selection, or remove it |
 | Shift+click | Select the range from the last selected row |
 | Click ▸ or ▾ | Open or close the folder |
-| Double-click | Open the file, or open or close the folder |
+| Double-click | Open the file in a regular tab, or open or close the folder |
 | Right-click | Open the context menu |
 
 With the keyboard, while the tree has focus:
@@ -57,7 +58,7 @@ With the keyboard, while the tree has focus:
 |---|---|
 | Up, Down | Move the cursor |
 | Home, End | Move the cursor to the first or last row |
-| Enter | Open the file, or open or close the folder |
+| Enter | Open the file in a regular tab, or open or close the folder |
 | Space | Add the cursor's row to the selection, or remove it |
 | V | Select the range from the last selected row to the cursor |
 | A | Select every visible row |
@@ -76,6 +77,14 @@ above it and scrolls to it. A tab remembers its scroll position and caret until 
 Scrolling does not move the caret. The view goes back to the caret when you type,
 paste or press a key the editor handles.
 
+### Peek tabs
+
+A tab with an italic title is a peek tab, for a quick look at a file. It opens when you click a
+file in the tree or go to a definition. It closes as soon as another tab is selected, and the
+folders that were opened to show it in the tree close too.
+
+To keep it, double-click its title, double-click the file in the tree, or edit the text.
+
 ### Links
 
 In Markdown files, web and mail addresses have their own color. Point at one and it turns
@@ -90,7 +99,7 @@ once the pointer moves. Terminals usually keep Cmd+click for themselves. In iTer
 
 In TypeScript and JavaScript files, including JSX, hold Ctrl and point at a function,
 component, type, variable or import. If Oberon knows where it is defined, it is underlined.
-Ctrl+click opens that file in a tab, or switches to its tab, and puts the caret on the
+Ctrl+click opens that file in a peek tab, or switches to its tab, and puts the caret on the
 definition. The first time takes a moment.
 
 For packages, this is usually the file that describes their types (`.d.ts`).
