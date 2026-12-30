@@ -2,6 +2,7 @@ import { useTerminalDimensions } from "@opentui/react";
 import { CodeEditorPanel } from "../editor/CodeEditorPanel";
 import { useEditorStore } from "../editor/editor-store";
 import { FileTreePanel } from "../file-tree/FileTreePanel";
+import { findDefinition } from "../language/find-definition";
 import { handleRowClick, openRowContextMenu } from "../file-tree/row-mouse";
 import { useSelectionStore } from "../file-tree/selection-store";
 import { useTreeStore } from "../file-tree/tree-store";
@@ -58,6 +59,10 @@ export function CodeTreeView() {
         onScrollOffset={editor.setScrollOffset}
         onCaret={editor.setCaret}
         onOpenLink={openUrl}
+        reveal={editor.reveal}
+        onRevealed={editor.clearReveal}
+        findDefinition={(path, position) => findDefinition(tree.root, useEditorStore.getState().tabs, path, position)}
+        onOpenDefinition={editor.openAt}
         onSelect={() => setFocus("editor")}
       />
       <ContextMenu />

@@ -5,11 +5,14 @@ import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 const HOVERED_LINK_REF = 1;
 const HOVERED_LINK_PRIORITY = 2;
 
-export interface EditorLink {
-  url: string;
+export interface EditorSpan {
   line: number;
   start: number;
   end: number;
+}
+
+export interface EditorLink extends EditorSpan {
+  url: string;
 }
 
 export function hasLinks(filetype: string): boolean {
@@ -32,7 +35,7 @@ export function linkAt(textarea: IndependentScrollEditor, x: number, y: number):
   return linksInLine(textarea, text, line).find((link) => column >= link.start && column < link.end) ?? null;
 }
 
-export function showLink(textarea: IndependentScrollEditor, link: EditorLink | null, styleId: number | null): void {
+export function showLink(textarea: IndependentScrollEditor, link: EditorSpan | null, styleId: number | null): void {
   textarea.removeHighlightsByRef(HOVERED_LINK_REF);
   if (link && styleId !== null) {
     const { line, start, end } = link;

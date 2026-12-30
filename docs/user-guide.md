@@ -85,6 +85,15 @@ Some terminals only report Ctrl together with the mouse. There the underline app
 once the pointer moves. Terminals usually keep Cmd+click for themselves. In iTerm2, enable
 **Settings → Pointer → "Ctrl-click reported to apps, does not open menu"**.
 
+### Go to definition
+
+In TypeScript and JavaScript files, including JSX, hold Ctrl and point at a function,
+component, type, variable or import. If Oberon knows where it is defined, it is underlined.
+Ctrl+click opens that file in a tab, or switches to its tab, and puts the caret on the
+definition. The first time takes a moment.
+
+For packages, this is usually the file that describes their types (`.d.ts`).
+
 ## Scrolling
 
 Both panels scroll the same way:

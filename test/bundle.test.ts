@@ -6,6 +6,7 @@ import { onlyArchitecture } from "../scripts/archives";
 import { layoutFor } from "../scripts/layout";
 import { targets } from "../scripts/targets";
 import { findOwnTerminal, moveToOwnTerminal } from "../src/app/own-terminal";
+import { findBundledServer } from "../src/language/server-path";
 import { palette } from "../src/shared/theme";
 
 describe("App with its own terminal", () => {
@@ -31,6 +32,15 @@ describe("App with its own terminal", () => {
     const found = findOwnTerminal(folder)!;
     expect(found.program).toBe(path.join(layout.terminal, "wezterm-gui"));
     expect(path.resolve(found.settings)).toBe(layout.settings);
+  });
+
+  it.each(["macos-arm64", "linux-x64-musl"])("finds the TypeScript server where the build puts it: %s", (name) => {
+    const layout = layoutFor(targets.find((target) => target.name === name)!, dist);
+    const folder = path.dirname(layout.program);
+    expect(findBundledServer(folder)).toBeUndefined();
+    fs.mkdirSync(layout.typescript, { recursive: true });
+    fs.writeFileSync(path.join(layout.typescript, process.platform === "win32" ? "tsc.exe" : "tsc"), "");
+    expect(path.dirname(path.resolve(findBundledServer(folder)!))).toBe(layout.typescript);
   });
 
   it("is not started when running from source", () => {

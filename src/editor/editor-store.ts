@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { TextPosition } from "../language/find-definition";
 import { readTab, type EditorTab } from "./editor-tab";
 
 export interface ScrollOffset {
@@ -11,12 +12,20 @@ export interface CaretPosition {
   col: number;
 }
 
+export interface Reveal {
+  path: string;
+  position: TextPosition;
+}
+
 export interface EditorState {
   tabs: EditorTab[];
   activePath: string | null;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
+  reveal: Reveal | null;
   open: (file: string) => void;
+  openAt: (file: string, position: TextPosition) => void;
+  clearReveal: () => void;
   close: (file: string) => void;
   closeAll: () => void;
   activate: (file: string) => void;
@@ -25,11 +34,12 @@ export interface EditorState {
   setCaret: (file: string, caret: CaretPosition) => void;
 }
 
-export const useEditorStore = create<EditorState>((set) => ({
+export const useEditorStore = create<EditorState>((set, get) => ({
   tabs: [],
   activePath: null,
   scrollOffsets: {},
   carets: {},
+  reveal: null,
 
   open: (file) =>
     set((state) => {
@@ -38,6 +48,13 @@ export const useEditorStore = create<EditorState>((set) => ({
       }
       return { tabs: [...state.tabs, readTab(file)], activePath: file };
     }),
+
+  openAt: (file, position) => {
+    get().open(file);
+    set({ reveal: { path: file, position } });
+  },
+
+  clearReveal: () => set({ reveal: null }),
 
   close: (file) =>
     set((state) => {
@@ -53,7 +70,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   closeAll: () =>
     set((state) => {
       if (state.tabs.length === 0) return state;
-      return { tabs: [], activePath: null, scrollOffsets: {}, carets: {} };
+      return { tabs: [], activePath: null, scrollOffsets: {}, carets: {}, reveal: null };
     }),
 
   activate: (file) =>

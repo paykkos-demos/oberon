@@ -11,7 +11,7 @@ import { brandWindowsProgram } from "./windows-app";
 const ROOT = join(import.meta.dir, "..");
 const DIST = join(ROOT, "dist");
 const MODULES = join(ROOT, "node_modules");
-const LICENSE_FILE = /^(LICENSE|PATENTS|AUTHORS|FFMPEG-SOURCE)/;
+const LICENSE_FILE = /^(LICENSE|NOTICE|PATENTS|AUTHORS|FFMPEG-SOURCE)/;
 
 function chosenTargets(names: string[]): Target[] {
   const unknown = names.filter((name) => !targets.some((target) => target.name === name));
@@ -41,7 +41,11 @@ function onlyTargetLibraries(target: Target): BunPlugin {
 }
 
 function copyLicenses(target: Target, licenses: string): void {
-  const packages = { opentui: `@opentui/core-${target.opentui}`, "seti-ui": "seti-ui" };
+  const packages = {
+    opentui: `@opentui/core-${target.opentui}`,
+    "seti-ui": "seti-ui",
+    typescript: `@typescript/typescript-${target.typescript}`,
+  };
   for (const [name, packageName] of Object.entries(packages)) {
     const source = join(MODULES, packageName);
     for (const file of readdirSync(source).filter((each) => LICENSE_FILE.test(each))) {
@@ -60,6 +64,10 @@ async function addWezTerm(target: Target, layout: Layout): Promise<void> {
     chmodSync(file, 0o755);
   }
   cpSync(join(ROOT, "assets/wezterm.lua"), layout.settings);
+}
+
+function addTypeScript(target: Target, layout: Layout): void {
+  cpSync(join(MODULES, `@typescript/typescript-${target.typescript}/lib`), layout.typescript, { recursive: true });
 }
 
 async function buildTarget(target: Target): Promise<void> {
@@ -93,12 +101,14 @@ async function buildTarget(target: Target): Promise<void> {
     },
   });
   copyLicenses(target, layout.licenses);
+  addTypeScript(target, layout);
   await addWezTerm(target, layout);
   if (layout.macApp) await finishMacApp(layout.macApp);
 }
 
 const chosen = chosenTargets(Bun.argv.slice(2));
-await $`bun install --frozen-lockfile ${"--os=*"} ${"--cpu=*"}`.cwd(ROOT).quiet();
+const platforms = ["--os=darwin", "--os=linux", "--os=win32", "--cpu=x64", "--cpu=arm64"];
+await $`bun install --frozen-lockfile ${platforms}`.cwd(ROOT).quiet();
 for (const target of chosen) {
   await buildTarget(target);
   console.log(`dist/${target.name}`);

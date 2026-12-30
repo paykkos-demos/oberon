@@ -12,6 +12,7 @@
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
 - `docs/syntax-highlighting.md` — tokens, styles and the Markdown corrections.
+- `docs/language-server.md` — the TypeScript server behind go to definition.
 - `docs/icons-and-images.md` — file icons and the welcome scene.
 - `docs/user-guide.md` — what the app does for its user, and its current limits.
 - `docs/standalone-apps.md` — building the apps for each platform, their terminal, and embedded files.
@@ -23,8 +24,8 @@ same change, so the docs always describe what the code actually does.
 ## Code structure
 
 The app is built on **OpenTUI** (`@opentui/core` / `@opentui/react`). Code is grouped by
-feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `menus`,
-`shared`, `welcome`. The file tables in `docs/` say what each file does.
+feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
+`menus`, `shared`, `welcome`. The file tables in `docs/` say what each file does.
 
 - **Keep files small.** One job per file, under about 150 lines, so a small model can
   read a whole file before changing it. Split along the lines described in

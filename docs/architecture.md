@@ -23,6 +23,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/file-tree/` | The file tree panel, the tree and selection stores, folder reading |
 | `src/highlighting/` | Text to tokens, tokens to styles |
 | `src/icons/` | File icons as PNG |
+| `src/language/` | The TypeScript language server and finding definitions |
 | `src/menus/` | File menu, context menu, folder picker |
 | `src/shared/` | Colors, layout sizes, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
 | `src/welcome/` | The welcome screen and its live-drawn scene |
@@ -42,7 +43,7 @@ Hover, drags and timers stay local to the component.
 | `app/tree-width-store.ts` | The width of the file tree that the user chose |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, and the anchor for ranges |
-| `editor/editor-store.ts` | Open tabs with their text, the active tab, and scroll and caret per file |
+| `editor/editor-store.ts` | Open tabs with their text, the active tab, scroll and caret per file, and a position to jump to |
 | `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
 | `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |

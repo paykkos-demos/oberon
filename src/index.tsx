@@ -3,6 +3,7 @@ import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { App } from "./app/App";
 import { moveToOwnTerminal } from "./app/own-terminal";
+import { stopLanguageServer } from "./language/find-definition";
 import { palette } from "./shared/theme";
 
 async function main() {
@@ -21,6 +22,7 @@ async function main() {
   const shutdown = async () => {
     if (closing) return;
     closing = true;
+    stopLanguageServer();
     try {
       root.unmount();
     } finally {
