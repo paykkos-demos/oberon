@@ -16,6 +16,7 @@ config.exit_behavior = 'Close'
 config.window_close_confirmation = 'NeverPrompt'
 config.check_for_updates = false
 config.audible_bell = 'Disabled'
+config.hyperlink_rules = {}
 
 local fallback_fonts = { 'Noto Sans CJK JP', 'Noto Sans CJK SC', 'Noto Sans CJK KR' }
 if mac then

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { MouseEvent, SyntaxStyle } from "@opentui/core";
 import { useKeyboard, useRenderer } from "@opentui/react";
-import { hasLinks, linkAt, showActiveLink, type EditorLink } from "./editor-links";
+import { hasLinks, linkAt, showLink, type EditorLink } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { useModifierReports } from "./use-modifier-reports";
 
@@ -19,28 +19,22 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
   const renderer = useRenderer();
   const reportModifiers = useModifierReports();
   const hoveredRef = useRef<EditorLink | null>(null);
-  const activeRef = useRef<EditorLink | null>(null);
+  const isActiveRef = useRef(false);
   const draggedRef = useRef(false);
 
-  const activate = (link: EditorLink | null) => {
+  const show = (link: EditorLink | null, ctrl: boolean) => {
     const textarea = textareaRef.current;
-    if (!textarea || (link === null && activeRef.current === null)) return;
-    activeRef.current = link;
-    textarea.selectionLocked = link !== null;
-    showActiveLink(textarea, link, syntaxStyle.getStyleId("markup.link.active"));
-  };
-
-  const hover = (link: EditorLink | null) => {
     const previous = hoveredRef.current;
+    if (!textarea || (link === null && previous === null)) return;
     hoveredRef.current = link;
+    isActiveRef.current = link !== null && ctrl;
+    textarea.selectionLocked = isActiveRef.current;
+    showLink(textarea, link, syntaxStyle.getStyleId(ctrl ? "markup.link.active" : "markup.link.hover"));
     const isSameLink = link?.line === previous?.line && link?.start === previous?.start;
     if (!isSameLink) reportModifiers(link !== null);
   };
 
-  const leave = () => {
-    hover(null);
-    activate(null);
-  };
+  const leave = () => show(null, false);
 
   const onMouse = (event: MouseEvent) => {
     const textarea = textareaRef.current;
@@ -51,12 +45,11 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
     if (event.type === "down") draggedRef.current = false;
     if (event.type === "drag") draggedRef.current = true;
 
-    hover(linkAt(textarea, event.x, event.y));
-    activate(event.modifiers.ctrl && !draggedRef.current ? hoveredRef.current : null);
+    show(draggedRef.current ? null : linkAt(textarea, event.x, event.y), event.modifiers.ctrl);
     if (event.type === "down" && !event.modifiers.ctrl) reportModifiers(false);
 
     if (event.type === "up") {
-      if (event.button === 0 && activeRef.current) onOpenLink(activeRef.current.url);
+      if (event.button === 0 && isActiveRef.current && hoveredRef.current) onOpenLink(hoveredRef.current.url);
       draggedRef.current = false;
     }
   };
@@ -64,20 +57,18 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
   useKeyboard(
     (key) => {
       if (CTRL_KEYS.includes(key.name)) {
-        activate(key.eventType === "release" ? null : hoveredRef.current);
+        show(hoveredRef.current, key.eventType !== "release");
       } else if (key.eventType !== "release" && !MODIFIER_KEY.test(key.name)) {
-        reportModifiers(false);
-        activate(null);
+        leave();
       }
     },
     { release: true },
   );
 
   useEffect(() => {
-    const onBlur = () => activate(null);
-    renderer.on("blur", onBlur);
+    renderer.on("blur", leave);
     return () => {
-      renderer.off("blur", onBlur);
+      renderer.off("blur", leave);
     };
   });
 

@@ -58,6 +58,9 @@ code cannot open them: read the file and pass its bytes.
   text size and the usual Mac ones.
 - `bypass_mouse_reporting_modifiers` is set to a combination nobody presses. By default
   WezTerm keeps Shift+click and Shift+wheel for itself, and Oberon uses both.
+- `hyperlink_rules` is empty. By default WezTerm finds addresses itself and underlines the one
+  under the pointer. Oberon colors and underlines links on its own, see
+  [Links](code-editor.md#links).
 
 On macOS and Linux, `moveToOwnTerminal` (`src/app/own-terminal.ts`) runs first. Without a
 terminal, it replaces the process with WezTerm, which starts Oberon again inside its window.
