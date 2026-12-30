@@ -22,6 +22,9 @@ The file tree is on the left and the code editor on the right. One of them has f
 shown by an orange border. Click or scroll in a panel to focus it. There is no key for
 switching focus.
 
+Drag the bar between the panels to change their widths. It looks like the background until
+you point at it, then it shows ↔. The width is not kept after you quit.
+
 ## File tree
 
 With the mouse:

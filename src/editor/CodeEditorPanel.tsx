@@ -14,8 +14,10 @@ import { useTabContent } from "./use-tab-content";
 import { useViewportSync } from "./use-viewport-sync";
 
 const BAR_MARGIN = 1;
+const BORDER_WIDTH = 2;
 
 export interface CodeEditorPanelProps {
+  width: number;
   focused: boolean;
   tabs: EditorTab[];
   activePath: string | null;
@@ -31,7 +33,7 @@ export interface CodeEditorPanelProps {
 }
 
 export function CodeEditorPanel(props: CodeEditorPanelProps) {
-  const { focused, tabs, activePath, scrollOffsets, carets, onScrollOffset, onCaret, onContent, onSelect } = props;
+  const { width, focused, tabs, activePath, scrollOffsets, carets, onScrollOffset, onCaret, onContent, onSelect } = props;
   const activeTab = tabs.find((tab) => tab.path === activePath);
   const content = activeTab?.content ?? "";
   const filetype = activeTab?.filetype ?? "text";
@@ -80,12 +82,15 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       titleAlignment="center"
       backgroundColor={surface}
       flexDirection="column"
+      width={width}
       flexGrow={1}
+      flexShrink={1}
       onMouseDown={onSelect}
       onMouseUp={onSelect}
       onMouseScroll={onSelect}
     >
       <TabBar
+        width={width - BORDER_WIDTH}
         focused={focused}
         tabs={tabs}
         activePath={activePath}

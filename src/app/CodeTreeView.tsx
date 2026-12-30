@@ -1,3 +1,4 @@
+import { useTerminalDimensions } from "@opentui/react";
 import { CodeEditorPanel } from "../editor/CodeEditorPanel";
 import { useEditorStore } from "../editor/editor-store";
 import { FileTreePanel } from "../file-tree/FileTreePanel";
@@ -7,8 +8,10 @@ import { useTreeStore } from "../file-tree/tree-store";
 import { ContextMenu } from "../menus/ContextMenu";
 import { palette } from "../shared/theme";
 import { useFocusStore } from "./focus-store";
-import { PANEL_GAP, TREE_PANEL_WIDTH } from "../shared/layout";
+import { DIVIDER_WIDTH, fitTreeWidth } from "../shared/layout";
 import { openUrl } from "./open-url";
+import { PanelDivider } from "./PanelDivider";
+import { useTreeWidthStore } from "./tree-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
 import { useRepaintAfterResize } from "./use-repaint-after-resize";
 
@@ -17,18 +20,21 @@ export function CodeTreeView() {
   const tree = useTreeStore();
   const { selectedPaths, cursorPath } = useSelectionStore();
   const editor = useEditorStore();
+  const { treeWidth: wantedTreeWidth, setTreeWidth } = useTreeWidthStore();
+  const { width } = useTerminalDimensions();
+  const treeWidth = fitTreeWidth(wantedTreeWidth, width);
 
   useRepaintAfterResize();
   useCodeTreeKeys();
 
   return (
-    <box width="100%" height="100%" flexDirection="row" gap={PANEL_GAP} backgroundColor={palette.background}>
+    <box width="100%" height="100%" flexDirection="row" backgroundColor={palette.background}>
       <FileTreePanel
         entries={tree.entries}
         openPaths={tree.openPaths}
         selectedPaths={selectedPaths}
         cursorPath={cursorPath}
-        width={TREE_PANEL_WIDTH}
+        width={treeWidth}
         focused={focused === "tree"}
         onToggle={tree.toggle}
         onOpen={editor.open}
@@ -36,7 +42,9 @@ export function CodeTreeView() {
         onRowContextMenu={openRowContextMenu}
         onSelect={() => setFocus("tree")}
       />
+      <PanelDivider onDrag={(x) => setTreeWidth(fitTreeWidth(x, width))} />
       <CodeEditorPanel
+        width={Math.max(0, width - treeWidth - DIVIDER_WIDTH)}
         focused={focused === "editor"}
         tabs={editor.tabs}
         activePath={editor.activePath}

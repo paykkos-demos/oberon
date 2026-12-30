@@ -1,0 +1,152 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
+import path from "node:path";
+import { act } from "react";
+import { parseColor } from "@opentui/core";
+import { createRoot } from "@opentui/react";
+import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import { CodeTreeView } from "../src/app/CodeTreeView";
+import { useFocusStore } from "../src/app/focus-store";
+import { useTreeWidthStore } from "../src/app/tree-width-store";
+import { useEditorStore } from "../src/editor/editor-store";
+import { useTreeStore } from "../src/file-tree/tree-store";
+import { DEFAULT_TREE_WIDTH, fitTreeWidth, MIN_EDITOR_WIDTH, MIN_TREE_WIDTH } from "../src/shared/layout";
+import { palette } from "../src/shared/theme";
+import { createTempProject } from "./utils/temp-project";
+
+const WIDTH = 100;
+
+describe("PanelDivider", () => {
+  const project = createTempProject();
+  let setup: TestRendererSetup;
+  let root: ReturnType<typeof createRoot>;
+
+  const settle = async () => {
+    await Bun.sleep(110);
+    await setup.flush();
+  };
+  const mouse = async (type: "move" | "down" | "drag" | "up", x: number, y = 10) => {
+    if (type === "down") await setup.mockMouse.pressDown(x, y);
+    else if (type === "up") await setup.mockMouse.release(x, y);
+    else if (type === "move") await setup.mockMouse.moveTo(x, y);
+    else await setup.mockMouse.emitMouseEvent("drag", x, y);
+    await settle();
+  };
+  const lines = () => setup.captureCharFrame().split("\n");
+  /** The column of the editor's left border, from its rounded corner in the first row. */
+  const editorLeft = () => lines()[0].lastIndexOf("╭");
+  const background = (x: number, y: number) => {
+    let column = 0;
+    for (const span of setup.captureSpans().lines[y].spans) {
+      column += span.width;
+      if (x < column) return span.bg.toInts();
+    }
+    throw new Error(`no cell at ${x}, ${y}`);
+  };
+  const color = (hex: string) => parseColor(hex).toInts();
+
+  beforeEach(async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    useEditorStore.getState().closeAll();
+    useTreeStore.getState().openFolder(project);
+    useFocusStore.setState({ focused: "tree" });
+    useTreeWidthStore.setState({ treeWidth: DEFAULT_TREE_WIDTH });
+    setup = await createTestRenderer({ width: WIDTH, height: 24 });
+    root = createRoot(setup.renderer);
+    act(() => root.render(<CodeTreeView />));
+    await settle();
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    setup.renderer.destroy();
+    useTreeWidthStore.setState({ treeWidth: DEFAULT_TREE_WIDTH });
+  });
+  afterAll(() => useTreeStore.getState().openFolder(process.cwd()));
+
+  it("looks like the background until the pointer is on it", async () => {
+    const x = DEFAULT_TREE_WIDTH;
+    expect(background(x, 5)).toEqual(color(palette.background));
+    expect(setup.captureCharFrame()).not.toContain("↔");
+    await mouse("move", x, 5);
+    expect(background(x, 5)).toEqual(color(palette.surfaceHover));
+    expect(lines().filter((line) => line[x] === "↔")).toHaveLength(1);
+    await mouse("move", x + 10, 5);
+    expect(background(x, 5)).toEqual(color(palette.background));
+    expect(setup.captureCharFrame()).not.toContain("↔");
+  });
+
+  it("follows the pointer in both directions and keeps the focus", async () => {
+    await mouse("move", 32);
+    await mouse("down", 32);
+    await mouse("drag", 50);
+    expect(editorLeft()).toBe(51);
+    expect(background(50, 5)).toEqual(color(palette.surfaceHover));
+    await mouse("drag", 25);
+    expect(editorLeft()).toBe(26);
+    await mouse("up", 25);
+    await mouse("move", 60);
+    expect(editorLeft()).toBe(26);
+    expect(background(25, 5)).toEqual(color(palette.background));
+    expect(useFocusStore.getState().focused).toBe("tree");
+  });
+
+  it("can be dragged by its arrow", async () => {
+    await mouse("move", 32);
+    const y = lines().findIndex((line) => line[32] === "↔");
+    await mouse("down", 32, y);
+    await mouse("drag", 45, y);
+    await mouse("up", 45, y);
+    expect(editorLeft()).toBe(46);
+  });
+
+  it("stops while both panels are still usable", async () => {
+    await mouse("down", 32);
+    await mouse("drag", 0);
+    expect(editorLeft()).toBe(MIN_TREE_WIDTH + 1);
+    await mouse("drag", WIDTH - 1);
+    expect(editorLeft()).toBe(WIDTH - MIN_EDITOR_WIDTH);
+    await mouse("up", WIDTH - 1);
+  });
+
+  it("makes room in a small terminal and returns to the chosen width", async () => {
+    act(() => useTreeWidthStore.getState().setTreeWidth(60));
+    setup.resize(70, 24);
+    await settle();
+    expect(editorLeft()).toBe(70 - MIN_EDITOR_WIDTH);
+    setup.resize(WIDTH, 24);
+    await settle();
+    expect(editorLeft()).toBe(61);
+    expect(fitTreeWidth(60, 10)).toBe(MIN_TREE_WIDTH);
+  });
+
+  it("wraps the tabs to the editor's new width", async () => {
+    act(() => ["b.ts", "README.md"].forEach((name) => useEditorStore.getState().open(path.join(project, name))));
+    await settle();
+    const tabRow = (name: string) => lines().findIndex((line) => line.slice(editorLeft()).includes(` ${name} `));
+    expect(tabRow("README.md")).toBe(tabRow("b.ts"));
+    await mouse("down", 32);
+    await mouse("drag", 70);
+    await mouse("up", 70);
+    expect(tabRow("README.md")).toBeGreaterThan(tabRow("b.ts"));
+  });
+
+  it("leaves a text selection alone, and is not dragged by one", async () => {
+    act(() => useEditorStore.getState().open(path.join(project, "b.ts")));
+    await settle();
+    const y = lines().findIndex((line) => line.includes("const b"));
+    const x = lines()[y].indexOf("const b");
+    await mouse("down", x + 5, y);
+    await mouse("drag", x, y);
+    await mouse("drag", 32, y);
+    expect(editorLeft()).toBe(33);
+    await mouse("drag", x, y);
+    await mouse("up", x, y);
+    const selected = () => setup.renderer.getSelection()?.getSelectedText();
+    expect(selected()).toBe("const ");
+    await mouse("down", 32);
+    await mouse("drag", 45);
+    await mouse("up", 45);
+    expect(editorLeft()).toBe(46);
+    expect(selected()).toBe("const ");
+  });
+});
