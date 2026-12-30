@@ -11,6 +11,7 @@
 | `git-ignored.ts` | Asks git which files it ignores |
 | `excluded-paths.ts`, `glob.ts` | Hidden paths and their patterns |
 | `selection-store.ts` | Selection, cursor and range anchor |
+| `use-reveal-row.ts`, `row-layout.ts` | Scrolling to a row, and the widths inside a row |
 | `tree-keys.ts`, `row-mouse.ts` | What a key, click or right-click does |
 
 ## Reading folders
@@ -40,6 +41,7 @@ They are independent: the selection sets a row's background, the cursor its text
 | Action | Selection | Cursor | Anchor |
 |---|---|---|---|
 | `select` | Only this row | This row | This row |
+| `reveal` | Only this row, and scrolls to it | This row | This row |
 | `toggle` | Adds or removes the row | This row | This row |
 | `extend` | Anchor to this row | This row | Unchanged |
 | `selectAll` | All visible rows | Unchanged | Unchanged |
@@ -50,6 +52,22 @@ They are independent: the selection sets a row's background, the cursor its text
 
 A right-click on a selected row targets the whole selection. On any other row it
 selects that row first.
+
+## Following the active tab
+
+When the active tab changes, `useTreeFollowsTab` (`src/app/use-tree-follows-tab.ts`) shows its
+file in the tree. The focus does not change.
+
+1. `openParents` opens every closed folder above the file, as one tree update.
+2. `reveal` selects the file. It also stores a new `revealed` object, so the panel scrolls even
+   if the cursor was already on that row.
+3. `useRevealRow` waits for the layout, because new rows have no place before it. It then
+   scrolls as little as possible, keeping three rows visible above and below the file where the
+   list has them. Sideways, it shows the whole row, or its start if the row is too wide.
+
+If the tree cannot show the file (outside the root, hidden or deleted), no folder is opened
+and the selection is cleared. Only a change of tab does this: a folder closed afterwards stays
+closed.
 
 ## Rows
 

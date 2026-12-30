@@ -15,11 +15,12 @@ import { PanelDivider } from "./PanelDivider";
 import { useTreeWidthStore } from "./tree-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
 import { useRepaintAfterResize } from "./use-repaint-after-resize";
+import { useTreeFollowsTab } from "./use-tree-follows-tab";
 
 export function CodeTreeView() {
   const { focused, setFocus } = useFocusStore();
   const tree = useTreeStore();
-  const { selectedPaths, cursorPath } = useSelectionStore();
+  const { selectedPaths, cursorPath, revealed } = useSelectionStore();
   const editor = useEditorStore();
   const { treeWidth: wantedTreeWidth, setTreeWidth } = useTreeWidthStore();
   const { width } = useTerminalDimensions();
@@ -27,6 +28,7 @@ export function CodeTreeView() {
 
   useRepaintAfterResize();
   useCodeTreeKeys();
+  useTreeFollowsTab(editor.activePath);
 
   return (
     <box width="100%" height="100%" flexDirection="row" backgroundColor={palette.background}>
@@ -35,6 +37,7 @@ export function CodeTreeView() {
         openPaths={tree.openPaths}
         selectedPaths={selectedPaths}
         cursorPath={cursorPath}
+        revealed={revealed}
         width={treeWidth}
         focused={focused === "tree"}
         onToggle={tree.toggle}

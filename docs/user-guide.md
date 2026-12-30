@@ -70,7 +70,8 @@ files change on disk.
 ## Code editor
 
 Each file opens in its own tab. Click a tab to switch to it. Point at a tab and click
-its × to close it. A tab remembers its scroll position and caret until it is closed.
+its × to close it. The file tree selects the file of the tab you switch to, opens the folders
+above it and scrolls to it. A tab remembers its scroll position and caret until it is closed.
 
 Scrolling does not move the caret. The view goes back to the caret when you type,
 paste or press a key the editor handles.

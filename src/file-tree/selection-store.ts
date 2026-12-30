@@ -1,10 +1,17 @@
 import { create } from "zustand";
 
+export interface TreeReveal {
+  path: string;
+}
+
 export interface SelectionState {
   selectedPaths: ReadonlySet<string>;
   cursorPath: string | null;
   anchorPath: string | null;
+  /** The row to scroll to. Each request is a new object, so the same row can be asked for again. */
+  revealed: TreeReveal | null;
   select: (path: string) => void;
+  reveal: (path: string) => void;
   extend: (path: string, visibleOrder: readonly string[]) => void;
   toggle: (path: string) => void;
   clear: () => void;
@@ -17,9 +24,15 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
   selectedPaths: new Set<string>(),
   cursorPath: null,
   anchorPath: null,
+  revealed: null,
 
   select: (path) =>
     set({ selectedPaths: new Set([path]), anchorPath: path, cursorPath: path }),
+
+  reveal: (path) => {
+    get().select(path);
+    set({ revealed: { path } });
+  },
 
   extend: (path, visibleOrder) => {
     const { anchorPath } = get();

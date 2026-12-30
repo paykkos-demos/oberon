@@ -71,6 +71,14 @@ describe("findDefinition", () => {
     expect(await find("const ", "local")).toBeNull();
   });
 
+  it("finds names inside template literals, but not in their text", async () => {
+    const content = `${MAIN}const a = \`greet \${greet("b")} \${\`in \${local}\`}\n  \${ greet("c") }\`;\n`;
+    expect(await find("${", "greet", content)).toMatchObject({ file: "greet.ts", line: 1, width: 5 });
+    expect(await find("in ${", "local", content)).toMatchObject({ file: "main.tsx", line: 2, width: 5 });
+    expect(await find("${ ", "greet", content)).toMatchObject({ file: "greet.ts", line: 1, width: 5 });
+    expect(await find("`", "greet", content)).toBeNull();
+  });
+
   it("uses unsaved text of every open tab", async () => {
     expect(await find("local = ", "greet", `\n\n${MAIN}`)).toMatchObject({ file: "greet.ts", line: 1 });
     const edited = [{ path: greet, content: `// one\n// two\n${GREET}` }];
