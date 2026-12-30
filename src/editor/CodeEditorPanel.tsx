@@ -114,7 +114,9 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
                   initialValue={content}
                   syntaxStyle={syntaxStyle}
                   textColor={textColor}
+                  focusedTextColor={textColor}
                   backgroundColor={surface}
+                  focusedBackgroundColor={surface}
                   wrapMode="none"
                   flexGrow={1}
                   flexShrink={1}
