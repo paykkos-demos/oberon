@@ -9,6 +9,7 @@ src/index.tsx                renderer, signals, shutdown
     ├── welcome/WelcomeView  WelcomeScene, Button
     └── app/CodeTreeView     connects the stores to the panels
         ├── file-tree/FileTreePanel ── TreeRow
+        ├── app/PanelDivider     the draggable bar between the panels
         ├── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
         └── menus/ContextMenu
 ```
@@ -17,7 +18,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 
 | Folder | Contents |
 |---|---|
-| `src/app/` | The root, the main view, global keys, focus, the active view |
+| `src/app/` | The root, the main view, the bar between the panels, global keys, focus, the active view |
 | `src/editor/` | The code editor panel, its tabs and their store |
 | `src/file-tree/` | The file tree panel, the tree and selection stores, folder reading |
 | `src/highlighting/` | Text to tokens, tokens to styles |
@@ -38,6 +39,7 @@ Hover, drags and timers stay local to the component.
 |---|---|
 | `app/view-store.ts` | The active view: `welcome` or `code-tree` |
 | `app/focus-store.ts` | The focused panel: `tree` or `editor` |
+| `app/tree-width-store.ts` | The width of the file tree that the user chose |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, and the anchor for ranges |
 | `editor/editor-store.ts` | Open tabs with their text, the active tab, and scroll and caret per file |
@@ -60,6 +62,25 @@ which then receives the keys.
 
 Menus are not panels. They sit on a full-screen layer that catches clicks outside the
 menu, so opening or closing one does not change focus.
+
+## Panel widths
+
+`PanelDivider` (`src/app/PanelDivider.tsx`) is the one-column bar between the panels. OpenTUI
+has no split view, so it is built by hand. At rest it has the color of the background. Under
+the pointer and during a drag it takes `surfaceHover`, shows `↔`, and asks the terminal for a
+resize pointer, which not every terminal supports.
+
+- The tree starts at column 0, so the pointer's column during a drag is the new tree width.
+  `CodeTreeView` stores it in the tree width store. OpenTUI keeps sending the drag to the bar
+  when the pointer is elsewhere.
+- `fitTreeWidth` in `src/shared/layout.ts` keeps both panels at a minimum width. It also runs
+  on every render, so a small terminal narrows the tree without changing the stored width, and
+  a larger one brings it back.
+- `CodeEditorPanel` gets its width as a prop, because the tabs need it to wrap.
+- The bar is not a panel: using it does not change focus. It also prevents the default of a
+  press, which would clear the text selection.
+- Selecting text or dragging a scrollbar across the bar sends it mouse events too. It only
+  reacts to a drag that started on it.
 
 ## Keyboard
 

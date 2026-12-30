@@ -34,6 +34,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/tokenize.test.ts` | Markdown handling, and that tokens cover every line exactly |
 | `test/token-style.test.ts` | Token to style mapping |
 | `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
+| `test/panel-divider.test.tsx` | Hovering and dragging the bar between the panels, minimum widths |
 | `test/stores.test.ts` | Selection, editor and menu stores |
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
 | `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
@@ -63,7 +64,7 @@ not show how a real terminal draws images, so check image changes by hand.
 | Add a tree key | `src/file-tree/tree-keys.ts` |
 | Change what a click on a row does | `src/file-tree/row-mouse.ts` |
 | Hide more paths in the tree | `excludeRules` in `src/file-tree/excluded-paths.ts` |
-| Change the tree's width | `TREE_PANEL_WIDTH` in `src/shared/layout.ts` |
+| Change the tree's first width, or the panels' minimum widths | `src/shared/layout.ts` |
 | Change interface colors | `src/shared/theme.ts` |
 
 ## Keeping files small

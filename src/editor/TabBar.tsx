@@ -1,10 +1,9 @@
-import { useTerminalDimensions } from "@opentui/react";
-import { TREE_PANEL_WIDTH, PANEL_GAP } from "../shared/layout";
 import { palette } from "../shared/theme";
 import { Tab } from "./Tab";
 import { intoRows, type TabBarTab } from "./tab-rows";
 
 export interface TabBarProps {
+  width: number;
   focused: boolean;
   tabs: TabBarTab[];
   activePath: string | null;
@@ -12,14 +11,8 @@ export interface TabBarProps {
   onClose: (path: string) => void;
 }
 
-function useStripWidth(): number {
-  const { width } = useTerminalDimensions();
-  return Math.max(0, width - TREE_PANEL_WIDTH - PANEL_GAP - 1);
-}
-
-export function TabBar({ focused, tabs, activePath, onActivate, onClose }: TabBarProps) {
-  const available = useStripWidth();
-  const rows = intoRows(tabs, available);
+export function TabBar({ width, focused, tabs, activePath, onActivate, onClose }: TabBarProps) {
+  const rows = intoRows(tabs, width);
 
   return (
     <box

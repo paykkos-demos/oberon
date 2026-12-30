@@ -148,6 +148,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
   };
 
   let props: CodeEditorPanelProps = {
+    width,
     focused,
     tabs,
     activePath,
