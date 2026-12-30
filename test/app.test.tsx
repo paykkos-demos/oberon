@@ -156,7 +156,7 @@ describe("App", () => {
     expect(useFocusStore.getState().focused).toBe("editor");
     await press("a");
     expect(useEditorStore.getState().tabs[0].content).toBe("aconst b = 1;\n");
-    expect(selected()).toEqual([]);
+    expect(selected()).toEqual(inProject("b.ts"));
   });
 
   it("opens the context menu on a right-click and closes it", async () => {

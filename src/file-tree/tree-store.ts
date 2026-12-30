@@ -1,5 +1,7 @@
+import path from "node:path";
 import { create } from "zustand";
 import { DirectoryWatchers } from "./directory-watchers";
+import { isExcluded } from "./excluded-paths";
 import { readDirectory, type TreeEntry } from "./read-directory";
 import { visibleEntries } from "./visible-entries";
 
@@ -9,6 +11,8 @@ export interface TreeState {
   openPaths: ReadonlySet<string>;
   toggle: (dir: string) => void;
   openFolder: (dir: string) => void;
+  /** Opens every folder above a file. Changes nothing and returns false if the tree cannot show the file. */
+  openParents: (file: string) => boolean;
 }
 
 export const useTreeStore = create<TreeState>((set) => {
@@ -49,6 +53,26 @@ export const useTreeStore = create<TreeState>((set) => {
       }
       loadAndWatchOpenFolders();
       set(snapshot());
+    },
+    openParents: (file) => {
+      const names = path.relative(root, file).split(path.sep);
+      if (names.some((_, i) => isExcluded(names.slice(0, i + 1).join("/")))) return false;
+      const closed: string[] = [];
+      let dir = root;
+      for (const name of names.slice(0, -1)) {
+        const folder = contents.get(dir)?.find((entry) => entry.isDirectory && entry.name === name);
+        if (!folder) return false;
+        dir = folder.path;
+        if (openPaths.has(dir)) continue;
+        load(dir);
+        closed.push(dir);
+      }
+      if (!contents.get(dir)?.some((entry) => entry.path === file)) return false;
+      if (closed.length === 0) return true;
+      for (const folder of closed) openPaths.add(folder);
+      loadAndWatchOpenFolders();
+      set(snapshot());
+      return true;
     },
     openFolder: (dir) => {
       root = dir;

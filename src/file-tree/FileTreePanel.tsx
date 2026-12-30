@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import type { ScrollBoxRenderable } from "@opentui/core";
 import { palette } from "../shared/theme";
 import type { TreeEntry } from "./read-directory";
+import type { TreeReveal } from "./selection-store";
 import { TreeRow, type ClickModifiers } from "./TreeRow";
+import { useRevealRow } from "./use-reveal-row";
 import { useTreeScrollBars } from "./use-tree-scroll-bars";
 
 export interface FileTreePanelProps {
@@ -10,6 +12,7 @@ export interface FileTreePanelProps {
   openPaths: ReadonlySet<string>;
   selectedPaths: ReadonlySet<string>;
   cursorPath: string | null;
+  revealed: TreeReveal | null;
   width: number;
   focused: boolean;
   onToggle: (path: string) => void;
@@ -24,6 +27,7 @@ export function FileTreePanel({
   openPaths,
   selectedPaths,
   cursorPath,
+  revealed,
   width,
   focused,
   onToggle,
@@ -43,6 +47,7 @@ export function FileTreePanel({
     box.scrollChildIntoView(cursorPath, { align: "nearest" });
     box.scrollLeft = left;
   }, [cursorPath]);
+  useRevealRow(scrollRef, entries, revealed);
 
   return (
     <box

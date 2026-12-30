@@ -4,10 +4,9 @@ import { iconSourceForDirectory, iconSourceForFile } from "../icons";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
 import type { TreeEntry } from "./read-directory";
+import { GAP, ICON_WIDTH, INDENT, INDICATOR_WIDTH } from "./row-layout";
 
-const ICON_WIDTH = 2;
 const ICON_HEIGHT = 1;
-const INDICATOR_WIDTH = 1;
 const DOUBLE_CLICK_MS = 400;
 
 export interface ClickModifiers {
@@ -84,8 +83,8 @@ export function TreeRow({
     <box
       id={entry.path}
       flexDirection="row"
-      paddingLeft={entry.depth * 2}
-      gap={1}
+      paddingLeft={entry.depth * INDENT}
+      gap={GAP}
       backgroundColor={surface}
       onMouseUp={handleClick}
     >

@@ -32,6 +32,17 @@ describe("tree store", () => {
     expect(store().openPaths.has(path.join(root, "alpha/inner"))).toBe(true);
   });
 
+  it("opens the folders above a file, and nothing for a file it cannot show", () => {
+    expect(store().openParents(path.join(root, "alpha/inner/deep.ts"))).toBe(true);
+    expect(rows().slice(0, 5)).toEqual(["alpha", "  inner", "    deep.ts", "  one.ts", "Zeta"]);
+    const before = store().entries;
+    for (const file of ["alpha/missing.ts", "missing/a.ts", ".git/HEAD", "../outside.ts", "Zeta/missing.txt"]) {
+      expect(store().openParents(path.join(root, file))).toBe(false);
+    }
+    expect(store().openParents("/elsewhere/lib.d.ts")).toBe(false);
+    expect(store().entries).toBe(before);
+  });
+
   it("picks up a new file on disk", async () => {
     const file = path.join(root, "new.txt");
     await Bun.sleep(100);
