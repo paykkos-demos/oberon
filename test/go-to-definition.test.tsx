@@ -65,9 +65,11 @@ describe("Go to definition in the app", () => {
     await waitForTab(library);
     expect(setup.captureCharFrame()).toContain("export function far()");
     expect(useFocusStore.getState().focused).toBe("editor");
+    expect(state().peekPath).toBe(library);
     await setup.mockInput.typeText("X");
     await settle();
     expect(state().tabs.find((tab) => tab.path === library)?.content).toContain("export function Xfar()");
+    expect(state().peekPath).toBeNull();
 
     act(() => state().close(library));
     act(() => state().open(library));

@@ -11,6 +11,7 @@
 | `git-ignored.ts` | Asks git which files it ignores |
 | `excluded-paths.ts`, `glob.ts` | Hidden paths and their patterns |
 | `selection-store.ts` | Selection, cursor and range anchor |
+| `use-row-clicks.ts` | Single clicks, double-clicks and drags on the rows |
 | `use-reveal-row.ts`, `row-layout.ts` | Scrolling to a row, and the widths inside a row |
 | `tree-keys.ts`, `row-mouse.ts` | What a key, click or right-click does |
 
@@ -58,7 +59,8 @@ selects that row first.
 When the active tab changes, `useTreeFollowsTab` (`src/app/use-tree-follows-tab.ts`) shows its
 file in the tree. The focus does not change.
 
-1. `openParents` opens every closed folder above the file, as one tree update.
+1. `showFile` opens every closed folder above the file, and closes the folders that were only
+   open for the last [peek tab](code-editor.md#peek-tabs), as one tree update.
 2. `reveal` selects the file. It also stores a new `revealed` object, so the panel scrolls even
    if the cursor was already on that row.
 3. `useRevealRow` waits for the layout, because new rows have no place before it. It then
@@ -69,11 +71,21 @@ If the tree cannot show the file (outside the root, hidden or deleted), no folde
 and the selection is cleared. Only a change of tab does this: a folder closed afterwards stays
 closed.
 
+`peekFolders` in the tree store lists the folders that were opened for the peek tab. A folder
+leaves the list without closing when the peek tab becomes a regular one, or when the user
+opens or closes the folder. If the next tab needs a listed folder, it stays open. It then stays
+on the list only if that tab is a peek tab too.
+
 ## Rows
 
 A row is an indicator (▸, ▾ or blank), an icon and a name, indented two columns per
-level. OpenTUI reports no click count, so each row treats two clicks within 400 ms as a
-double-click.
+level.
+
+OpenTUI reports no click count, so `useRowClicks` treats two clicks within 400 ms as a
+double-click. The first click opens a peek tab, which can close folders and move the rows. The
+second click therefore only has to be on the same screen line, and counts for the row that was
+clicked first. A file only opens if the button was also pressed on that line, so a text selection
+released over the tree opens nothing.
 
 Names are never shortened. Text left to itself is measured no wider than the visible
 area, so each name sets a `minWidth` from `Bun.stringWidth`. Without it, the end of a

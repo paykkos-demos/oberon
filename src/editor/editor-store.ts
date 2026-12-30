@@ -20,10 +20,14 @@ export interface Reveal {
 export interface EditorState {
   tabs: EditorTab[];
   activePath: string | null;
+  /** The tab that closes once another one becomes active. If set, it is the active tab. */
+  peekPath: string | null;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
   reveal: Reveal | null;
   open: (file: string) => void;
+  peek: (file: string) => void;
+  keep: (file: string) => void;
   openAt: (file: string, position: TextPosition) => void;
   clearReveal: () => void;
   close: (file: string) => void;
@@ -34,23 +38,45 @@ export interface EditorState {
   setCaret: (file: string, caret: CaretPosition) => void;
 }
 
+type TabState = Pick<EditorState, "tabs" | "scrollOffsets" | "carets">;
+
+function withoutTab({ tabs, scrollOffsets, carets }: TabState, file: string): TabState {
+  const { [file]: _scroll, ...otherOffsets } = scrollOffsets;
+  const { [file]: _caret, ...otherCarets } = carets;
+  return { tabs: tabs.filter((t) => t.path !== file), scrollOffsets: otherOffsets, carets: otherCarets };
+}
+
+/** Makes a tab active, opening it if needed, and closes the peek tab it replaces. */
+function show(state: EditorState, file: string, asPeek: boolean): Partial<EditorState> {
+  const { peekPath } = state;
+  const next = peekPath === null || peekPath === file ? state : withoutTab(state, peekPath);
+  const { scrollOffsets, carets } = next;
+  const isOpen = next.tabs.some((t) => t.path === file);
+  return {
+    tabs: isOpen ? next.tabs : [...next.tabs, readTab(file)],
+    scrollOffsets,
+    carets,
+    activePath: file,
+    peekPath: asPeek && !isOpen ? file : null,
+  };
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   tabs: [],
   activePath: null,
+  peekPath: null,
   scrollOffsets: {},
   carets: {},
   reveal: null,
 
-  open: (file) =>
-    set((state) => {
-      if (state.tabs.some((t) => t.path === file)) {
-        return state.activePath === file ? state : { activePath: file };
-      }
-      return { tabs: [...state.tabs, readTab(file)], activePath: file };
-    }),
+  open: (file) => set((state) => show(state, file, false)),
+
+  peek: (file) => set((state) => (state.activePath === file ? state : show(state, file, true))),
+
+  keep: (file) => set((state) => (state.peekPath === file ? { peekPath: null } : state)),
 
   openAt: (file, position) => {
-    get().open(file);
+    get().peek(file);
     set({ reveal: { path: file, position } });
   },
 
@@ -60,31 +86,32 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       const idx = state.tabs.findIndex((t) => t.path === file);
       if (idx === -1) return state;
-      const tabs = state.tabs.filter((t) => t.path !== file);
-      const activePath = tabs.length > 0 ? tabs[Math.min(idx, tabs.length - 1)].path : null;
-      const { [file]: _scroll, ...scrollOffsets } = state.scrollOffsets;
-      const { [file]: _caret, ...carets } = state.carets;
-      return { tabs, activePath, scrollOffsets, carets };
+      const rest = withoutTab(state, file);
+      const activePath = rest.tabs.length > 0 ? rest.tabs[Math.min(idx, rest.tabs.length - 1)].path : null;
+      return { ...rest, activePath, peekPath: null };
     }),
 
   closeAll: () =>
     set((state) => {
       if (state.tabs.length === 0) return state;
-      return { tabs: [], activePath: null, scrollOffsets: {}, carets: {}, reveal: null };
+      return { tabs: [], activePath: null, peekPath: null, scrollOffsets: {}, carets: {}, reveal: null };
     }),
 
   activate: (file) =>
     set((state) => {
       if (!state.tabs.some((t) => t.path === file)) return state;
-      return state.activePath === file ? state : { activePath: file };
+      return state.activePath === file ? state : show(state, file, false);
     }),
 
   setContent: (file, content) =>
     set((state) => {
       const tab = state.tabs.find((t) => t.path === file);
       if (!tab || tab.content === content) return state;
+      // The text element reports its text once after loading, with plain line breaks. That is no edit.
+      const isEdit = content !== tab.content.replace(/\r\n?/g, "\n");
       return {
         tabs: state.tabs.map((t) => (t.path === file ? { ...t, content } : t)),
+        peekPath: isEdit && state.peekPath === file ? null : state.peekPath,
       };
     }),
 

@@ -7,11 +7,13 @@ export interface TabBarProps {
   focused: boolean;
   tabs: TabBarTab[];
   activePath: string | null;
+  peekPath: string | null;
   onActivate: (path: string) => void;
+  onKeep: (path: string) => void;
   onClose: (path: string) => void;
 }
 
-export function TabBar({ width, focused, tabs, activePath, onActivate, onClose }: TabBarProps) {
+export function TabBar({ width, focused, tabs, activePath, peekPath, onActivate, onKeep, onClose }: TabBarProps) {
   const rows = intoRows(tabs, width);
 
   return (
@@ -28,8 +30,10 @@ export function TabBar({ width, focused, tabs, activePath, onActivate, onClose }
               key={tab.path}
               tab={tab}
               active={tab.path === activePath}
+              peek={tab.path === peekPath}
               topmost={index === 0}
               onActivate={onActivate}
+              onKeep={onKeep}
               onClose={onClose}
             />
           ))}

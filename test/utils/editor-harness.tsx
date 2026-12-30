@@ -41,6 +41,8 @@ export interface Modifiers {
 export interface RecordedEditorCalls {
   /** Paths passed to `onActivate`, in order. */
   onActivate: string[];
+  /** Paths passed to `onKeep`, in order. */
+  onKeep: string[];
   /** Paths passed to `onClose`, in order. */
   onClose: string[];
   /** Contents passed to `onContent`, one entry per write-back, in order. */
@@ -145,6 +147,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
 
   const recorded: RecordedEditorCalls = {
     onActivate: [],
+    onKeep: [],
     onClose: [],
     onContent: [],
     onScrollOffset: [],
@@ -159,8 +162,12 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     focused,
     tabs,
     activePath,
+    peekPath: null,
     scrollOffsets,
     carets: {},
+    onKeep: (path) => {
+      recorded.onKeep.push(path);
+    },
     onActivate: (path) => {
       recorded.onActivate.push(path);
     },
