@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 
 export interface ButtonProps {
@@ -20,6 +21,7 @@ export function Button({ label, onActivate, focused = false }: ButtonProps) {
 
   return (
     <box
+      ref={handPointer}
       border
       borderStyle="rounded"
       borderColor={borderColor}

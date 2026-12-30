@@ -6,6 +6,7 @@ import { CodeTreeView } from "./CodeTreeView";
 import { openFolderFromPicker } from "./open-folder";
 import { useAppKeys } from "./use-app-keys";
 import { useDimming } from "./use-dimming";
+import { useMousePointer } from "./use-mouse-pointer";
 import { useViewStore } from "./view-store";
 
 interface AppProps {
@@ -22,9 +23,10 @@ export function App({ onExit }: AppProps) {
 
   useAppKeys(handleMenuItem);
   useDimming();
+  const showPointer = useMousePointer();
 
   return (
-    <box width="100%" height="100%" flexDirection="column" backgroundColor={palette.background}>
+    <box width="100%" height="100%" flexDirection="column" backgroundColor={palette.background} onMouseMove={showPointer}>
       {view === "code-tree" && <MenuBar onActivate={handleMenuItem} />}
       <box width="100%" flexGrow={1} flexDirection="column">
         {view === "code-tree" ? <CodeTreeView /> : <WelcomeView onContinue={() => navigate("code-tree")} />}

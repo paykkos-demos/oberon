@@ -1,0 +1,53 @@
+# The virtual machine that builds the terminal for Linux and Windows, see docs/standalone-apps.md.
+# Ubuntu 22.04, because the apps then run on every Linux with glibc 2.35 or newer.
+vmType: vz
+arch: aarch64
+cpus: 10
+memory: 16GiB
+disk: 60GiB
+images:
+  - location: ~/.cache/oberon-wezterm/vm/ubuntu.img
+    arch: aarch64
+mounts:
+  - location: ~/.cache/oberon-wezterm/src
+    mountPoint: /source
+  - location: ~/.cache/oberon-wezterm/built
+    mountPoint: /built
+    writable: true
+mountType: virtiofs
+# Runs x64 programs, for testing the x64 build.
+vmOpts:
+  vz:
+    rosetta:
+      enabled: true
+      binfmt: true
+containerd:
+  system: false
+  user: false
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+portForwards:
+  - guestIP: 0.0.0.0
+    proto: any
+    ignore: true
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eux -o pipefail
+      [ -e /etc/oberon-ready ] && exit 0
+      export DEBIAN_FRONTEND=noninteractive
+      sed -i 's/^deb http/deb [arch=arm64] http/' /etc/apt/sources.list
+      for suite in jammy jammy-updates jammy-security; do
+        echo "deb [arch=amd64] http://archive.ubuntu.com/ubuntu $suite main universe"
+      done > /etc/apt/sources.list.d/amd64.list
+      dpkg --add-architecture amd64
+      apt-get update
+      libraries="libegl1-mesa-dev libssl-dev libfontconfig1-dev libwayland-dev libx11-xcb-dev
+        libxcb-ewmh-dev libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev libxcb-randr0-dev
+        libxcb-render0-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb-util-dev"
+      apt-get install -y --no-install-recommends build-essential cmake git pkg-config python3 \
+        gcc-x86-64-linux-gnu g++-x86-64-linux-gnu gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix \
+        $libraries $(printf '%s:amd64 ' $libraries)
+      touch /etc/oberon-ready

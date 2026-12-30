@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { MouseEvent, ScrollBarRenderable } from "@opentui/core";
 import { ScrollArea } from "../shared/ScrollArea";
+import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import type { CodeEditorPanelProps } from "./editor-panel-props";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
@@ -109,7 +110,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
           onScrollHorizontal={scrollHorizontal}
         >
           <LineNumbers lines={visibleLines} focused={focused} surface={surface} />
-          <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+          <box ref={textPointer} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
             <independent-scroll-editor
               ref={textareaRef}
               onMouse={onTextMouse}

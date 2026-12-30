@@ -73,6 +73,7 @@ Press `Ctrl+W` to quit, or `Cmd+W` on macOS.
 ## Build standalone apps
 
 ```bash
+bun run build:terminal      # once, on a Mac: the terminal for all apps
 bun run build               # macOS, Linux and Windows, for x64 and arm64
 bun run build macos-arm64   # only one
 ```

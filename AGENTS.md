@@ -60,6 +60,9 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
   with `palette.text`. An active or open element keeps its own color instead.
 - A scrollbar's hovered thumb or arrow takes `palette.highlight`, in both focus states.
   Without hover, thumbs and arrows never share the track's color.
+- The mouse pointer follows one rule, set with the refs in `src/shared/mouse-pointer.ts`: a hand over
+  everything that can be clicked, a resize pointer over the panel bar, a text pointer inside the code
+  editor, and the regular arrow elsewhere, also over file and folder rows. New elements follow it too.
 - Every scrolling panel uses `ScrollArea` from `src/shared/`, so all scrollbars look the same and
   leave one cell empty at both ends. Do not use the bars of a `<scrollbox>`.
 

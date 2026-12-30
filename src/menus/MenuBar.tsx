@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { TextAttributes } from "@opentui/core";
+import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import { MENU_ITEMS, useMenuBarStore, type MenuItemId } from "./menu-bar-store";
 import { MenuList } from "./MenuList";
@@ -19,6 +20,7 @@ export function MenuBar({ onActivate }: MenuBarProps) {
     <>
       <box flexDirection="row" height={1} flexShrink={0} backgroundColor={palette.panel}>
         <box
+          ref={handPointer}
           paddingLeft={2}
           paddingRight={2}
           backgroundColor={open ? palette.surfaceFocus : hovered ? palette.surfaceHover : palette.panel}

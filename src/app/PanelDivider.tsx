@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { MouseEvent } from "@opentui/core";
-import { useRenderer } from "@opentui/react";
 import { DIVIDER_WIDTH } from "../shared/layout";
+import { resizePointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 
 interface PanelDividerProps {
@@ -10,16 +10,8 @@ interface PanelDividerProps {
 }
 
 export function PanelDivider({ onDrag }: PanelDividerProps) {
-  const renderer = useRenderer();
   const [hovered, setHovered] = useState(false);
   const draggingRef = useRef(false);
-
-  useEffect(() => {
-    if (!hovered) return;
-    renderer.setMousePointer("ew-resize");
-    // Not "auto": some terminals do not know that name and would keep the resize pointer.
-    return () => renderer.setMousePointer("default");
-  }, [hovered, renderer]);
 
   const handleMouse = (event: MouseEvent) => {
     // Something else that is dragged across the bar, such as a scrollbar, has a source.
@@ -39,6 +31,7 @@ export function PanelDivider({ onDrag }: PanelDividerProps) {
 
   return (
     <box
+      ref={resizePointer}
       width={DIVIDER_WIDTH}
       height="100%"
       flexShrink={0}

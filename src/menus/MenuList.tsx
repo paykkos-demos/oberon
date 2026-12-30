@@ -1,3 +1,4 @@
+import { handPointer } from "../shared/mouse-pointer";
 import { useOverlay } from "../shared/overlay-store";
 import { palette } from "../shared/theme";
 import { menuWidth, type MenuEntry } from "./menu-width";
@@ -46,6 +47,7 @@ export function MenuList<Item extends MenuEntry>({
           return (
             <box
               key={item.id}
+              ref={handPointer}
               flexDirection="row"
               justifyContent="space-between"
               backgroundColor={highlighted ? palette.surfaceHover : palette.panel}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import type { ScrollBarRenderable } from "@opentui/core";
-import "./scroll-bar-element";
+import { setPointer } from "./mouse-pointer";
+import { partAt } from "./scroll-bar-element";
 import { useBarOptions } from "./use-bar-options";
 
 /** The empty cells at both ends of every scrollbar. */
@@ -34,6 +35,9 @@ export function ScrollArea({
   useLayoutEffect(() => {
     verticalBarRef.current?.resetVisibilityControl();
     horizontalBarRef.current?.resetVisibilityControl();
+    for (const bar of [verticalBarRef.current, horizontalBarRef.current]) {
+      if (bar) setPointer(bar, (event) => (partAt(bar, event) ? "pointer" : "default"));
+    }
   }, [verticalBarRef, horizontalBarRef]);
 
   return (

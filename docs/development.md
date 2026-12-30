@@ -7,6 +7,7 @@
 | `bun install` | Install dependencies |
 | `bun run start` | Run the app |
 | `bun run dev` | Run it and restart on changes |
+| `bun run build:terminal` | Build the patched terminal for the standalone apps. Needed once, before `bun run build` |
 | `bun run build` | Build the standalone apps, see [Standalone apps](standalone-apps.md) |
 | `bun run typecheck` | Check types |
 | `bun lint` | Find likely bugs and unused code |
@@ -34,6 +35,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/git-status.test.ts` | Reading the branch and the changed files, watching a folder |
 | `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
 | `test/list-selection.test.ts` | The selection rules, and Cmd or Ctrl per platform |
+| `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
 | `test/status-bar.test.tsx` | The branch below the panels |
 | `test/file-tree.test.tsx` | Scrollbars, hover, sideways scrolling |

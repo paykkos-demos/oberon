@@ -1,8 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { onlyArchitecture, readDeb, readZip } from "./archives";
+import { readPatchedProgram, type WezTermPackage } from "./patched-wezterm";
+import { copyWindowsResources } from "./windows-app";
 
-const VERSION = "20240203-110809-5046fc22";
+export const VERSION = "20240203-110809-5046fc22";
 const RELEASE = `https://github.com/wezterm/wezterm/releases/download/${VERSION}`;
 const CACHE = join(import.meta.dir, "../node_modules/.cache/wezterm");
 
@@ -24,8 +26,6 @@ const downloads = {
     sha256: "3e64e618601f254795f7d18a41d8dda27092ddc4e7f91e017492156c48f9798b",
   },
 };
-
-export type WezTermPackage = "macos-x64" | "macos-arm64" | "linux-x64" | "linux-arm64" | "windows";
 
 const WINDOWS_FILES = [
   "wezterm-gui.exe",
@@ -62,10 +62,15 @@ function pick(files: Map<string, Uint8Array>, name: string): Uint8Array {
 }
 
 export async function wezTermFiles(name: WezTermPackage): Promise<Map<string, Uint8Array>> {
+  const patched = await readPatchedProgram(name);
   if (name === "windows") {
-    const files = readZip(await download("windows"));
-    return new Map(WINDOWS_FILES.map((file) => [file, pick(files, file)]));
+    const release = readZip(await download("windows"));
+    const files = new Map(WINDOWS_FILES.map((file) => [file, pick(release, file)]));
+    const program = "wezterm-gui.exe";
+    if (patched) files.set(program, copyWindowsResources(pick(release, program), patched));
+    return files;
   }
+  if (patched) return new Map([["wezterm-gui", patched]]);
   if (name === "linux-x64" || name === "linux-arm64") {
     return new Map([["wezterm-gui", pick(await readDeb(await download(name)), "wezterm-gui")]]);
   }

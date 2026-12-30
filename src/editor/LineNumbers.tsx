@@ -1,3 +1,4 @@
+import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import type { VisibleLines } from "./use-viewport-sync";
 
@@ -15,6 +16,7 @@ export function LineNumbers({ lines, focused, surface }: LineNumbersProps) {
 
   return (
     <box
+      ref={textPointer}
       flexDirection="column"
       width={digits + PADDING * 2}
       flexShrink={0}
