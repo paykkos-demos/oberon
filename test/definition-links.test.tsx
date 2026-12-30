@@ -5,6 +5,7 @@ import { mountEditor, type EditorHarness } from "./utils/editor-harness";
 
 const CTRL_DOWN = "\x1b[57442;5u";
 const CTRL_UP = "\x1b[57442;5:3u";
+const CTRL_UP_FROM_WEZTERM = "\x1b[57442;1:3u";
 const LINE = "日本(); greet(name);";
 const TARGET = { path: "/lib.ts", position: { line: 4, character: 2 } };
 const ctrl = { ctrl: true };
@@ -56,6 +57,28 @@ describe("Definition links in the editor", () => {
     expect(underlined()).toBe("greet");
     await editor.hover(x + 5, y, ctrl);
     expect(underlined()).toBe("");
+  });
+
+  it("removes the underline when Ctrl is released after hovering with Ctrl held", async () => {
+    const { x, y } = await open();
+    for (const release of [CTRL_UP, CTRL_UP_FROM_WEZTERM]) {
+      await editor.hover(x + 1, y);
+      await editor.hover(x + 2, y, ctrl);
+      expect(underlined()).toBe("greet");
+      await editor.sendKeys(release);
+      expect(underlined()).toBe("");
+    }
+  });
+
+  it("keeps the text and a scrolled view as they are when only Ctrl is pressed", async () => {
+    await open();
+    const lines = Array.from({ length: 100 }, (_, i) => `const n${i} = ${i};`).join("\n");
+    await editor.setProps({ tabs: [{ path: "/b.ts", name: "b.ts", filetype: "typescript", content: lines }], activePath: "/b.ts" });
+    for (let i = 0; i < 10; i++) await editor.scroll(20, 10, "down");
+    const before = editor.frame();
+    expect(before).not.toContain("const n0 ");
+    await editor.sendKeys(CTRL_DOWN + CTRL_UP_FROM_WEZTERM);
+    expect(editor.frame()).toBe(before);
   });
 
   it("asks once per name", async () => {
