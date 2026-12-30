@@ -1,5 +1,6 @@
 import type { MouseEvent } from "@opentui/core";
 import { iconSourceForDirectory, iconSourceForFile } from "../icons";
+import { handPointer } from "../shared/mouse-pointer";
 import { isPrimaryClick } from "../shared/primary-modifier";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
@@ -54,6 +55,7 @@ export function TreeRow({
       onMouseUp={(event) => onMouseUp(entry, event)}
     >
       <text
+        ref={entry.isDirectory ? handPointer : undefined}
         fg={indicatorColor}
         width={INDICATOR_WIDTH}
         flexShrink={0}

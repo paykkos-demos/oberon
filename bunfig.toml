@@ -1,3 +1,6 @@
 [lint]
 typeAware = true
 maxWarnings = 0
+
+[test]
+preload = ["./test/utils/terminal.ts"]

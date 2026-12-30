@@ -77,8 +77,7 @@ menu, so opening or closing one does not change focus.
 
 `PanelDivider` (`src/app/PanelDivider.tsx`) is the one-column bar between the panels. OpenTUI
 has no split view, so it is built by hand. At rest it has the color of the background. Under
-the pointer and during a drag it takes `surfaceHover`, shows `↔`, and asks the terminal for a
-resize pointer, which not every terminal supports.
+the pointer and during a drag it takes `surfaceHover` and shows `↔`.
 
 - The navigation panel starts at column 0, so the pointer's column during a drag is its new width.
   `CodeTreeView` stores it in the navigation width store. OpenTUI keeps sending the drag to the bar
@@ -97,6 +96,25 @@ resize pointer, which not every terminal supports.
 `StatusBar` is the row below both panels. It shows the branch from
 [`useGitStatus`](version-control.md#git-status). It is not a panel: a click on it does not change the
 focus. Outside a repository it stays, but is empty.
+
+## Mouse pointer
+
+| Pointer | Where |
+|---|---|
+| Hand (`handPointer`) | Everything that can be clicked: buttons, tabs, menus and their entries, ▸ and ▾, scrollbar thumbs and arrows |
+| Resize (`resizePointer`) | The bar between the panels |
+| Text (`textPointer`) | The text and the line numbers of the code editor |
+| Arrow | Everything else, also the rows of files and folders, and the track of a scrollbar |
+
+An element gets its pointer from a ref of `src/shared/mouse-pointer.ts`, which also counts for
+everything inside it. `useMousePointer` in `App` looks at the element under each mouse move. During a
+drag there are no such moves, so the pointer stays as it was. A menu's click-catching layer has no
+pointer of its own, so nothing behind an open menu looks clickable.
+
+The pointer is set with the `OSC 22` sequence. Ghostty and kitty know the names OpenTUI sends. iTerm2
+only knows the older X11 names, so `src/app/show-pointer.ts` writes those itself. It waits for
+`renderer.idle()`, because a sequence in the middle of a frame would break the frame. The
+[bundled terminal](standalone-apps.md#the-mouse-pointer) is patched to know both.
 
 ## Dimming behind overlays
 

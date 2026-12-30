@@ -1,0 +1,409 @@
+diff --git a/deps/freetype/build.rs b/deps/freetype/build.rs
+index b4a8407..ab0ad36 100644
+--- a/deps/freetype/build.rs
++++ b/deps/freetype/build.rs
+@@ -6,6 +6,8 @@ fn new_build() -> cc::Build {
+     cfg.warnings(false);
+     cfg.flag_if_supported("-fno-stack-check");
+     cfg.flag_if_supported("-Wno-deprecated-non-prototype");
++    // New versions of Xcode define TARGET_OS_MAC, which this zlib and libpng take for Mac OS 9
++    cfg.flag_if_supported("-fno-define-target-os-macros");
+     cfg
+ }
+ 
+diff --git a/mux/src/localpane.rs b/mux/src/localpane.rs
+index 09f7287..af3e746 100644
+--- a/mux/src/localpane.rs
++++ b/mux/src/localpane.rs
+@@ -137,6 +137,10 @@ pub struct LocalPane {
+ 
+ #[async_trait(?Send)]
+ impl Pane for LocalPane {
++    fn get_mouse_cursor_shape(&self) -> Option<String> {
++        self.terminal.lock().get_mouse_cursor_shape()
++    }
++
+     fn pane_id(&self) -> PaneId {
+         self.pane_id
+     }
+diff --git a/mux/src/pane.rs b/mux/src/pane.rs
+index dcea9ca..d046293 100644
+--- a/mux/src/pane.rs
++++ b/mux/src/pane.rs
+@@ -214,6 +214,11 @@ pub trait Pane: Downcast + Send + Sync {
+     /// Returns render related dimensions
+     fn get_dimensions(&self) -> RenderableDimensions;
+ 
++    /// The mouse pointer that the program asked for with OSC 22
++    fn get_mouse_cursor_shape(&self) -> Option<String> {
++        None
++    }
++
+     fn get_title(&self) -> String;
+     fn send_paste(&self, text: &str) -> anyhow::Result<()>;
+     fn reader(&self) -> anyhow::Result<Option<Box<dyn std::io::Read + Send>>>;
+diff --git a/term/src/terminal.rs b/term/src/terminal.rs
+index 5adbf5b..2c31f83 100644
+--- a/term/src/terminal.rs
++++ b/term/src/terminal.rs
+@@ -51,6 +51,8 @@ pub enum Alert {
+     TabTitleChanged(Option<String>),
+     /// When the color palette has been updated
+     PaletteChanged,
++    /// When the mouse cursor shape has been updated
++    MouseCursorShapeChanged,
+     /// A UserVar has changed value
+     SetUserVar {
+         name: String,
+diff --git a/term/src/terminalstate/mod.rs b/term/src/terminalstate/mod.rs
+index ada1480..e6e5944 100644
+--- a/term/src/terminalstate/mod.rs
++++ b/term/src/terminalstate/mod.rs
+@@ -341,6 +341,9 @@ pub struct TerminalState {
+ 
+     palette: Option<ColorPalette>,
+ 
++    /// The mouse cursor shape (OSC 22)
++    mouse_cursor_shape: Option<String>,
++
+     pixel_width: usize,
+     pixel_height: usize,
+     dpi: u32,
+@@ -546,6 +549,7 @@ impl TerminalState {
+             any_event_mouse: false,
+             button_event_mouse: false,
+             mouse_tracking: false,
++            mouse_cursor_shape: None,
+             last_mouse_move: None,
+             cursor_visible: true,
+             g0_charset: CharSet::Ascii,
+@@ -664,6 +668,11 @@ impl TerminalState {
+             .unwrap_or_else(|| self.config.color_palette())
+     }
+ 
++    /// Returns a copy of the current mouse cursor shape.
++    pub fn get_mouse_cursor_shape(&self) -> Option<String> {
++        self.mouse_cursor_shape.clone()
++    }
++
+     /// Called in response to dynamic color scheme escape sequences.
+     /// Will make a copy of the palette from the config file if this
+     /// is the first of these escapes we've seen.
+@@ -926,6 +935,12 @@ impl TerminalState {
+         }
+     }
+ 
++    fn mouse_cursor_shape_did_change(&mut self) {
++        if let Some(handler) = self.alert_handler.as_mut() {
++            handler.alert(Alert::MouseCursorShapeChanged);
++        }
++    }
++
+     /// When dealing with selection, mark a range of lines as dirty
+     pub fn make_all_lines_dirty(&mut self) {
+         let seqno = self.seqno;
+diff --git a/term/src/terminalstate/performer.rs b/term/src/terminalstate/performer.rs
+index 80f9d6d..c9a8aa6 100644
+--- a/term/src/terminalstate/performer.rs
++++ b/term/src/terminalstate/performer.rs
+@@ -680,6 +680,7 @@ impl<'a> Performer<'a> {
+                 self.focus_tracking = false;
+                 self.mouse_tracking = false;
+                 self.mouse_encoding = MouseEncoding::X10;
++                self.mouse_cursor_shape = None;
+                 self.keyboard_encoding = KeyboardEncoding::Xterm;
+                 self.sixel_scrolls_right = false;
+                 self.any_event_mouse = false;
+@@ -706,6 +707,7 @@ impl<'a> Performer<'a> {
+                 self.erase_in_display(EraseInDisplay::EraseScrollback);
+                 self.erase_in_display(EraseInDisplay::EraseDisplay);
+                 self.palette_did_change();
++                self.mouse_cursor_shape_did_change();
+             }
+ 
+             _ => {
+@@ -720,6 +722,11 @@ impl<'a> Performer<'a> {
+         self.pop_tmux_title_state();
+         self.flush_print();
+         match osc {
++            OperatingSystemCommand::SetMouseCursorShape(mouse_shape) => {
++                // An empty name asks for the default pointer
++                self.mouse_cursor_shape = Some(mouse_shape).filter(|name| !name.is_empty());
++                self.mouse_cursor_shape_did_change();
++            }
+             OperatingSystemCommand::SetIconNameSun(title)
+             | OperatingSystemCommand::SetIconName(title) => {
+                 if title.is_empty() {
+diff --git a/term/src/test/mod.rs b/term/src/test/mod.rs
+index e64faf0..6da1d03 100644
+--- a/term/src/test/mod.rs
++++ b/term/src/test/mod.rs
+@@ -1265,3 +1265,17 @@ fn test_hyperlinks() {
+         Compare::TEXT | Compare::ATTRS,
+     );
+ }
++
++#[test]
++fn mouse_cursor_shape() {
++    let mut term = TestTerm::new(2, 2, 0);
++    assert_eq!(term.get_mouse_cursor_shape(), None);
++    term.print("\x1b]22;hand2\x1b\\");
++    assert_eq!(term.get_mouse_cursor_shape().as_deref(), Some("hand2"));
++    term.print("\x1b]22;text\x07");
++    assert_eq!(term.get_mouse_cursor_shape().as_deref(), Some("text"));
++    term.print("\x1b]22;\x1b\\");
++    assert_eq!(term.get_mouse_cursor_shape(), None);
++    term.print("\x1b]22;text\x1b\\\x1bc");
++    assert_eq!(term.get_mouse_cursor_shape(), None);
++}
+diff --git a/termwiz/src/escape/osc.rs b/termwiz/src/escape/osc.rs
+index 564fa75..8866a10 100644
+--- a/termwiz/src/escape/osc.rs
++++ b/termwiz/src/escape/osc.rs
+@@ -38,6 +38,7 @@ pub enum OperatingSystemCommand {
+     QuerySelection(Selection),
+     SetSelection(Selection, String),
+     SystemNotification(String),
++    SetMouseCursorShape(String),
+     ITermProprietary(ITermProprietary),
+     FinalTermSemanticPrompt(FinalTermSemanticPrompt),
+     ChangeColorNumber(Vec<ChangeColorPair>),
+@@ -312,6 +313,7 @@ impl OperatingSystemCommand {
+             SetHyperlink => Ok(OperatingSystemCommand::SetHyperlink(Hyperlink::parse(osc)?)),
+             ManipulateSelectionData => Self::parse_selection(osc),
+             SystemNotification => single_string!(SystemNotification),
++            SetMouseCursorShape => single_string!(SetMouseCursorShape),
+             SetCurrentWorkingDirectory => single_string!(CurrentWorkingDirectory),
+             ITermProprietary => {
+                 self::ITermProprietary::parse(osc).map(OperatingSystemCommand::ITermProprietary)
+@@ -419,6 +421,7 @@ osc_entries!(
+     SetHighlightBackgroundColor = "17",
+     SetTektronixCursorColor = "18",
+     SetHighlightForegroundColor = "19",
++    SetMouseCursorShape = "22",
+     SetLogFileName = "46",
+     SetFont = "50",
+     EmacsShell = "51",
+@@ -509,6 +512,7 @@ impl Display for OperatingSystemCommand {
+             QuerySelection(s) => write!(f, "52;{};?", s)?,
+             SetSelection(s, val) => write!(f, "52;{};{}", s, base64_encode(val))?,
+             SystemNotification(s) => write!(f, "9;{}", s)?,
++            SetMouseCursorShape(s) => write!(f, "22;{}", s)?,
+             ITermProprietary(i) => i.fmt(f)?,
+             FinalTermSemanticPrompt(i) => i.fmt(f)?,
+             ResetColors(colors) => {
+@@ -1365,6 +1369,24 @@ mod test {
+         );
+     }
+ 
++    #[test]
++    fn mouse_cursor_shape() {
++        assert_eq!(
++            parse(&["22", "pointer"], "\x1b]22;pointer\x1b\\"),
++            OperatingSystemCommand::SetMouseCursorShape("pointer".into())
++        );
++
++        assert_eq!(
++            parse(&["22", "default"], "\x1b]22;default\x1b\\"),
++            OperatingSystemCommand::SetMouseCursorShape("default".into())
++        );
++
++        assert_eq!(
++            parse(&["22", ""], "\x1b]22;\x1b\\"),
++            OperatingSystemCommand::SetMouseCursorShape("".into())
++        );
++    }
++
+     #[test]
+     fn hyperlink() {
+         assert_eq!(
+diff --git a/wezterm-gui/src/frontend.rs b/wezterm-gui/src/frontend.rs
+index bfbe1a7..a5ac9f4 100644
+--- a/wezterm-gui/src/frontend.rs
++++ b/wezterm-gui/src/frontend.rs
+@@ -143,6 +143,7 @@ impl GuiFrontEnd {
+                     alert:
+                         Alert::OutputSinceFocusLost
+                         | Alert::PaletteChanged
++                        | Alert::MouseCursorShapeChanged
+                         | Alert::CurrentWorkingDirectoryChanged
+                         | Alert::WindowTitleChanged(_)
+                         | Alert::TabTitleChanged(_)
+diff --git a/wezterm-gui/src/termwindow/mod.rs b/wezterm-gui/src/termwindow/mod.rs
+index bd5d23a..9ddeb94 100644
+--- a/wezterm-gui/src/termwindow/mod.rs
++++ b/wezterm-gui/src/termwindow/mod.rs
+@@ -75,6 +75,7 @@ pub mod clipboard;
+ pub mod keyevent;
+ pub mod modal;
+ mod mouseevent;
++mod mousepointer;
+ pub mod palette;
+ pub mod paneselect;
+ mod prevcursor;
+@@ -1155,6 +1156,12 @@ impl TermWindow {
+                 } => {
+                     self.update_title();
+                 }
++                MuxNotification::Alert {
++                    alert: Alert::MouseCursorShapeChanged,
++                    pane_id,
++                } => {
++                    self.mouse_cursor_shape_changed(pane_id);
++                }
+                 MuxNotification::Alert {
+                     alert: Alert::PaletteChanged,
+                     pane_id,
+@@ -1389,6 +1396,7 @@ impl TermWindow {
+                     | Alert::WindowTitleChanged(_)
+                     | Alert::TabTitleChanged(_)
+                     | Alert::IconTitleChanged(_)
++                    | Alert::MouseCursorShapeChanged
+                     | Alert::SetUserVar { .. }
+                     | Alert::Bell,
+             }
+diff --git a/wezterm-gui/src/termwindow/mouseevent.rs b/wezterm-gui/src/termwindow/mouseevent.rs
+index 65289d4..0cafb37 100644
+--- a/wezterm-gui/src/termwindow/mouseevent.rs
++++ b/wezterm-gui/src/termwindow/mouseevent.rs
+@@ -1,4 +1,5 @@
+ use crate::tabbar::TabBarItem;
++use crate::termwindow::mousepointer::pointer_for_pane;
+ use crate::termwindow::{
+     GuiWin, MouseCapture, PositionedSplit, ScrollHit, TermWindowNotif, UIItem, UIItemType, TMB,
+ };
+@@ -837,10 +838,10 @@ impl super::TermWindow {
+             // When hovering over a hyperlink, show an appropriate
+             // mouse cursor to give the cue that it is clickable
+             MouseCursor::Hand
+-        } else if pane.is_mouse_grabbed() || outside_window {
++        } else if outside_window {
+             MouseCursor::Arrow
+         } else {
+-            MouseCursor::Text
++            pointer_for_pane(&pane)
+         }));
+ 
+         let event_trigger_type = match &event.kind {
+diff --git a/wezterm-gui/src/termwindow/mousepointer.rs b/wezterm-gui/src/termwindow/mousepointer.rs
+new file mode 100644
+index 0000000..164dc02
+--- /dev/null
++++ b/wezterm-gui/src/termwindow/mousepointer.rs
+@@ -0,0 +1,74 @@
++//! The mouse pointer that a program asks for with OSC 22.
++use crate::termwindow::TermWindow;
++use ::window::{MouseCursor, WindowOps};
++use mux::pane::{Pane, PaneId};
++use std::sync::Arc;
++
++/// Knows the CSS names, as kitty and Ghostty do, and the X11 names, as iTerm2 and xterm do.
++fn parse_shape(name: &str) -> MouseCursor {
++    match name {
++        "pointer" | "hand" | "hand1" | "hand2" => MouseCursor::Hand,
++        "text" | "xterm" => MouseCursor::Text,
++        "ns-resize" | "row-resize" | "n-resize" | "s-resize" | "sb_v_double_arrow" => {
++            MouseCursor::SizeUpDown
++        }
++        "ew-resize" | "col-resize" | "e-resize" | "w-resize" | "sb_h_double_arrow" => {
++            MouseCursor::SizeLeftRight
++        }
++        _ => MouseCursor::Arrow,
++    }
++}
++
++/// The pointer over the text of a pane.
++pub fn pointer_for_pane(pane: &Arc<dyn Pane>) -> MouseCursor {
++    if !pane.is_mouse_grabbed() {
++        // Also covers a program that ended without resetting its pointer.
++        return MouseCursor::Text;
++    }
++    match pane.get_mouse_cursor_shape() {
++        Some(name) => parse_shape(&name),
++        None => MouseCursor::Arrow,
++    }
++}
++
++impl TermWindow {
++    /// Shows a newly requested pointer at once, without waiting for the mouse to move.
++    pub fn mouse_cursor_shape_changed(&mut self, pane_id: PaneId) {
++        let Some(event) = &self.current_mouse_event else {
++            return;
++        };
++        let outside_window = event.coords.x < 0
++            || event.coords.x as usize > self.dimensions.pixel_width
++            || event.coords.y < 0
++            || event.coords.y as usize > self.dimensions.pixel_height;
++        if outside_window || self.last_ui_item.is_some() || self.current_highlight.is_some() {
++            return;
++        }
++        if let (Some(pane), Some(window)) = (self.get_active_pane_or_overlay(), &self.window) {
++            if pane.pane_id() == pane_id {
++                window.set_cursor(Some(pointer_for_pane(&pane)));
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod test {
++    use super::*;
++
++    #[test]
++    fn css_and_x11_names() {
++        for (names, expected) in [
++            (["default", "left_ptr"], MouseCursor::Arrow),
++            (["pointer", "hand2"], MouseCursor::Hand),
++            (["text", "xterm"], MouseCursor::Text),
++            (["ew-resize", "sb_h_double_arrow"], MouseCursor::SizeLeftRight),
++            (["ns-resize", "sb_v_double_arrow"], MouseCursor::SizeUpDown),
++            (["unknown", "auto"], MouseCursor::Arrow),
++        ] {
++            for name in names {
++                assert_eq!(parse_shape(name), expected, "{name}");
++            }
++        }
++    }
++}
+diff --git a/window/src/os/wayland/window.rs b/window/src/os/wayland/window.rs
+index 64095e7..798c140 100644
+--- a/window/src/os/wayland/window.rs
++++ b/window/src/os/wayland/window.rs
+@@ -1118,11 +1118,11 @@ impl WaylandWindowInner {
+ 
+     fn set_cursor(&mut self, cursor: Option<MouseCursor>) {
+         let names: &[&str] = match cursor {
+-            Some(MouseCursor::Arrow) => &["arrow"],
+-            Some(MouseCursor::Hand) => &["hand"],
+-            Some(MouseCursor::SizeUpDown) => &["ns-resize"],
+-            Some(MouseCursor::SizeLeftRight) => &["ew-resize"],
+-            Some(MouseCursor::Text) => &["xterm"],
++            Some(MouseCursor::Arrow) => &["default", "left_ptr", "arrow"],
++            Some(MouseCursor::Hand) => &["pointer", "hand2", "hand1", "hand"],
++            Some(MouseCursor::SizeUpDown) => &["ns-resize", "sb_v_double_arrow"],
++            Some(MouseCursor::SizeLeftRight) => &["ew-resize", "sb_h_double_arrow"],
++            Some(MouseCursor::Text) => &["text", "xterm"],
+             None => &[],
+         };
+         let conn = Connection::get().unwrap().wayland();
+diff --git a/window/src/os/x11/cursor.rs b/window/src/os/x11/cursor.rs
+index 26c1372..22e4f4a 100644
+--- a/window/src/os/x11/cursor.rs
++++ b/window/src/os/x11/cursor.rs
+@@ -312,11 +312,11 @@ impl CursorInfo {
+         self.pict_format_id?;
+ 
+         let names: &[&str] = match cursor.unwrap_or(MouseCursor::Arrow) {
+-            MouseCursor::Arrow => &["top_left_arrow", "left_ptr"],
+-            MouseCursor::Hand => &["hand2"],
+-            MouseCursor::Text => &["xterm"],
+-            MouseCursor::SizeUpDown => &["sb_v_double_arrow"],
+-            MouseCursor::SizeLeftRight => &["sb_h_double_arrow"],
++            MouseCursor::Arrow => &["top_left_arrow", "left_ptr", "default"],
++            MouseCursor::Hand => &["hand2", "pointer"],
++            MouseCursor::Text => &["xterm", "text"],
++            MouseCursor::SizeUpDown => &["sb_v_double_arrow", "ns-resize"],
++            MouseCursor::SizeLeftRight => &["sb_h_double_arrow", "ew-resize"],
+         };
+ 
+         let mut theme_list = vec![theme.to_string()];

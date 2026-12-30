@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { TextAttributes } from "@opentui/core";
+import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 
 interface GroupRowProps {
@@ -14,6 +15,7 @@ export function GroupRow({ label, count, open, onToggle }: GroupRowProps) {
 
   return (
     <box
+      ref={handPointer}
       flexDirection="row"
       gap={1}
       height={1}

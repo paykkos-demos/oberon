@@ -3,6 +3,7 @@ import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { App } from "./app/App";
 import { moveToOwnTerminal } from "./app/own-terminal";
+import { restorePointer } from "./app/show-pointer";
 import { stopLanguageServer } from "./language/find-definition";
 import { palette } from "./shared/theme";
 
@@ -28,6 +29,7 @@ async function main() {
     } finally {
       renderer.destroy();
       await renderer.closed;
+      restorePointer();
     }
   };
 

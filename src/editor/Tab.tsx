@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { TextAttributes } from "@opentui/core";
 import { iconSourceForFile } from "../icons";
 import { DOUBLE_CLICK_MS } from "../shared/double-click";
+import { handPointer } from "../shared/mouse-pointer";
 import { useRepaintToken } from "../shared/repaint-store";
 import { tabColors } from "../shared/tab-colors";
 import { shortTabName, type TabBarTab } from "./tab-rows";
@@ -46,6 +47,7 @@ export function Tab({
 
   return (
     <box
+      ref={handPointer}
       flexDirection="row"
       gap={1}
       border={topmost ? ["left", "right"] : ["top", "left", "right"]}

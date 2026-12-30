@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { onlyArchitecture } from "../scripts/archives";
 import { layoutFor } from "../scripts/layout";
+import { macPlatforms, PATCH, patchedProgram, vmPlatforms } from "../scripts/patched-wezterm";
 import { targets } from "../scripts/targets";
 import { findOwnTerminal, moveToOwnTerminal } from "../src/app/own-terminal";
 import { findBundledServer } from "../src/language/server-path";
@@ -90,5 +91,20 @@ describe("onlyArchitecture", () => {
     expect([...onlyArchitecture(program, "arm64")]).toEqual([2, 2, 2, 2]);
     const single = new Uint8Array([0xcf, 0xfa, 0xed, 0xfe]);
     expect(onlyArchitecture(single, "arm64")).toBe(single);
+  });
+
+  it("patches the terminal to know the pointer names of OpenTUI and iTerm2", () => {
+    const patch = fs.readFileSync(PATCH, "utf8");
+    for (const names of ['"pointer" | "hand" | "hand1" | "hand2"', '"text" | "xterm"', '"ew-resize"', '"sb_h_double_arrow"']) {
+      expect(patch).toContain(names);
+    }
+  });
+
+  it("knows where the patched terminal of every app with a window belongs", () => {
+    const names = new Set(targets.flatMap(({ wezterm }) => wezterm ?? []));
+    expect([...names].sort()).toEqual([...macPlatforms, ...vmPlatforms].sort());
+    const folders = [...names].map((name) => path.dirname(path.dirname(patchedProgram(name))));
+    expect(new Set(folders).size).toBe(1);
+    expect(path.basename(folders[0])).toMatch(/^[0-9a-f]{12}$/);
   });
 });

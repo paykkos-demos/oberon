@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRenderer } from "@opentui/react";
 import { iconSourceForNavigation } from "../icons";
 import { cellSize } from "../shared/cell-size";
+import { handPointer } from "../shared/mouse-pointer";
 import { useRepaintToken } from "../shared/repaint-store";
 import { tabColors } from "../shared/tab-colors";
 import { CountBadge } from "./CountBadge";
@@ -34,6 +35,7 @@ export function NavigationTab({ tab, active, count, onPress }: NavigationTabProp
 
   return (
     <box
+      ref={handPointer}
       backgroundColor={background}
       width={TAB_WIDTH}
       height={TAB_HEIGHT}

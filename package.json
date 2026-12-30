@@ -12,6 +12,7 @@
     "start": "bun run src/index.tsx",
     "dev": "bun --watch src/index.tsx",
     "build": "bun scripts/build.ts",
+    "build:terminal": "bun scripts/build-terminal.ts",
     "typecheck": "bun x tsc --noEmit",
     "test": "bun test"
   },

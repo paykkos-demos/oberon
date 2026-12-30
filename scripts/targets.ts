@@ -1,4 +1,4 @@
-import type { WezTermPackage } from "./wezterm";
+import type { WezTermPackage } from "./patched-wezterm";
 
 export interface Target {
   name: string;

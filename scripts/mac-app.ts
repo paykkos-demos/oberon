@@ -22,6 +22,12 @@ const infoPlist = `<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 `;
 
+/**
+ * The macOS version whose window style WezTerm was made for, as in its own releases. macOS goes by
+ * the SDK named in the program. With a new one, it leaves the title bar of WezTerm transparent.
+ */
+const WINDOW_STYLE = ["macos", "11.0", "12.1"];
+
 export async function finishMacApp(app: string): Promise<void> {
   await Bun.write(join(app, "Contents/Info.plist"), infoPlist);
   await Bun.write(join(app, "Contents/Resources/oberon.icns"), macIcon());
@@ -31,6 +37,7 @@ export async function finishMacApp(app: string): Promise<void> {
   }
   const terminal = join(app, "Contents/MacOS/wezterm-gui");
   await $`strip ${terminal}`.quiet();
+  await $`vtool -set-build-version ${WINDOW_STYLE} -replace -output ${terminal} ${terminal}`.quiet();
   await $`codesign --force --sign - ${terminal}`.quiet();
   await $`codesign --force --sign - ${app}`.quiet();
 }

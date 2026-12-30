@@ -114,6 +114,51 @@ To render the moon again, run:
 blender -b --factory-startup blender/oberon_uranus_v3.blend -P assets/icon/render-moon.py
 ```
 
+## The mouse pointer
+
+No WezTerm release lets a program change the mouse pointer (`OSC 22`), so Oberon patches it with
+`terminal/mouse-pointer.patch`. It is based on
+[WezTerm pull request 6292](https://github.com/wezterm/wezterm/pull/6292), and adds:
+
+- The X11 names that iTerm2 knows, next to the CSS names of kitty and Ghostty. Oberon sends the CSS
+  names here.
+- The pointer changes at once, not at the next mouse move.
+- More names to look for in Linux pointer themes.
+- A compiler flag, without which WezTerm's zlib does not compile with new versions of Xcode.
+
+**Run `bun run build:terminal` once before `bun run build`, and again after changing the patch.** It
+builds the terminal for every platform, or only for the named ones: `macos-arm64`, `macos-x64`,
+`linux-arm64`, `linux-x64` and `windows`. What is already built is skipped. `bun run build` then uses
+the results. For a missing one, it prints a warning and uses the original WezTerm, whose pointer is
+always an arrow.
+
+It needs a Mac with Xcode's command line tools, and Apple silicon for Linux and Windows. Everything
+goes to `~/.cache/oberon-wezterm`, and nothing outside that folder changes. The folder needs about
+25 GB. To start over, delete it.
+
+| File | Job |
+|---|---|
+| `scripts/build-terminal.ts` | Gets WezTerm's source, applies the patch, and starts the builds that are missing |
+| `scripts/terminal-mac.ts` | Builds both macOS versions on the Mac itself |
+| `scripts/terminal-vm.ts` | Starts a virtual machine with Ubuntu for the others, and stops it afterwards |
+| `scripts/patched-wezterm.ts` | Says where the results are. The folder's name comes from the patch |
+| `terminal/linux-vm.yaml` | The virtual machine, for [Lima](https://lima-vm.io), with its compilers |
+| `terminal/build-in-vm.sh` | Builds inside the virtual machine |
+
+- The virtual machine has Ubuntu 22.04, so the Linux apps need the same glibc as WezTerm's own release.
+- The Windows version is built with MinGW instead of Microsoft's compiler. Two of WezTerm's libraries
+  need help with that, see the comments in `build-in-vm.sh`. A program built on Linux has no icon and
+  no manifest, so `copyWindowsResources` takes them from WezTerm's release. Its DLLs come from there too.
+- On Windows, the system's console layer passes `OSC 22` on, as it does with everything it does not know.
+
+macOS draws a window in the style of the SDK its program was built with. With a new SDK, WezTerm's title
+bar is transparent, so `scripts/mac-app.ts` marks the program as built with the SDK of WezTerm's own
+releases.
+
+To change the patch, edit the source in `~/.cache/oberon-wezterm/src`, run `git add -N .` there and
+write the output of `git diff` to the patch file. Do this before the next `build:terminal`, which
+resets the source. Drop the patch once a WezTerm release supports `OSC 22`.
+
 ## Limits
 
 - The macOS and Windows apps are not signed by a registered developer. After a download,
@@ -121,7 +166,9 @@ blender -b --factory-startup blender/oberon_uranus_v3.blend -P assets/icon/rende
   and a Windows certificate.
 - On Alpine, `libstdc++` and `libgcc` must be installed.
 - **Open Folder** does nothing on Windows.
-- Only the macOS apps have been run. Test the others on a real system before a release.
+- Only the macOS apps have been run on a real system. The Linux apps ran in a virtual machine. On
+  Windows, only the terminal was tried, with Wine and without the system's console layer. Test both on
+  a real system before a release.
 - On Windows, the system sits between Oberon and WezTerm and may drop images. Oberon then
   draws them with block characters.
 - The Linux apps need glibc 2.35 or newer, and OpenSSL 3, Fontconfig and the X11 and Wayland
