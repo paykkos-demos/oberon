@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { menuItemForKey } from "../src/menus/menu-shortcuts";
 import { clickRow, keepVisible, NO_SELECTION, rowFromCursor, selectOnly, type ListSelection } from "../src/shared/list-selection";
 import { isPrimaryClick, isPrimaryKey, isQuitKey, primaryName } from "../src/shared/primary-modifier";
 
@@ -66,6 +67,16 @@ describe("primary modifier", () => {
     expect(isQuitKey({ ...key, super: true }, false)).toBe(false);
     expect(isPrimaryKey({ ...key, super: true }, true)).toBe(true);
     expect(isPrimaryKey({ ...key, super: true }, false)).toBe(false);
+  });
+
+  it("opens a folder with O, on macOS also with Ctrl", () => {
+    const o = { ...key, name: "o" };
+    expect(menuItemForKey({ ...o, ctrl: true }, false)).toBe("open-folder");
+    expect(menuItemForKey({ ...o, super: true }, true)).toBe("open-folder");
+    expect(menuItemForKey({ ...o, ctrl: true }, true)).toBe("open-folder");
+    expect(menuItemForKey({ ...key, super: true }, true)).toBe("exit");
+    expect(menuItemForKey(o, false)).toBeNull();
+    expect(menuItemForKey({ ...o, ctrl: true, shift: true }, false)).toBeNull();
   });
 
   it("is Alt with the mouse in iTerm2 only", () => {

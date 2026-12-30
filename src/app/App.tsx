@@ -5,6 +5,7 @@ import { WelcomeView } from "../welcome/WelcomeView";
 import { CodeTreeView } from "./CodeTreeView";
 import { openFolderFromPicker } from "./open-folder";
 import { useAppKeys } from "./use-app-keys";
+import { useDimming } from "./use-dimming";
 import { useViewStore } from "./view-store";
 
 interface AppProps {
@@ -19,7 +20,8 @@ export function App({ onExit }: AppProps) {
     else onExit();
   };
 
-  useAppKeys(handleMenuItem, onExit);
+  useAppKeys(handleMenuItem);
+  useDimming();
 
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={palette.background}>

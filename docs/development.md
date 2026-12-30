@@ -50,7 +50,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
-| `test/welcome.test.tsx` | That the welcome screen keeps moving and blends into the background |
+| `test/welcome.test.tsx` | That the welcome screen keeps moving, fits every window and blends into the background |
 | `test/welcome-scene.test.ts` | Drawing the layers, the CRT effect, the size of the frames |
 | `test/system-commands.test.ts` | Starting the folder dialog and opening links |
 | `test/bundle.test.ts` | Where the apps find their terminal, and its settings |
@@ -68,7 +68,7 @@ not show how a real terminal draws images, so check image changes by hand.
 
 | To | Change |
 |---|---|
-| Add a File menu entry | `MENU_ITEMS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, `handleMenuItem` in `src/app/App.tsx` |
+| Add a File menu entry | `MENU_ITEMS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, its key in `src/menus/menu-shortcuts.ts`, `handleMenuItem` in `src/app/App.tsx` |
 | Give a context menu entry an effect | `activate` in `src/menus/context-menu-store.ts`, which only closes the menu today |
 | Add a tree key | `src/file-tree/tree-keys.ts` |
 | Change what a click on a row does | `src/file-tree/row-mouse.ts` |

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import path from "node:path";
 import { act } from "react";
+import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { App } from "../src/app/App";
@@ -8,6 +9,7 @@ import { useContextMenuStore } from "../src/menus/context-menu-store";
 import { useEditorStore } from "../src/editor/editor-store";
 import { useFocusStore } from "../src/app/focus-store";
 import { useMenuBarStore } from "../src/menus/menu-bar-store";
+import { palette } from "../src/shared/theme";
 import { useSelectionStore } from "../src/file-tree/selection-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { useViewStore } from "../src/app/view-store";
@@ -81,11 +83,61 @@ describe("App", () => {
     expect(frame()).toContain("no file open");
   });
 
-  it("names the quit key of the platform on the welcome screen", async () => {
-    act(() => useViewStore.setState({ view: "welcome" }));
-    setup.resize(100, 40);
+  const spanOf = (text: string) =>
+    setup.captureSpans().lines.flatMap((line) => line.spans).find((span) => span.text.includes(text))!;
+  const primary = process.platform === "darwin" ? "Cmd" : "Ctrl";
+
+  it("shows the key commands in both menus, in their own color", async () => {
+    await click(3, 0);
+    const lines = frame().split("\n");
+    expect(lines[2]).toContain(`│ Open Folder   ${primary}+O`);
+    expect(lines[3]).toMatch(new RegExp(`│ Exit +${primary}\\+W *│`));
+    const colorOf = (y: number, text: string) =>
+      rgbToHex(setup.captureSpans().lines[y].spans.find((span) => span.text.includes(text))!.fg).toLowerCase();
+    expect(colorOf(3, `${primary}+W`)).toBe(palette.muted);
+    expect(colorOf(3, "Exit")).toBe(palette.textDim);
+    await press("ESCAPE");
+    const file = find("b.ts");
+    await click(file.x, file.y, 2);
+    expect(frame()).toMatch(/│ Open +Enter │/);
+  });
+
+  it("dims everything around an open menu, also the icons", async () => {
+    /** Red, green and blue of a text and of its background. */
+    const colorsOf = (text: string) => {
+      const span = spanOf(text);
+      return [span.fg, span.bg].map((color) => color.toInts().slice(0, 3));
+    };
+    const dimmed = (colors: number[][]) => colors.map((color) => color.map((value) => Math.round(value * 0.75)));
+    const difference = (a: number[][], b: number[][]) =>
+      Math.max(...a.flat().map((value, i) => Math.abs(value - b.flat()[i])));
+    const iconCell = () => {
+      const { x, y } = find("README.md");
+      let column = 0;
+      const line = setup.captureSpans().lines[y];
+      const span = line.spans.find((each) => (column += each.width) > x - 3)!;
+      return [span.fg, span.bg].map((color) => color.toInts().slice(0, 3));
+    };
+    const [name, icon] = [colorsOf("README.md"), iconCell()];
+
+    await click(3, 0);
     await settle();
-    expect(frame()).toContain(`press ${process.platform === "darwin" ? "Cmd" : "Ctrl"}+W to quit`);
+    expect(difference(colorsOf("README.md"), dimmed(name))).toBeLessThanOrEqual(1);
+    expect(difference(iconCell(), dimmed(icon))).toBeLessThanOrEqual(4);
+    expect(rgbToHex(spanOf("Exit").fg).toLowerCase()).toBe(palette.textDim);
+    expect(rgbToHex(spanOf("Exit").bg).toLowerCase()).toBe(palette.panel);
+
+    await press("ESCAPE");
+    await settle();
+    expect(colorsOf("README.md")).toEqual(name);
+    expect(iconCell()).toEqual(icon);
+  });
+
+  it("takes the quit key while a menu is open", async () => {
+    await click(3, 0);
+    await sendKeys(process.platform === "darwin" ? "\x1b[119;9u" : "\x17");
+    expect(exits).toBe(1);
+    expect(useMenuBarStore.getState().open).toBe(false);
   });
 
   it("quits on Cmd+W on macOS and on Ctrl+W elsewhere", async () => {

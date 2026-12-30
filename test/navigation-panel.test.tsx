@@ -14,6 +14,7 @@ import { useTreeStore } from "../src/file-tree/tree-store";
 import { useNavigationStore } from "../src/navigation/navigation-store";
 import { NAVIGATION_TABS } from "../src/navigation/navigation-tabs";
 import { TOOLTIP_DELAY_MS } from "../src/navigation/use-tooltip";
+import { useOverlayStore } from "../src/shared/overlay-store";
 import { DEFAULT_NAVIGATION_WIDTH } from "../src/shared/layout";
 import { palette } from "../src/shared/theme";
 import { createTempProject } from "./utils/temp-project";
@@ -123,12 +124,14 @@ describe("NavigationPanel", () => {
     await Bun.sleep(1500);
     await settle();
     expect(hasTooltip("Version control")).toBe(true);
+    expect(useOverlayStore.getState().overlays).toHaveLength(1);
     expect(lines()[tabRow(2) - 2].indexOf("╭")).toBe(8);
     await point(5, tabRow(2));
     expect(hasTooltip("Version control")).toBe(true);
     // Moving onto the tooltip closes it.
     await point(12, tabRow(2));
     expect(hasTooltip("Version control")).toBe(false);
+    expect(useOverlayStore.getState().overlays).toHaveLength(0);
   }, 10_000);
 
   it("shows no tooltip after a click", async () => {

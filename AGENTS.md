@@ -51,6 +51,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
 - Any click or scroll on a panel focuses it.
 - Menus are overlays, not panels. Opening, using or closing one never changes focus.
 - While a menu is open, it owns the keyboard.
+- Every overlay calls `useOverlay`, so that the rest of the app is dimmed.
 
 ### Colors and hover
 - All interface colors come from `palette` in `src/shared/theme.ts`. Focused and
@@ -75,6 +76,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
 
 ### Menu bar
 - It is hidden on the welcome view.
+- Menu entries, also in context menus, show their key command. Only name keys that work.
 - Open Folder changes the root and closes all tabs. Exit uses the normal shutdown.
 
 ### Terminal resize

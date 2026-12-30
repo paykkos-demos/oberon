@@ -40,7 +40,8 @@ The version control tab shows the number of changed files in its corner (`CountB
 ## Tooltip
 
 `useTooltip` shows the tooltip once the pointer has been on a tab for 3 seconds
-(`TOOLTIP_DELAY_MS`). A press hides it until the pointer comes back.
+(`TOOLTIP_DELAY_MS`). A press hides it until the pointer comes back. The rest of
+the app is [dimmed](architecture.md#dimming-behind-overlays) meanwhile.
 
 It starts one row above the tab and covers the tab's last column. An empty box on top of the tab
 takes the mouse there, or the tooltip would close itself. The tooltip may be wider than the

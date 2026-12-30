@@ -19,4 +19,7 @@ export const palette = {
   iconOutline: "#ffffff",
 } as const;
 
+/** How bright the app stays behind an open menu or tooltip. */
+export const BACKDROP_BRIGHTNESS = 0.75;
+
 export const iconBackground = palette.panel;

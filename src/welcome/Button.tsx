@@ -27,6 +27,7 @@ export function Button({ label, onActivate, focused = false }: ButtonProps) {
       paddingX={3}
       paddingY={0}
       minHeight={3}
+      flexShrink={0}
       justifyContent="center"
       alignItems="center"
       onMouseOver={() => setHovered(true)}

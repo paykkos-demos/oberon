@@ -1,9 +1,10 @@
 import { useTerminalDimensions } from "@opentui/react";
 import { CONTEXT_MENU_ITEMS, useContextMenuStore } from "./context-menu-store";
+import { menuWidth } from "./menu-width";
 import { MenuList } from "./MenuList";
 
 const MENU_HEIGHT = CONTEXT_MENU_ITEMS.length + 2;
-const MENU_WIDTH = Math.max(...CONTEXT_MENU_ITEMS.map((item) => item.label.length)) + 4;
+const MENU_WIDTH = menuWidth(CONTEXT_MENU_ITEMS);
 
 export function ContextMenu() {
   const { open, anchor, highlightedIndex, closeMenu, setHighlight, activate } = useContextMenuStore();
@@ -17,7 +18,6 @@ export function ContextMenu() {
       highlightedIndex={highlightedIndex}
       top={Math.max(0, Math.min(anchor.y, terminal.height - MENU_HEIGHT))}
       left={Math.max(0, Math.min(anchor.x, terminal.width - MENU_WIDTH))}
-      width={MENU_WIDTH}
       onHighlight={setHighlight}
       onActivate={activate}
       onClose={closeMenu}

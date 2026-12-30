@@ -1,13 +1,14 @@
 import { create } from "zustand";
 import { clampHighlight, wrapHighlight } from "./highlight";
+import type { MenuEntry } from "./menu-width";
 
-export interface ContextMenuItem {
+export interface ContextMenuItem extends MenuEntry {
   id: "open" | "rename" | "delete" | "move";
-  label: string;
 }
 
+/** Only name keys here that already work in the file tree. */
 export const CONTEXT_MENU_ITEMS: readonly ContextMenuItem[] = [
-  { id: "open", label: "Open" },
+  { id: "open", label: "Open", keys: "Enter" },
   { id: "rename", label: "Rename" },
   { id: "delete", label: "Delete" },
   { id: "move", label: "Move" },
