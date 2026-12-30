@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { MouseEvent, OptimizedBuffer, ScrollBarRenderable, SliderRenderable } from "@opentui/core";
-import { NO_HOVER, partColor, type ScrollBarHover } from "../shared/scroll-bar";
-import { palette } from "../shared/theme";
-import { paintSlimTrack, partAt } from "./editor-scroll-bars";
-import { useLatest } from "../shared/use-latest";
+import { NO_HOVER, partColor, type ScrollBarHover } from "./scroll-bar";
+import { palette } from "./theme";
+import { paintSlimTrack, partAt } from "./scroll-bar-element";
+import { useLatest } from "./use-latest";
 
 interface BarOptionsInput {
   verticalBarRef: RefObject<ScrollBarRenderable | null>;

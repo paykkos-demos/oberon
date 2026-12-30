@@ -22,7 +22,7 @@ export interface TreeState {
 
 export const useTreeStore = create<TreeState>((set) => {
   let root = process.cwd();
-  const openPaths = new Set<string>();
+  const openPaths = new Set<string>([root]);
   const contents = new Map<string, TreeEntry[]>();
   /** The open folders that close together with the peek tab. */
   const peekFolders = new Set<string>();
@@ -47,11 +47,11 @@ export const useTreeStore = create<TreeState>((set) => {
     watchers.watchOnly(dirs);
   };
 
-  /** The folders from the root down to a file, with their contents read, or null if the tree cannot show it. */
+  /** The root and the folders below it down to a file, with their contents read, or null if the tree cannot show it. */
   const foldersAbove = (file: string): string[] | null => {
     const names = path.relative(root, file).split(path.sep);
     if (names.some((_, i) => isExcluded(names.slice(0, i + 1).join("/")))) return null;
-    const folders: string[] = [];
+    const folders = [root];
     let dir = root;
     for (const name of names.slice(0, -1)) {
       const folder = contents.get(dir)?.find((entry) => entry.isDirectory && entry.name === name);
@@ -101,6 +101,7 @@ export const useTreeStore = create<TreeState>((set) => {
     openFolder: (dir) => {
       root = dir;
       openPaths.clear();
+      openPaths.add(root);
       peekFolders.clear();
       contents.clear();
       loadAndWatchOpenFolders();

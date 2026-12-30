@@ -31,7 +31,7 @@ describe("Go to definition in the app", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     state().closeAll();
     useTreeStore.getState().openFolder(project);
-    useFocusStore.setState({ focused: "tree" });
+    useFocusStore.setState({ focused: "navigation" });
     state().open(main);
     setup = await createTestRenderer({ width: 100, height: 30, kittyKeyboard: true });
     root = createRoot(setup.renderer);

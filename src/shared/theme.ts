@@ -11,6 +11,8 @@ export const palette = {
 
   accent: "#7aa2f7",
   highlight: "#ff9e64",
+
+  iconOutline: "#ffffff",
 } as const;
 
 export const iconBackground = palette.panel;

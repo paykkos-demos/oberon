@@ -30,7 +30,10 @@ a callback that should not restart an effect, pass it through `useLatest`
 |---|---|
 | `test/code-editor-panel.test.tsx` | Scrolling, scrollbars, tab switches, highlighting |
 | `test/drag-scroll.test.tsx` | Scrolling while a selection is dragged past the edge, and keeping the view on a resize |
-| `test/file-tree-panel.test.tsx` | Scrollbars, hover, sideways scrolling |
+| `test/navigation-panel.test.tsx` | The tabs: icons, colors, tooltips, the change count, focus, keeping the tree's position |
+| `test/git-status.test.ts` | Reading the branch and the number of changes, watching a folder |
+| `test/status-bar.test.tsx` | The branch below the panels |
+| `test/file-tree.test.tsx` | Scrollbars, hover, sideways scrolling |
 | `test/tokenize.test.ts` | Markdown handling, and that tokens cover every line exactly |
 | `test/token-style.test.ts` | Token to style mapping |
 | `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
@@ -67,7 +70,8 @@ not show how a real terminal draws images, so check image changes by hand.
 | Add a tree key | `src/file-tree/tree-keys.ts` |
 | Change what a click on a row does | `src/file-tree/row-mouse.ts` |
 | Hide more paths in the tree | `excludeRules` in `src/file-tree/excluded-paths.ts` |
-| Change the tree's first width, or the panels' minimum widths | `src/shared/layout.ts` |
+| Add or fill a navigation tab | `src/navigation/navigation-tabs.ts`, `src/icons/navigation-icons.ts`, `NavigationPanel.tsx` |
+| Change the navigation panel's first width, or the panels' minimum widths | `src/shared/layout.ts` |
 | Change interface colors | `src/shared/theme.ts` |
 
 ## Keeping files small

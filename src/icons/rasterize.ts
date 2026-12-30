@@ -4,17 +4,30 @@ import { Resvg } from "@resvg/resvg-js";
 import { iconsFolder } from "../shared/asset-paths";
 import { iconBackground } from "../shared/theme";
 import { getRepaintToken } from "../shared/repaint-store";
+import { ownIcons } from "./own-icons";
 
 const pngCache = new Map<string, Uint8Array>();
 
-function expandViewBox(svg: string, fill: number): string {
+export interface IconOptions {
+  background?: string;
+  /** How much of the canvas the glyph fills. */
+  scale?: number;
+  /** One color for the whole icon, instead of its own ones. */
+  color?: string;
+  /** The color of a line of one pixel around the glyph. */
+  outline?: string;
+  /** Width divided by height. The glyph stays in the middle of a wider canvas. */
+  aspect?: number;
+}
+
+function expandViewBox(svg: string, fill: number, aspect: number): string {
   const match = /viewBox="([^"]*)"/.exec(svg);
   if (!match || !(fill > 0)) return svg;
   const parts = match[1].trim().split(/[\s,]+/).map(Number);
   if (parts.length !== 4 || !parts.every(Number.isFinite)) return svg;
   const [minX, minY, width, height] = parts;
   if (width <= 0 || height <= 0) return svg;
-  const padX = (width * (1 / fill - 1)) / 2;
+  const padX = (width * (aspect / fill - 1)) / 2;
   const padY = (height * (1 / fill - 1)) / 2;
   const expanded = [
     minX - padX,
@@ -27,26 +40,41 @@ function expandViewBox(svg: string, fill: number): string {
   return svg.replace(/viewBox="[^"]*"/, `viewBox="${expanded}"`);
 }
 
+/** Draws the whole icon in one color. */
+function tinted(svg: string, color: string): string {
+  return svg.replace(/ fill="[^"]*"/g, "").replace("<svg ", `<svg fill="${color}" `);
+}
+
+/** Draws a line of one pixel around every shape, behind its own color. */
+function outlined(svg: string, color: string, height: number): string {
+  const canvasHeight = Number(/viewBox="[^"]*?([\d.]+)"/.exec(svg)?.[1]);
+  // Half of a line lies inside the shape, where the shape covers it.
+  const width = (2 * canvasHeight) / height;
+  const line = `stroke="${color}" stroke-width="${width}" stroke-linejoin="round" paint-order="stroke"`;
+  return svg.replace("<svg ", `<svg ${line} `);
+}
+
 export function iconPng(
   iconName: string,
-  size: number,
-  background: string = iconBackground,
-  glyphScale = 1,
+  height: number,
+  { background = iconBackground, scale = 1, color, outline, aspect = 1 }: IconOptions = {},
 ): Uint8Array | undefined {
-  const cacheKey = `${iconName}:${size}:${background}:${glyphScale}#${getRepaintToken()}`;
+  const cacheKey = `${iconName}:${height}:${background}:${scale}:${color ?? ""}:${outline ?? ""}:${aspect}#${getRepaintToken()}`;
   const cached = pngCache.get(cacheKey);
   if (cached) return cached;
 
   let svg: string;
   try {
-    svg = readFileSync(join(iconsFolder, `${iconName}.svg`), "utf8");
+    svg = ownIcons[iconName] ?? readFileSync(join(iconsFolder, `${iconName}.svg`), "utf8");
+    if (color !== undefined) svg = tinted(svg, color);
   } catch {
     return undefined;
   }
 
   try {
-    const png = new Resvg(expandViewBox(svg, glyphScale), {
-      fitTo: { mode: "width", value: size },
+    const canvas = expandViewBox(svg, scale, aspect);
+    const png = new Resvg(outline === undefined ? canvas : outlined(canvas, outline, height), {
+      fitTo: { mode: "width", value: Math.round(height * aspect) },
       background,
     }).render().asPng();
     const bytes = new Uint8Array(png);

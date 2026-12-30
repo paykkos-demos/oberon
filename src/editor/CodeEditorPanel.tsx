@@ -1,12 +1,12 @@
 import { useRef } from "react";
 import type { MouseEvent, ScrollBarRenderable } from "@opentui/core";
+import { ScrollArea } from "../shared/ScrollArea";
 import { palette } from "../shared/theme";
 import type { CodeEditorPanelProps } from "./editor-panel-props";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
 import { TabBar } from "./TabBar";
-import { useBarOptions } from "./use-bar-options";
 import { useDefinitionLinks } from "./use-definition-links";
 import { useHighlighting } from "./use-highlighting";
 import { useLinks } from "./use-links";
@@ -14,7 +14,6 @@ import { useReveal } from "./use-reveal";
 import { useTabContent } from "./use-tab-content";
 import { useViewportSync } from "./use-viewport-sync";
 
-const BAR_MARGIN = 1;
 const BORDER_WIDTH = 2;
 
 export function CodeEditorPanel(props: CodeEditorPanelProps) {
@@ -67,7 +66,6 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     onLinkMouse(event);
     onDefinitionMouse(event);
   };
-  const barOptions = useBarOptions({ verticalBarRef, horizontalBarRef, focused, surface, onSelect });
 
   return (
     <box
@@ -101,51 +99,35 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
           <text fg={palette.muted}>no file open</text>
         </box>
       ) : (
-        <box flexDirection="row" flexGrow={1} minHeight={0}>
-          <box flexDirection="column" flexGrow={1} minHeight={0}>
-            <box flexDirection="row" flexGrow={1} minHeight={0}>
-              <LineNumbers lines={visibleLines} focused={focused} surface={surface} />
-              <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
-                <independent-scroll-editor
-                  ref={textareaRef}
-                  onMouse={onTextMouse}
-                  focused={focused}
-                  initialValue={content}
-                  syntaxStyle={syntaxStyle}
-                  textColor={textColor}
-                  focusedTextColor={textColor}
-                  backgroundColor={surface}
-                  focusedBackgroundColor={surface}
-                  wrapMode="none"
-                  flexGrow={1}
-                  flexShrink={1}
-                  flexBasis={0}
-                  minHeight={0}
-                />
-              </box>
-            </box>
-            <scroll-bar
-              ref={horizontalBarRef}
-              orientation="horizontal"
-              showArrows
-              height={1}
-              marginX={BAR_MARGIN}
-              flexShrink={0}
-              onChange={scrollHorizontal}
-              {...barOptions.horizontal}
+        <ScrollArea
+          verticalBarRef={verticalBarRef}
+          horizontalBarRef={horizontalBarRef}
+          focused={focused}
+          surface={surface}
+          onSelect={onSelect}
+          onScrollVertical={scrollVertical}
+          onScrollHorizontal={scrollHorizontal}
+        >
+          <LineNumbers lines={visibleLines} focused={focused} surface={surface} />
+          <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+            <independent-scroll-editor
+              ref={textareaRef}
+              onMouse={onTextMouse}
+              focused={focused}
+              initialValue={content}
+              syntaxStyle={syntaxStyle}
+              textColor={textColor}
+              focusedTextColor={textColor}
+              backgroundColor={surface}
+              focusedBackgroundColor={surface}
+              wrapMode="none"
+              flexGrow={1}
+              flexShrink={1}
+              flexBasis={0}
+              minHeight={0}
             />
           </box>
-          <scroll-bar
-            ref={verticalBarRef}
-            orientation="vertical"
-            showArrows
-            width={1}
-            marginY={BAR_MARGIN}
-            flexShrink={0}
-            onChange={scrollVertical}
-            {...barOptions.vertical}
-          />
-        </box>
+        </ScrollArea>
       )}
     </box>
   );

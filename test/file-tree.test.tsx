@@ -1,5 +1,5 @@
 /**
- * Unit tests for the file tree panel (`FileTreePanel.tsx`), mounted in a headless
+ * Unit tests for the file tree (`FileTree.tsx`), mounted in a headless
  * OpenTUI test renderer with mock entries; nothing touches the disk.
  */
 import { afterEach, describe, expect, it } from "bun:test";
@@ -7,10 +7,10 @@ import { act } from "react";
 import { rgbToHex } from "@opentui/core";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
-import { FileTreePanel } from "../src/file-tree/FileTreePanel";
+import { FileTree } from "../src/file-tree/FileTree";
 import { palette } from "../src/shared/theme";
 
-describe("FileTreePanel", () => {
+describe("FileTree", () => {
   let setup: TestRendererSetup | null = null;
   let root: ReturnType<typeof createRoot> | null = null;
 
@@ -50,14 +50,13 @@ describe("FileTreePanel", () => {
     const noop = () => {};
     act(() => {
       root!.render(
-        <box width="100%" height="100%" flexDirection="row">
-          <FileTreePanel
+        <box border width={36} height="100%" backgroundColor={focused ? palette.surfaceFocus : palette.panel}>
+          <FileTree
             entries={entries}
             openPaths={new Set()}
             selectedPaths={new Set(["/mock/file1.txt"])}
             cursorPath={cursorPath}
             revealed={null}
-            width={36}
             focused={focused}
             onToggle={noop}
             onOpen={noop}
@@ -104,6 +103,18 @@ describe("FileTreePanel", () => {
     expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.accent, bg: palette.muted });
     await render(false);
     expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
+  });
+
+  it("leaves one cell empty at both ends of each scrollbar", async () => {
+    await render(true, LONG_NAME);
+    const rows = cells().map((row) => row.map(({ char }) => char));
+    const { x, top, bottom } = bar();
+    const y = rows.findIndex((row) => row.includes("◀"));
+    const [left, right] = [rows[y].indexOf("◀"), rows[y].indexOf("▶")];
+    // The frame around the tree is in row 0, its left side in column 0.
+    expect([top, left]).toEqual([2, 2]);
+    expect([rows[1][x], rows[bottom + 1][x], rows[bottom + 2][x]]).toEqual([" ", " ", "─"]);
+    expect([rows[y][left - 1], rows[y][right + 1], right + 2]).toEqual([" ", " ", x]);
   });
 
   it("highlights the scrollbar part under the pointer, focused or not", async () => {
@@ -175,10 +186,10 @@ describe("FileTreePanel", () => {
 
     it("paints the selection across the row at any position", async () => {
       await render(true, LONG_NAME);
-      const { x, top } = bar();
+      const { x } = bar();
       await wheel("right", 100);
-      // Row 2 is the second file; the first two cells are the border and padding.
-      expect(cells()[top + 1].slice(2, x).every(({ bg }) => bg === palette.surfaceHover)).toBe(true);
+      // Row 2 is the second file. The frame and an empty cell are left of it, an empty cell and the bar right.
+      expect(cells()[2].slice(2, x - 1).every(({ bg }) => bg === palette.surfaceHover)).toBe(true);
     });
 
     it("keeps the sideways position when the cursor moves", async () => {
@@ -196,34 +207,34 @@ describe("FileTreePanel", () => {
         await render(focused, LONG_NAME);
         const { y, left, right } = horizontalBar();
         const track = cells()[y].slice(left + 1, right);
-        expect(track.map(({ char }) => char).join("")).toBe(`▗${"▄".repeat(track.length - 2)}▖`);
+        expect(track.map(({ char }) => char).join("")).toBe(` ${"▄".repeat(track.length - 2)} `);
         const surface = focused ? palette.surfaceFocus : palette.panel;
         expect(track.every(({ bg }) => bg === surface)).toBe(true);
-        expect(track[0].fg).toBe(focused ? palette.accent : palette.textDim);
-        expect(track.at(-1)!.fg).toBe(palette.muted);
+        expect(track[1].fg).toBe(focused ? palette.accent : palette.textDim);
+        expect(track.at(-2)!.fg).toBe(palette.muted);
       }
     });
 
     it("highlights the part under the pointer, and the thumb while dragged", async () => {
       await render(true, LONG_NAME);
       const { y, left, right } = horizontalBar();
-      const tones = () => [left, left + 1, right].map((x) => cells()[y][x].fg);
+      const tones = () => [left, left + 2, right].map((x) => cells()[y][x].fg);
       const idle = tones();
-      for (const [i, x] of [left, left + 1, right].entries()) {
+      for (const [i, x] of [left, left + 2, right].entries()) {
         await setup!.mockMouse.moveTo(x, y);
         await settle();
         expect(tones()).toEqual(idle.map((tone, n) => (n === i ? palette.highlight : tone)));
       }
-      await setup!.mockMouse.moveTo(right - 1, y);
+      await setup!.mockMouse.moveTo(right - 2, y);
       await settle();
       expect(tones()).toEqual(idle);
 
       const thumb = () =>
         cells()[y].slice(left + 1, right).flatMap(({ fg }, i) => (fg === palette.highlight ? [i] : []));
-      await setup!.mockMouse.pressDown(left + 1, y);
+      await setup!.mockMouse.pressDown(left + 2, y);
       await setup!.mockMouse.emitMouseEvent("drag", right - 1, 5);
       await settle();
-      expect(thumb().at(-1)).toBe(right - left - 2);
+      expect(thumb().at(-1)).toBe(right - left - 3);
       expect(rowOf(LONG_NAME.slice(-6))).toBeGreaterThan(0);
       await setup!.mockMouse.release(right - 1, 5);
       await settle();
