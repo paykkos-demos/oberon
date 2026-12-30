@@ -34,6 +34,9 @@ are single-colored: `rasterize.ts` replaces the colors of the SVG with the one i
 - `own-icons.ts` holds the icons that `seti-ui` does not have, as SVG text. They need no file in
   the standalone apps. `iconPng` looks there first.
 
+Icons are drawn darker while a menu or tooltip is open, see
+[Dimming](architecture.md#dimming-behind-overlays).
+
 ### Redrawing after a resize
 
 An `<image>` only redraws when its `source` is a different object, and cached icons are
@@ -48,6 +51,7 @@ The welcome screen draws its picture live, 30 times per second. There is no vide
 | File in `src/welcome/` | Job |
 |---|---|
 | `WelcomeScene.tsx` | Runs the animation and gives each frame to an `<image>` |
+| `welcome-layout.ts` | Fits the panel into the window |
 | `scene-size.ts` | Picks the size of the frames |
 | `layers.ts` | Loads the pictures of the stars, Uranus and Oberon at that size |
 | `scene.ts` | Moves the pictures and draws them over each other |
@@ -63,7 +67,9 @@ The welcome screen draws its picture live, 30 times per second. There is no vide
 - Black becomes `palette.background`, so the edges blend into the screen.
 - Frames go through OpenTUI's `NativeImagePool`, which reuses its memory. Without a free
   slot, the frame is skipped.
-- A resize that changes the pixel size loads the pictures again. The animation continues
+- `welcomeLayout` first makes room for the button, then for the frame around it. The scene gets the
+  rest, up to 64 × 24 cells, and always keeps that shape. Below 3 rows it is left out.
+- A resize that changes the pixel size loads the pictures again, which takes about 13 ms. The animation continues
   where it was.
 
 Speeds, sizes and positions are in `drawScene`, and the strength of the CRT effects is in

@@ -1,3 +1,4 @@
+import { useOverlay } from "../shared/overlay-store";
 import { palette } from "../shared/theme";
 
 const FRAME_WIDTH = 4;
@@ -10,8 +11,11 @@ interface TooltipProps {
 }
 
 export function Tooltip({ text, top, left }: TooltipProps) {
+  const overlayRef = useOverlay();
+
   return (
     <box
+      ref={overlayRef}
       position="absolute"
       top={top}
       left={left}

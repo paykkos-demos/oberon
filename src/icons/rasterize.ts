@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { iconsFolder } from "../shared/asset-paths";
 import { iconBackground } from "../shared/theme";
+import { getBrightness } from "../shared/overlay-store";
 import { getRepaintToken } from "../shared/repaint-store";
 import { ownIcons } from "./own-icons";
 
@@ -54,12 +55,22 @@ function outlined(svg: string, color: string, height: number): string {
   return svg.replace("<svg ", `<svg ${line} `);
 }
 
+/** Covers the whole canvas, with its background, with a translucent black. */
+function darkened(svg: string, brightness: number): string {
+  const viewBox = /viewBox="([^"]*)"/.exec(svg)?.[1].trim().split(/[\s,]+/);
+  if (brightness === 1 || !viewBox) return svg;
+  const [x, y, width, height] = viewBox;
+  const cover = `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#000" fill-opacity="${1 - brightness}" stroke="none"/>`;
+  return svg.replace(/<\/svg>\s*$/, `${cover}</svg>`);
+}
+
 export function iconPng(
   iconName: string,
   height: number,
   { background = iconBackground, scale = 1, color, outline, aspect = 1 }: IconOptions = {},
 ): Uint8Array | undefined {
-  const cacheKey = `${iconName}:${height}:${background}:${scale}:${color ?? ""}:${outline ?? ""}:${aspect}#${getRepaintToken()}`;
+  const brightness = getBrightness();
+  const cacheKey = `${iconName}:${height}:${background}:${scale}:${color ?? ""}:${outline ?? ""}:${aspect}:${brightness}#${getRepaintToken()}`;
   const cached = pngCache.get(cacheKey);
   if (cached) return cached;
 
@@ -73,9 +84,12 @@ export function iconPng(
 
   try {
     const canvas = expandViewBox(svg, scale, aspect);
-    const png = new Resvg(outline === undefined ? canvas : outlined(canvas, outline, height), {
+    const icon = outline === undefined ? canvas : outlined(canvas, outline, height);
+    const png = new Resvg(darkened(icon, brightness), {
       fitTo: { mode: "width", value: Math.round(height * aspect) },
       background,
+      // Loading them takes about 40 ms per icon, and no icon has text.
+      font: { loadSystemFonts: false },
     }).render().asPng();
     const bytes = new Uint8Array(png);
     pngCache.set(cacheKey, bytes);

@@ -52,6 +52,7 @@ Hover, drags and timers stay local to the component.
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
+| `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
 | `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
 | `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |
@@ -97,17 +98,33 @@ resize pointer, which not every terminal supports.
 [`useGitStatus`](version-control.md#git-status). It is not a panel: a click on it does not change the
 focus. Outside a repository it stays, but is empty.
 
+## Dimming behind overlays
+
+While a menu or a tooltip is open, everything else is drawn at 75% brightness
+(`BACKDROP_BRIGHTNESS` in `src/shared/theme.ts`).
+
+- An overlay calls `useOverlay` and gives the ref to its outer box. That adds the box to the overlay
+  store for as long as it is mounted. New overlays only have to do the same.
+- `useDimming` (`src/app/use-dimming.ts`) runs a color filter over each finished frame and leaves out
+  the cells of the overlays. No component has to know about it.
+- The filter does not reach images. `iconPng` draws darker icons instead, and `useRepaintToken` renders
+  their components again.
+- A translucent box over the app does not work: it erases the images below it.
+
 ## Keyboard
 
 Two `useKeyboard` handlers see each key:
 
-1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the File menu while it is open, then the quit key, then Enter and Space on
-   the welcome screen.
+1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the keys of the File menu's
+   entries (`menuItemForKey`), then the File menu while it is open, then Enter and Space on the
+   welcome screen.
 2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while the File menu
    is open, then handles the context menu. If the navigation panel has focus, it then calls
    `handleTreeKey` or `handleChangeKey`, depending on the tab.
 
-Both menus use `handleMenuKey`.
+Both menus use `handleMenuKey` and `MenuList`. An entry's `keys` text is shown in a column at the right.
+Only name keys that work. The keys of the File menu work with it open or closed, but Open Folder waits
+while the context menu is open.
 
 A handler calls `preventDefault` on a key it used, which keeps the key from the focused
 editor.

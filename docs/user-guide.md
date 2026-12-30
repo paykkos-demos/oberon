@@ -10,7 +10,10 @@ bun run start
 Oberon opens the folder you start it in. The welcome screen shows a moving space scene and a
 **Continue** button: click it, or press Enter or Space.
 
-Ctrl+W quits, or Cmd+W on macOS. While the File menu is open, close the menu first.
+The scene gets smaller with the window, and disappears if there is no room for it. The button is
+always visible.
+
+Ctrl+W quits, or Cmd+W on macOS.
 
 Oberon needs a terminal with mouse reporting, and one with inline images for sharp
 icons. The [README](../README.md#recommended-terminal) lists terminals and the iTerm2
@@ -170,13 +173,15 @@ long as the button is held.
 
 ## File menu
 
-Click **File** at the top left.
+Click **File** at the top left. The menus show the key commands next to their entries.
+The rest of the app is dimmed while a menu or a tooltip is open.
 
-- **Open Folder** shows the system's folder picker, closes all tabs and opens the
+- **Open Folder** (Cmd+O on macOS, Ctrl+O elsewhere) shows the system's folder picker, closes all tabs and opens the
   chosen folder. It works on macOS, and on Linux with `zenity` installed.
-- **Exit** quits.
+- **Exit** (Cmd+W on macOS, Ctrl+W elsewhere) quits.
 
-Use Up, Down, Enter and Escape, or the mouse.
+Use Up, Down, Enter and Escape, or the mouse. In iTerm2, use Ctrl+O, because it keeps Cmd+O for
+itself.
 
 ## Current limits
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NativeImagePool, type ImageRenderable } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
+import { useLatest } from "../shared/use-latest";
 import { Crt } from "./crt";
 import { loadSceneLayers } from "./layers";
 import { createPicture, drawScene } from "./scene";
@@ -37,6 +38,8 @@ export interface WelcomeSceneProps {
 export function WelcomeScene({ width, height }: WelcomeSceneProps) {
   const renderer = useRenderer();
   const imageRef = useRef<ImageRenderable>(null);
+  // A new size must not restart the animation.
+  const cellsRef = useLatest({ width, height });
 
   useEffect(() => {
     let player: ReturnType<typeof createPlayer> | undefined;
@@ -44,7 +47,7 @@ export function WelcomeScene({ width, height }: WelcomeSceneProps) {
     const stop = renderer.onAnimationTick(FRAMES_PER_SECOND, (deltaTime) => {
       const image = imageRef.current;
       if (!image) return;
-      const size = sceneSize(width, height, renderer);
+      const size = sceneSize(cellsRef.current.width, cellsRef.current.height, renderer);
       if (player?.width !== size.width || player.height !== size.height) {
         player?.dispose();
         player = createPlayer(size);
@@ -56,7 +59,7 @@ export function WelcomeScene({ width, height }: WelcomeSceneProps) {
       stop();
       player?.dispose();
     };
-  }, [renderer, width, height]);
+  }, [renderer, cellsRef]);
 
   return <image ref={imageRef} width={width} height={height} fit="fill" />;
 }
