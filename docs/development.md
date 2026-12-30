@@ -38,6 +38,9 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/stores.test.ts` | Selection, editor and menu stores |
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
 | `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
+| `test/find-definition.test.ts` | The real language server: definitions, unsaved text, no package installs |
+| `test/definition-links.test.tsx` | Underlining and opening definitions, jumping to a position |
+| `test/go-to-definition.test.tsx` | Go to definition in the whole app |
 | `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
@@ -51,7 +54,7 @@ The panel tests mount a real panel in OpenTUI's headless renderer, send mouse an
 input, and check the characters and colors on screen. `test/utils/editor-harness.tsx`
 does this for the editor.
 
-Tests never start real system programs: `test/utils/fake-commands.ts` replaces them with
+Apart from the TypeScript server, tests never start real system programs: `test/utils/fake-commands.ts` replaces them with
 scripts. `bun test --coverage` lists lines that no test runs. The headless renderer does
 not show how a real terminal draws images, so check image changes by hand.
 

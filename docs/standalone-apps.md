@@ -26,14 +26,14 @@ WezTerm has no build for Alpine, so the musl apps need a terminal. Windows on AR
 x64 WezTerm, which Windows emulates. A double-click opens the home folder.
 
 **Always ship the `licenses` folder with the app.** OpenTUI's library contains FFmpeg,
-whose license requires it, and so do WezTerm and its fonts. In `Oberon.app` it is in
+whose license requires it, and so do WezTerm, its fonts and TypeScript. In `Oberon.app` it is in
 `Contents/Resources`.
 
 ## How it works
 
 `scripts/targets.ts` lists the targets, and `scripts/build.ts` builds them:
 
-- It installs the native packages for all platforms into `node_modules`. The versions
+- It installs the native packages for macOS, Linux and Windows into `node_modules`. The versions
   come from `bun.lock`.
 - `@resvg/resvg-js` picks its native package when it runs, which would embed all of
   them. A small plugin replaces that choice with the package for the target.
@@ -90,6 +90,13 @@ terminal, it replaces the process with WezTerm, which starts Oberon again inside
 On Windows, `Oberon.exe` is WezTerm itself. It reads the `wezterm.lua` next to it.
 
 To update WezTerm, change the version and the checksums in `scripts/wezterm.ts`.
+
+## The TypeScript server
+
+`addTypeScript` in `scripts/build.ts` copies the [language server](language-server.md) and
+TypeScript's own type files into a `typescript` folder, about 29 MB: in `Oberon.app` under
+`Contents/Resources`, elsewhere next to the Oberon program. The type files must stay next to
+the server. One Linux version works with glibc and musl.
 
 ## The icon
 

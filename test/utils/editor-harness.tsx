@@ -17,8 +17,10 @@
 import { act } from "react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
-import { CodeEditorPanel, type CodeEditorPanelProps } from "../../src/editor/CodeEditorPanel";
+import { CodeEditorPanel } from "../../src/editor/CodeEditorPanel";
+import type { CodeEditorPanelProps } from "../../src/editor/editor-panel-props";
 import type { CaretPosition, ScrollOffset } from "../../src/editor/editor-store";
+import type { TextPosition } from "../../src/language/find-definition";
 import type { EditorTab } from "../../src/editor/editor-tab";
 
 /**
@@ -49,6 +51,8 @@ export interface RecordedEditorCalls {
   onCaret: Array<{ path: string; caret: CaretPosition }>;
   /** URLs passed to `onOpenLink`, in order. */
   onOpenLink: string[];
+  /** Files and positions passed to `onOpenDefinition`, in order. */
+  onOpenDefinition: Array<{ path: string; position: TextPosition }>;
   /** How many times `onSelect` fired. */
   onSelect: number;
 }
@@ -62,6 +66,8 @@ export interface MountEditorOptions {
   focused?: boolean;
   /** Each tab's saved scroll position, keyed by path. */
   scrollOffsets?: Record<string, ScrollOffset>;
+  /** Stands in for the language server. */
+  findDefinition?: CodeEditorPanelProps["findDefinition"];
   /** The terminal's width, in cells. */
   width?: number;
   /** The terminal's height, in rows. */
@@ -144,6 +150,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     onScrollOffset: [],
     onCaret: [],
     onOpenLink: [],
+    onOpenDefinition: [],
     onSelect: 0,
   };
 
@@ -171,6 +178,12 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     },
     onOpenLink: (url) => {
       recorded.onOpenLink.push(url);
+    },
+    reveal: null,
+    onRevealed: () => {},
+    findDefinition: options.findDefinition ?? (() => Promise.resolve(null)),
+    onOpenDefinition: (path, position) => {
+      recorded.onOpenDefinition.push({ path, position });
     },
     onSelect: () => {
       recorded.onSelect += 1;

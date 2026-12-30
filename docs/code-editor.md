@@ -10,10 +10,15 @@
 | `use-tab-content.ts` | Loads the active tab, saves and restores positions |
 | `use-highlighting.ts`, `highlight-painter.ts` | When to paint highlights, and the painting |
 | `use-links.ts`, `editor-links.ts` | Highlighting and opening links, and finding the one under the pointer |
+| `use-definition-links.ts` | Underlining names with a definition, and opening it |
+| `use-link-keys.ts` | Ctrl, Alt and other keys for both kinds of links |
+| `text-positions.ts` | Screen cells to text positions and back |
+| `use-reveal.ts` | Jumps to a position in the text |
 | `use-modifier-reports.ts` | Makes the terminal report Ctrl on its own |
 | `use-viewport-sync.ts` | Reads the viewport and keeps the scrollbars in step |
 | `use-bar-options.ts` | Scrollbar colors, hover and focus |
 | `editor-scroll-bars.ts` | Scrollbar size, hit test and slim track |
+| `editor-panel-props.ts` | The panel's props |
 | `LineNumbers.tsx` | The gutter |
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
@@ -130,7 +135,25 @@ link. Losing the terminal's focus or pressing a key ends the hover until the poi
 
 - **Ctrl on its own** is only reported in a stricter keyboard mode, which can lose
   characters typed with Option. `useModifierReports` turns it on when the pointer enters
-  a link, and off when it leaves, at a click without Ctrl, or at a key press. Mouse
+  a link, and off when it leaves, at a click without Ctrl, or at a key press. Pressing
+  Option also turns it off, before the character typed with it arrives. Mouse
   events also carry Ctrl, so terminals without that mode still work.
 - **Selection:** OpenTUI extends the current selection on Ctrl+click. While a link is
   active, `selectionLocked` makes the editor ignore that.
+
+## Go to definition
+
+In TypeScript and JavaScript files (`languageId` in `src/language/code-files.ts`), Ctrl
+underlines the name under the pointer if it has a definition, and Ctrl+click opens it. See
+[Language server](language-server.md) for where the answer comes from.
+
+- `useDefinitionLinks` asks only while Ctrl is held, once per name: the answer holds the
+  range to underline. Answers that come after the pointer, a key or the tab moved on are
+  dropped. A click waits for its answer, which matters while the server starts.
+- `useModifierReports` is on while the pointer moves over the text, not only over a link,
+  because Ctrl alone must be noticed on any name.
+- `openAt` in the editor store opens the tab, or switches to it, and sets `reveal`.
+  `useReveal` runs after `useTabContent` has loaded the text. It places the caret and, if
+  the line is not visible, scrolls it to a third of the height. Then it clears `reveal`.
+- Columns are not characters: tabs and wide characters take several cells. Convert with
+  `text-positions.ts`.

@@ -1,0 +1,37 @@
+import { useEffect, type RefObject } from "react";
+import { useLatest } from "../shared/use-latest";
+import type { Reveal } from "./editor-store";
+import type { IndependentScrollEditor } from "./IndependentScrollEditor";
+import { columnOf } from "./text-positions";
+
+const LINES_ABOVE = 1 / 3;
+
+interface RevealOptions {
+  textareaRef: RefObject<IndependentScrollEditor | null>;
+  loadedPathRef: RefObject<string | null>;
+  reveal: Reveal | null;
+  onRevealed: () => void;
+}
+
+export function useReveal({ textareaRef, loadedPathRef, reveal, onRevealed }: RevealOptions): void {
+  const onRevealedRef = useLatest(onRevealed);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!reveal || !textarea || loadedPathRef.current !== reveal.path) return;
+
+    const lines = textarea.plainText.split("\n");
+    const row = Math.min(reveal.position.line, lines.length - 1);
+    const column = columnOf(textarea, lines[row], reveal.position.character);
+    const { offsetY, width, height } = textarea.editorView.getViewport();
+    const isVisible = row >= offsetY && row < offsetY + height;
+
+    textarea.releaseViewport();
+    textarea.setCursor(row, column);
+    textarea.restoreScroll(
+      column < width ? 0 : column - Math.floor(width / 2),
+      isVisible ? offsetY : row - Math.floor(height * LINES_ABOVE),
+    );
+    onRevealedRef.current();
+  }, [loadedPathRef, onRevealedRef, reveal, textareaRef]);
+}

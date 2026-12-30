@@ -1,12 +1,9 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import type { MouseEvent, SyntaxStyle } from "@opentui/core";
-import { useKeyboard, useRenderer } from "@opentui/react";
 import { hasLinks, linkAt, showLink, type EditorLink } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
+import { useLinkKeys } from "./use-link-keys";
 import { useModifierReports } from "./use-modifier-reports";
-
-const CTRL_KEYS = ["leftctrl", "rightctrl"];
-const MODIFIER_KEY = /^(left|right)(ctrl|shift|alt|super|hyper|meta)$/;
 
 interface LinksOptions {
   textareaRef: RefObject<IndependentScrollEditor | null>;
@@ -16,7 +13,6 @@ interface LinksOptions {
 }
 
 export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: LinksOptions) {
-  const renderer = useRenderer();
   const reportModifiers = useModifierReports();
   const hoveredRef = useRef<EditorLink | null>(null);
   const isActiveRef = useRef(false);
@@ -54,22 +50,10 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
     }
   };
 
-  useKeyboard(
-    (key) => {
-      if (CTRL_KEYS.includes(key.name)) {
-        show(hoveredRef.current, key.eventType !== "release");
-      } else if (key.eventType !== "release" && !MODIFIER_KEY.test(key.name)) {
-        leave();
-      }
-    },
-    { release: true },
-  );
-
-  useEffect(() => {
-    renderer.on("blur", leave);
-    return () => {
-      renderer.off("blur", leave);
-    };
+  useLinkKeys({
+    onCtrl: (held) => show(hoveredRef.current, held),
+    onAlt: () => reportModifiers(false),
+    onLeave: leave,
   });
 
   return onMouse;
