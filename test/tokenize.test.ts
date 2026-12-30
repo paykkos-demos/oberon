@@ -69,4 +69,54 @@ describe("tokenizeSource", () => {
     const lines = await styled("const a = 1;", "typescript");
     expect(lines[0]).toContainEqual(["keyword", "const"]);
   });
+
+  it("colors the code inside a template literal", async () => {
+    const [line] = await styled("const a = `hi ${name.trim()} \\${no} \\` ${1}`;", "typescript");
+    expect(line.slice(6)).toEqual([
+      ["string", "`hi "], ["operator", "${"], ["default", "name"], ["operator", "."], ["function", "trim"],
+      ["punctuation", "("], ["punctuation", ")"], ["operator", "}"], ["string", " \\${no} \\` "],
+      ["operator", "${"], ["number", "1"], ["operator", "}"], ["string", "`"], ["punctuation", ";"],
+    ]);
+  });
+
+  it("follows nested templates, braces and line breaks", async () => {
+    const lines = await styled("f(`a\n b ${g({ x: `in ${deep} }` })} c\n\n${\n  1 // }\n} end`); const z = 1;", "javascript");
+    expect(lines[0]).toContainEqual(["string", "`a"]);
+    expect(lines[1][0]).toEqual(["string", " b "]);
+    expect(lines[1]).toContainEqual(["function", "g"]);
+    expect(lines[1]).toContainEqual(["string", "`in "]);
+    expect(lines[1]).toContainEqual(["default", "deep"]);
+    expect(lines[1]).toContainEqual(["string", " }`"]);
+    expect(lines[1].at(-1)).toEqual(["string", " c"]);
+    expect(lines[2]).toEqual([]);
+    expect(lines[4]).toContainEqual(["comment", "// }"]);
+    expect(lines[5].slice(0, 2)).toEqual([["operator", "}"], ["string", " end`"]]);
+    expect(lines[5]).toContainEqual(["keyword", "const"]);
+  });
+
+  it("starts no template at a backtick in a string, comment or regular expression", async () => {
+    for (const code of ["'`'", '"`"', "/`/g", "/[/`]/", "1 // `", "1 /* ` */"]) {
+      const lines = await styled(`let a = ${code}\nconst b = 1;`, "typescript");
+      expect(lines[1]).toContainEqual(["keyword", "const"]);
+    }
+  });
+
+  it("finds a template after a division, an apostrophe or an address in JSX", async () => {
+    for (const code of ["a / b / `x`", "<p>don't {`x`}</p>", "<p>http://a.b {`x`}</p>", "<br /> + `x`"]) {
+      const lines = await styled(`${code}\nconst b = 1;`, "typescript");
+      expect(lines[0]).toContainEqual(["string", "`x`"]);
+      expect(lines[1]).toContainEqual(["keyword", "const"]);
+    }
+  });
+
+  it("keeps an apostrophe in JSX text on its own line", async () => {
+    const lines = await styled("<p>don't</p>\nconst b = 1;", "typescript");
+    expect(lines[1]).toContainEqual(["keyword", "const"]);
+  });
+
+  it("colors a template that is still being typed, and one in Markdown", async () => {
+    expect((await styled("a = `x ${b", "typescript"))[0].at(-1)).toEqual(["default", "b"]);
+    expect((await styled("a = `x", "typescript"))[0].at(-1)).toEqual(["string", "`x"]);
+    expect((await styled("```ts\n`x ${b}`\n```"))[1]).toContainEqual(["operator", "${"]);
+  });
 });
