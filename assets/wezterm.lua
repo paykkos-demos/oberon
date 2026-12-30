@@ -12,6 +12,7 @@ config.initial_rows = 45
 config.window_padding = { left = 0, right = 0, top = 0, bottom = 0 }
 config.colors = { background = '#1a1b26' }
 config.enable_tab_bar = false
+config.adjust_window_size_when_changing_font_size = false
 config.exit_behavior = 'Close'
 config.window_close_confirmation = 'NeverPrompt'
 config.check_for_updates = false
@@ -37,6 +38,8 @@ local primary = mac and 'CMD' or 'CTRL'
 config.keys = {
   { key = 'v', mods = primary, action = act.PasteFrom 'Clipboard' },
   { key = '=', mods = primary, action = act.IncreaseFontSize },
+  { key = '+', mods = primary, action = act.IncreaseFontSize },
+  { key = '+', mods = primary .. '|SHIFT', action = act.IncreaseFontSize },
   { key = '-', mods = primary, action = act.DecreaseFontSize },
   { key = '0', mods = primary, action = act.ResetFontSize },
 }

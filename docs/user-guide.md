@@ -25,6 +25,19 @@ switching focus.
 Drag the bar between the panels to change their widths. It looks like the background until
 you point at it, then it shows ↔. The width is not kept after you quit.
 
+## Zoom
+
+In the standalone apps, these keys change the size of everything in the window:
+
+| macOS | Linux, Windows | Result |
+|---|---|---|
+| Cmd++ | Ctrl++ | Zoom in |
+| Cmd+- | Ctrl+- | Zoom out |
+| Cmd+0 | Ctrl+0 | Back to the normal size |
+
+The window keeps its size. The zoom is not kept after you quit. In another terminal, use that
+terminal's own zoom keys.
+
 ## File tree
 
 With the mouse:

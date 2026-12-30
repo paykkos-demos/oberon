@@ -75,6 +75,10 @@ code cannot open them: read the file and pass its bytes.
 - `assets/wezterm.lua` holds WezTerm's settings: window size, fonts, keys and mouse. Its
   background must match `palette.background`. WezTerm's own shortcuts are off, except paste,
   text size and the usual Mac ones.
+- Zooming changes WezTerm's text size. `adjust_window_size_when_changing_font_size` is off, so
+  the window keeps its size and Oberon gets more or fewer cells, as in any resize. Zooming in
+  is bound to `=` and to `+`, with and without Shift, because keyboard layouts differ: on a
+  German one, `+` has its own key.
 - `bypass_mouse_reporting_modifiers` is set to a combination nobody presses. By default
   WezTerm keeps Shift+click and Shift+wheel for itself, and Oberon uses both.
 - `hyperlink_rules` is empty. By default WezTerm finds addresses itself and underlines the one
