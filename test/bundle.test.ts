@@ -46,6 +46,14 @@ describe("App with its own terminal", () => {
     const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
     expect(settings).toContain("config.hyperlink_rules = {}");
   });
+
+  it("zooms in on every keyboard layout, without resizing the window", () => {
+    const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
+    for (const keys of ["key = '=', mods = primary,", "key = '+', mods = primary,", "key = '+', mods = primary .. '|SHIFT',"]) {
+      expect(settings).toContain(`{ ${keys} action = act.IncreaseFontSize }`);
+    }
+    expect(settings).toContain("config.adjust_window_size_when_changing_font_size = false");
+  });
 });
 
 describe("onlyArchitecture", () => {
