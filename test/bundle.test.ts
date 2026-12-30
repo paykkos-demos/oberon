@@ -41,6 +41,11 @@ describe("App with its own terminal", () => {
     const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
     expect(settings).toContain(`background = '${palette.background}'`);
   });
+
+  it("leaves underlining links to Oberon", () => {
+    const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
+    expect(settings).toContain("config.hyperlink_rules = {}");
+  });
 });
 
 describe("onlyArchitecture", () => {

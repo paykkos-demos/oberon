@@ -97,9 +97,10 @@ A repaint runs 150 ms after the last edit and covers the whole text. See
 `http`, `https` and `mailto` count, and only in Markdown files (`hasLinks`). The painter
 gives them the `markup.link.url` style on top of the syntax colors.
 
-`useLinks` tracks the link under the pointer and whether Ctrl is held. With both, it adds
-a `markup.link.active` highlight, and releasing the button calls `onOpenLink`. A drag
-does not open a link. `src/app/open-url.ts` passes the address to `open` or `xdg-open`.
+`useLinks` tracks the link under the pointer and whether Ctrl is held. The link gets the
+`markup.link.hover` color, and with Ctrl `markup.link.active`, which adds the underline.
+Releasing the button with Ctrl held calls `onOpenLink`. A drag does not color or open a
+link. Losing the terminal's focus or pressing a key ends the hover until the pointer moves. `src/app/open-url.ts` passes the address to `open` or `xdg-open`.
 
 - **Ctrl on its own** is only reported in a stricter keyboard mode, which can lose
   characters typed with Option. `useModifierReports` turns it on when the pointer enters

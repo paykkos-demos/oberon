@@ -2,8 +2,8 @@ import { findLanguage } from "ts-syntax-highlighter";
 import { findLinks } from "../highlighting/find-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 
-const ACTIVE_LINK_REF = 1;
-const ACTIVE_LINK_PRIORITY = 2;
+const HOVERED_LINK_REF = 1;
+const HOVERED_LINK_PRIORITY = 2;
 
 export interface EditorLink {
   url: string;
@@ -32,11 +32,11 @@ export function linkAt(textarea: IndependentScrollEditor, x: number, y: number):
   return linksInLine(textarea, text, line).find((link) => column >= link.start && column < link.end) ?? null;
 }
 
-export function showActiveLink(textarea: IndependentScrollEditor, link: EditorLink | null, styleId: number | null): void {
-  textarea.removeHighlightsByRef(ACTIVE_LINK_REF);
+export function showLink(textarea: IndependentScrollEditor, link: EditorLink | null, styleId: number | null): void {
+  textarea.removeHighlightsByRef(HOVERED_LINK_REF);
   if (link && styleId !== null) {
     const { line, start, end } = link;
-    textarea.addHighlight(line, { start, end, styleId, priority: ACTIVE_LINK_PRIORITY, hlRef: ACTIVE_LINK_REF });
+    textarea.addHighlight(line, { start, end, styleId, priority: HOVERED_LINK_PRIORITY, hlRef: HOVERED_LINK_REF });
   }
   textarea.requestRender();
 }

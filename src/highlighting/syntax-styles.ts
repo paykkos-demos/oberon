@@ -95,6 +95,7 @@ export const syntaxStyles: Record<string, StyleDefinitionInput> = {
   "markup.link": { fg: token.type },
   "markup.link.label": { fg: token.type },
   "markup.link.url": { fg: token.url },
+  "markup.link.hover": { fg: palette.highlight },
   "markup.link.active": { fg: palette.highlight, underline: true },
   "markup.list": { fg: token.keyword },
   "markup.list.bullet": { fg: token.keyword },

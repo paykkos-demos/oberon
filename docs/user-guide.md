@@ -61,12 +61,12 @@ paste or press a key the editor handles.
 
 ### Links
 
-In Markdown files, web and mail addresses have their own color. Hold Ctrl and point at
-one: it turns orange and gets an underline. Ctrl+click opens it in the browser or mail
+In Markdown files, web and mail addresses have their own color. Point at one and it turns
+orange. Hold Ctrl and it is also underlined. Ctrl+click opens it in the browser or mail
 app. Links to files, such as `docs/a.md`, cannot be opened.
 
-Some terminals only report Ctrl together with the mouse. There the link changes once
-the pointer moves. Terminals usually keep Cmd+click for themselves. In iTerm2, enable
+Some terminals only report Ctrl together with the mouse. There the underline appears
+once the pointer moves. Terminals usually keep Cmd+click for themselves. In iTerm2, enable
 **Settings → Pointer → "Ctrl-click reported to apps, does not open menu"**.
 
 ## Scrolling

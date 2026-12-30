@@ -28,6 +28,7 @@ function urlLook() {
 }
 
 const RESTING = { text: "https://a.b/c", color: [0x73, 0xda, 0xca], underlined: false };
+const HOVERED = { text: "https://a.b/c", color: [0xff, 0x9e, 0x64], underlined: false };
 const ACTIVE = { text: "https://a.b/c", color: [0xff, 0x9e, 0x64], underlined: true };
 
 describe("Links in the editor", () => {
@@ -36,12 +37,14 @@ describe("Links in the editor", () => {
     expect(urlLook()).toEqual(RESTING);
   });
 
-  it("highlights the link when the pointer moves over it with Ctrl held", async () => {
+  it("colors the link under the pointer, and underlines it with Ctrl held", async () => {
     const { x, y } = await open();
     await editor.hover(x + 2, y);
-    expect(urlLook()).toEqual(RESTING);
+    expect(urlLook()).toEqual(HOVERED);
     await editor.hover(x + 3, y, { ctrl: true });
     expect(urlLook()).toEqual(ACTIVE);
+    await editor.hover(x + 2, y);
+    expect(urlLook()).toEqual(HOVERED);
     await editor.hover(x - 3, y, { ctrl: true });
     expect(urlLook()).toEqual(RESTING);
   });
@@ -52,7 +55,7 @@ describe("Links in the editor", () => {
     await editor.sendKeys(CTRL_DOWN);
     expect(urlLook()).toEqual(ACTIVE);
     await editor.sendKeys(CTRL_UP);
-    expect(urlLook()).toEqual(RESTING);
+    expect(urlLook()).toEqual(HOVERED);
   });
 
   it("opens the link on Ctrl+click only", async () => {
@@ -93,6 +96,7 @@ describe("Links in the editor", () => {
     const ctrl = { ctrl: true };
     await editor.press(x, y, ctrl);
     await editor.dragTo(x + 4, y, ctrl);
+    expect(urlLook()).toEqual(RESTING);
     await editor.release(x + 4, y, ctrl);
     expect(editor.calls().onOpenLink).toEqual([]);
     await editor.click(x + 4, y, ctrl);
