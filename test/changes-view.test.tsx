@@ -19,6 +19,9 @@ import { useChangeSelectionStore } from "../src/version-control/change-selection
 import { NO_SELECTION } from "../src/shared/list-selection";
 import { createTempProject } from "./utils/temp-project";
 
+/** The 24 rows of the window without the status bar, the frame and the margins. */
+const VISIBLE_ROWS = 19;
+
 describe("ChangesView", () => {
   let project: string;
   let setup: TestRendererSetup;
@@ -151,7 +154,7 @@ describe("ChangesView", () => {
 
   it("scrolls to the cursor when it moves out of view", async () => {
     for (let i = 100; i < 200; i++) write(`f${i}.txt`);
-    await waitFor(() => view().length === 21);
+    await waitFor(() => view().length === VISIBLE_ROWS);
     await clickRow("f100.txt");
     act(() => setup.mockInput.pressKey("END"));
     await settle();
@@ -190,12 +193,12 @@ describe("ChangesView", () => {
 
   it("scrolls through a long list to its end", async () => {
     for (let i = 100; i < 300; i++) write(`f${i}.txt`);
-    await waitFor(() => view().length === 21);
+    await waitFor(() => view().length === VISIBLE_ROWS);
     for (let i = 0; i < 220; i++) await setup.mockMouse.scroll(20, 10, "down");
     await settle();
     await settle();
     expect(view().at(-1)).toContain("f299.txt U");
-    expect(view()).toHaveLength(21);
+    expect(view()).toHaveLength(VISIBLE_ROWS);
     for (let i = 0; i < 220; i++) await setup.mockMouse.scroll(20, 10, "up");
     await settle();
     await settle();

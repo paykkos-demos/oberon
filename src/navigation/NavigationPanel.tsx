@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { palette } from "../shared/theme";
+import type { ActivityBadgeProps } from "./ActivityBadge";
 import { NAVIGATION_TABS, type NavigationTabId } from "./navigation-tabs";
 import { NavigationTab, TAB_WIDTH } from "./NavigationTab";
 
 const BORDER_WIDTH = 2;
+/** The empty cells on all sides of a tab's content, also beside its scrollbar. */
+const CONTENT_MARGIN = 1;
 /** The width while no tab is active, and only the tabs are shown. */
 export const COLLAPSED_WIDTH = TAB_WIDTH + BORDER_WIDTH;
 
@@ -15,6 +18,8 @@ export interface NavigationPanelProps {
   onSelect: () => void;
   /** The number of changed files, shown on the version control tab. */
   changeCount: number;
+  /** What the agent is doing, shown on its tab. */
+  agentActivity: ActivityBadgeProps["activity"] | null;
   /** The content of the tabs. All of it stays mounted, so each keeps its scroll position while another is shown. */
   contents: Record<NavigationTabId, ReactNode>;
 }
@@ -26,6 +31,7 @@ export function NavigationPanel({
   onToggle,
   onSelect,
   changeCount,
+  agentActivity,
   contents,
 }: NavigationPanelProps) {
   const surface = focused ? palette.surfaceFocus : palette.panel;
@@ -56,12 +62,21 @@ export function NavigationPanel({
             tab={tab}
             active={tab.id === activeTab}
             count={tab.id === "version-control" ? changeCount : 0}
+            activity={tab.id === "agent" ? agentActivity : null}
             onPress={() => onToggle(tab.id)}
           />
         ))}
       </box>
       {NAVIGATION_TABS.map(({ id }) => (
-        <box key={id} flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={id === activeTab}>
+        <box
+          key={id}
+          flexGrow={1}
+          flexShrink={1}
+          flexBasis={0}
+          minWidth={0}
+          padding={CONTENT_MARGIN}
+          visible={id === activeTab}
+        >
           {contents[id]}
         </box>
       ))}

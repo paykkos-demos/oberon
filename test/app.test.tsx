@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { primaryKeyName } from "../src/shared/primary-modifier";
 import path from "node:path";
 import { act } from "react";
 import { rgbToHex } from "@opentui/core";
@@ -91,7 +92,7 @@ describe("App", () => {
   it("shows the key commands in both menus, in their own color", async () => {
     await click(3, 0);
     const lines = frame().split("\n");
-    expect(lines[2]).toContain(`│ Open Folder   ${primary}+O`);
+    expect(lines[2]).toContain(`│ Open Folder   ${primaryKeyName()}+O`);
     expect(lines[3]).toMatch(new RegExp(`│ Exit +${primary}\\+W *│`));
     const colorOf = (y: number, text: string) =>
       rgbToHex(setup.captureSpans().lines[y].spans.find((span) => span.text.includes(text))!.fg).toLowerCase();

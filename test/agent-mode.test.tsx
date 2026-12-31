@@ -6,6 +6,7 @@ import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { NO_CONNECTION, useAgentStore } from "../src/agent/agent-store";
+import { NO_CONVERSATION, useConversationStore } from "../src/agent/conversation-store";
 import { DEFAULT_INPUT_HEIGHT, useInputHeightStore } from "../src/agent/input-height-store";
 import { useModelMenuStore } from "../src/agent/model-menu-store";
 import { App } from "../src/app/App";
@@ -89,6 +90,7 @@ describe("agent mode", () => {
     useModelMenuStore.setState({ open: false });
     useInputHeightStore.setState({ inputHeight: DEFAULT_INPUT_HEIGHT });
     useAgentStore.setState({ ...NO_CONNECTION, connect });
+    useConversationStore.setState(NO_CONVERSATION);
     useNavigationStore.setState({ activeTab: "files", lastTab: "files" });
     useEditorStore.getState().closeAll();
   });
@@ -294,6 +296,31 @@ describe("agent mode", () => {
       await settle();
       expect(inputTop()).toBe(13);
     });
+  });
+
+  it("keeps the input in place when the width changes after a conversation", async () => {
+    await clickTab(3);
+    act(() => useConversationStore.setState({
+      items: [
+        { kind: "user", id: "1", text: "hello" },
+        { kind: "text", id: "2", text: "Hello! How can I help you with this project? ".repeat(3), isDone: true },
+      ],
+    }));
+    await settle();
+    expect(inputTop()).toBe(32 - 1 - 6);
+    let bar = DEFAULT_NAVIGATION_WIDTH;
+    for (const x of [bar + 1, 80, 90, 40, 30]) {
+      await setup.mockMouse.drag(bar, 10, x, 10);
+      await settle();
+      bar = useNavigationWidthStore.getState().navigationWidth;
+      expect(bar).toBe(x);
+      expect(inputTop()).toBe(32 - 1 - 6);
+    }
+    await clickTab(3);
+    expect(inputTop()).toBe(32 - 1 - 6);
+    setup.resize(90, 28);
+    await settle();
+    expect(inputTop()).toBe(28 - 1 - 6);
   });
 
   it("has a button at the lower right of the input, which the text never reaches", async () => {

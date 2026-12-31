@@ -184,7 +184,9 @@ a known bug.
   Elsewhere, `useCommandKey` takes it from the keyboard, if the terminal reports the key on its own.
   The [bundled terminal](standalone-apps.md#the-bundled-terminal) does.
 - **Most terminals keep keys with Cmd.** Cmd+W closes their tab or window, which sends `SIGHUP`, so
-  Oberon quits that way too. The bundled terminal sends Cmd+W to Oberon.
+  Oberon quits that way too. iTerm2 opens its profiles with Cmd+O.
+  The bundled terminal sends both to Oberon. `primaryKeyName` returns the modifier that a menu should name:
+  Cmd in the bundled terminal, Ctrl in others.
 - For these reasons, Ctrl also works on macOS for clicks and for selecting everything. It does not
   quit there, because Ctrl+W deletes a word.
 

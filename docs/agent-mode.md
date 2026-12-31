@@ -22,6 +22,8 @@ output and input panels replace the code editor.
 | `AnswerText.tsx`, `Thoughts.tsx` | Colored text, and the hidden reasoning |
 | `PermissionView.tsx`, `QuestionView.tsx`, `ChoiceRow.tsx` | What the agent asks, and one option |
 | `PromptInput.tsx` | The text element of the input, its placeholder and the button |
+| `agent-activity.ts` | What the agent is doing, for the [sign on its tab](navigation-panel.md#agent-activity) |
+| `use-shift-held.ts` | Whether Shift is held on its own |
 | `input-height-store.ts` | The height of the input, and its limits |
 
 `AgentTab` and `AgentArea` in `src/app/` connect the tab and the panels to the stores.
@@ -101,7 +103,15 @@ the navigation panel is collapsed. The editor and `AgenticView` both stay mounte
 - The [bar between them](architecture.md#panel-sizes) changes the height of the input, which starts with four lines. The output takes the
   rest. `fitInputHeight` limits a drag, so that the output keeps three lines and the input four. In a low window,
   the layout shrinks the input to the same limits, and the chosen height comes back with the space.
-- The button is at the lower right of the input. The scrollbar is between it and the text.
+- `AgenticView` has `flexBasis={0}`, so its height comes from the window. Otherwise, a change of the width would size it by the
+  conversation and push the input out of the window.
+- Enter makes a new line. Shift+Enter presses the button, whether it is Send or Stop, in terminals that tell it from Enter.
+- While the input has the focus, Shift gives the button the orange frame (`useShiftHeld`). Shift on its own is only reported in the
+  stricter keyboard mode of [the links](code-editor.md#links), which can lose characters typed with Option. So any key turns the mode
+  off, and it comes back 400 ms after a key that is never typed with Option. While typing, Shift does not count.
+- The button is at the lower right of the input.
+- `WorkingLight` (in `src/shared/`) runs back and forth in the free row above the button while the agent works, but not while it waits for the user. It
+  is only mounted then, so nothing is redrawn at other times. The scrollbar is between it and the text.
 - The input is an `IndependentScrollEditor` without highlighting. Its lines wrap, so it needs no
   horizontal scrollbar: `contentWidth` is 0 then.
 - With wrapped lines, the row of the caret on screen differs from its row in the text.

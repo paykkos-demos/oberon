@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { primaryName } from "../shared/primary-modifier";
+import { primaryKeyName, primaryName } from "../shared/primary-modifier";
 import { clampHighlight, wrapHighlight } from "./highlight";
 import type { MenuEntry } from "./menu-width";
 
@@ -11,7 +11,7 @@ export interface MenuItem extends MenuEntry {
 
 /** `menuItemForKey` handles the keys named here. */
 export const MENU_ITEMS: readonly MenuItem[] = [
-  { id: "open-folder", label: "Open Folder", keys: `${primaryName()}+O` },
+  { id: "open-folder", label: "Open Folder", keys: `${primaryKeyName()}+O` },
   { id: "exit", label: "Exit", keys: `${primaryName()}+W` },
 ];
 

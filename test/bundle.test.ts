@@ -53,12 +53,14 @@ describe("App with its own terminal", () => {
     expect(settings).toContain(`background = '${palette.background}'`);
   });
 
-  it("reports Ctrl and Cmd on their own on macOS, where WezTerm does not", () => {
+  it("reports Shift, Ctrl and Cmd on their own on macOS, where WezTerm does not", () => {
     const settings = fs.readFileSync(path.join(import.meta.dir, "../assets/wezterm.lua"), "utf8");
     expect(settings).toContain("wezterm.on('update-status'");
+    expect(settings).toContain("name = 'SHIFT', press = '\\x1b[57441;2u', release = '\\x1b[57441;1:3u'");
     expect(settings).toContain("name = 'CTRL', press = '\\x1b[57442;5u', release = '\\x1b[57442;1:3u'");
     expect(settings).toContain("name = 'SUPER', press = '\\x1b[57444;9u', release = '\\x1b[57444;1:3u'");
     expect(settings).toContain("{ key = 'w', mods = 'CMD', action = act.SendString '\\x1b[119;9u' }");
+    expect(settings).toContain("{ key = 'o', mods = 'CMD', action = act.SendString '\\x1b[111;9u' }");
   });
 
   it("leaves underlining links to Oberon", () => {

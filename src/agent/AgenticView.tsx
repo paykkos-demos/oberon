@@ -4,6 +4,7 @@ import { DIVIDER_SIZE } from "../shared/layout";
 import { PanelDivider } from "../shared/PanelDivider";
 import { AgentPanel } from "./AgentPanel";
 import { fitInputHeight, MIN_INPUT_HEIGHT, MIN_OUTPUT_HEIGHT } from "./input-height-store";
+import { isWaitingForUser } from "./open-requests";
 import { Output } from "./Output";
 import type { OutputItem } from "./output-items";
 import { PromptInput } from "./PromptInput";
@@ -31,7 +32,7 @@ const isInProgress = (item: OutputItem | undefined) =>
     ? !item.isDone
     : item?.kind === "tool"
       ? item.status === "running"
-      : (item?.kind === "permission" && item.decision === null) || (item?.kind === "question" && item.status === "open");
+      : item !== undefined && isWaitingForUser(item);
 
 /** Replaces the code editor in agent mode: the output of the agent, and the input below it. */
 export function AgenticView(props: AgenticViewProps) {
@@ -48,7 +49,7 @@ export function AgenticView(props: AgenticViewProps) {
   };
 
   return (
-    <box ref={viewRef} flexDirection="column" width={width} flexGrow={1} flexShrink={1} minHeight={0}>
+    <box ref={viewRef} flexDirection="column" width={width} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
       <AgentPanel label="output" focused={isOutputFocused} minHeight={MIN_OUTPUT_HEIGHT} onSelect={selectOutput}>
         <Output
           items={items}
@@ -69,6 +70,7 @@ export function AgenticView(props: AgenticViewProps) {
           focused={isInputFocused}
           isConnected={props.isConnected}
           isRunning={isRunning}
+          isWorking={isRunning && !items.some(isWaitingForUser)}
           isAsked={props.isAsked}
           onSubmit={props.onSubmit}
           onStop={props.onStop}

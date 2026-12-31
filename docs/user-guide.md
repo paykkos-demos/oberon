@@ -77,8 +77,10 @@ As long as you are in agent mode, an **output** and an **input** panel replace t
 the content of the tab. Go to another tab to see your files again. Drag the bar between
 them to change their heights. 
 
-Write into the input and press Enter or **Send**. Shift+Enter makes a new line. While the agent works, the button is
-**Stop**. The output shows
+Write into the input and press **Send**. Enter makes a new line. Shift+Enter presses the button, which turns orange while
+you hold Shift. While the agent works, a blue light
+runs above the button, which is **Stop** then. The light is also on the icon of the agent tab, so you see it from the other
+tabs. An orange **?** there means that the agent waits for you, and a red **!** that something went wrong. The output shows
 
 - your messages, on a dark background, and the answers,
 - **Thoughts**, which you can click to read,
@@ -225,12 +227,12 @@ long as the button is held.
 Click **File** at the top left. The menus show the key commands next to their entries.
 The rest of the app is dimmed while a menu or a tooltip is open.
 
-- **Open Folder** (Cmd+O on macOS, Ctrl+O elsewhere) shows the system's folder picker, closes all tabs and opens the
+- **Open Folder** (Ctrl+O, in the macOS app also Cmd+O) shows the system's folder picker, closes all tabs and opens the
   chosen folder. It works on macOS, and on Linux with `zenity` installed.
 - **Exit** (Cmd+W on macOS, Ctrl+W elsewhere) quits.
 
-Use Up, Down, Enter and Escape, or the mouse. In iTerm2, use Ctrl+O, because it keeps Cmd+O for
-itself.
+Use Up, Down, Enter and Escape, or the mouse. Terminals such as iTerm2 keep Cmd+O for
+themselves, so the menu shows Ctrl+O there.
 
 ## Current limits
 
