@@ -39,12 +39,12 @@ export function ConnectionView(props: ConnectionViewProps) {
       )}
       {model && <ModelField value={model.name} open={isMenuOpen} onOpen={onOpenMenu} />}
       {model && (
-        <box flexDirection="row" flexShrink={0}>
+        <box flexDirection="row" flexShrink={0} justifyContent="center">
           <Button label="Reset session" disabled={!canReset} onActivate={onReset} />
         </box>
       )}
       {(status === "disconnected" || problem !== null) && (
-        <box flexDirection="row" flexShrink={0}>
+        <box flexDirection="row" flexShrink={0} justifyContent="center">
           <Button label="Try to connect" onActivate={onConnect} />
         </box>
       )}

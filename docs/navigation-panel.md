@@ -77,4 +77,6 @@ is shown.
 
 The panel leaves one empty cell on all sides of every content (`CONTENT_MARGIN` in `src/shared/layout.ts`), so the scrollbar does not touch the frame.
 
+A button that has a row of its own is centered in it.
+
 `contents` needs a component for every tab.

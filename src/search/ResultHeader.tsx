@@ -21,7 +21,7 @@ export function ResultHeader({ summary, hasError, hasResults, areAllCollapsed, o
         {summary}
       </text>
       {hasResults && (
-        <box flexDirection="row" flexShrink={0} justifyContent="flex-end">
+        <box flexDirection="row" flexShrink={0} justifyContent="center">
           <IconButton
             // The same arrows as in the rows of the files.
             icon={areAllCollapsed ? "▸▸" : "▾▾"}

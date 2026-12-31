@@ -52,7 +52,7 @@ export function SearchForm(props: SearchFormProps) {
         />
       </SearchField>
       {/* Each row is above the ones after it, because its tooltips reach over them. */}
-      <box flexDirection="row" flexShrink={0} justifyContent="flex-end" zIndex={1}>
+      <box flexDirection="row" flexShrink={0} justifyContent="center" zIndex={1}>
         <IconButton
           icon="···"
           label="Toggle search details"
