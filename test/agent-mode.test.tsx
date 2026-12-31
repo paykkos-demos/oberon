@@ -335,7 +335,7 @@ describe("agent mode", () => {
     await settle();
     expect(row()).toMatch(/│ {3}Send {3}│ │$/);
     for (const line of lines().slice(inputTop() + 1, inputTop() + 5)) expect(line.slice(left)).not.toContain("w");
-    expect(lines()[inputTop() + 2].slice(0, left)).toMatch(/words.*▲ $/);
+    expect(lines()[inputTop() + 1].slice(0, left)).toMatch(/words.*▲ $/);
   });
 
   it("shows an example in the input until something is typed", async () => {

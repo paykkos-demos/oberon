@@ -4,9 +4,6 @@ import { setPointer } from "./mouse-pointer";
 import { partAt } from "./scroll-bar-element";
 import { useBarOptions } from "./use-bar-options";
 
-/** The empty cells at both ends of every scrollbar. */
-const BAR_MARGIN = 1;
-
 interface ScrollAreaProps {
   verticalBarRef: RefObject<ScrollBarRenderable | null>;
   horizontalBarRef: RefObject<ScrollBarRenderable | null>;
@@ -51,7 +48,6 @@ export function ScrollArea({
           orientation="horizontal"
           showArrows
           height={1}
-          marginX={BAR_MARGIN}
           flexShrink={0}
           onChange={onScrollHorizontal}
           {...options.horizontal}
@@ -62,7 +58,6 @@ export function ScrollArea({
         orientation="vertical"
         showArrows
         width={1}
-        marginY={BAR_MARGIN}
         flexShrink={0}
         onChange={onScrollVertical}
         {...options.vertical}
