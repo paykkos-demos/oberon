@@ -1,0 +1,108 @@
+# Agent mode
+
+The agent tab connects Oberon to [opencode](https://opencode.ai). While it is the last pressed tab, the
+output and input panels replace the code editor.
+
+| File in `src/agent/` | Role |
+|---|---|
+| `find-opencode.ts` | Where to look for the program |
+| `opencode-server.ts` | Starts the server and sends requests to it |
+| `load-models.ts` | Reads the models |
+| `agent-store.ts` | The connection, the models and the chosen one |
+| `agent-events.ts` | The events of the server that are used |
+| `conversation-store.ts` | The conversation: sending, stopping and answering |
+| `agent-session.ts`, `session-permissions.ts` | Creating and deleting the session, and what it may do without asking |
+| `open-requests.ts`, `permission-text.ts` | What the agent waits for, and the text of the modal |
+| `output-items.ts` | Turns events into the parts of the output |
+| `question.ts` | The fields of a question, and which one comes next |
+| `ConnectionView.tsx` | The content of the tab |
+| `ModelField.tsx`, `ModelMenu.tsx`, `model-menu-store.ts` | The dropdown and its list |
+| `AgenticView.tsx`, `AgentPanel.tsx` | Both panels, and the frame of one |
+| `Output.tsx`, `OutputEntry.tsx` | The scrolling output, and one part of it |
+| `AnswerText.tsx`, `Thoughts.tsx` | Colored text, and the hidden reasoning |
+| `PermissionView.tsx`, `QuestionView.tsx`, `ChoiceRow.tsx` | What the agent asks, and one option |
+| `PromptInput.tsx` | The text element of the input, its placeholder and the button |
+| `input-height-store.ts` | The height of the input, and its limits |
+
+`AgentTab` and `AgentArea` in `src/app/` connect the tab and the panels to the stores.
+
+## Connection
+
+Oberon starts its own server with `opencode serve --stdio` on a free port of this computer. It does not use
+opencode's background service, which other programs share. This was tested with opencode 2.6.7.
+
+- **It ends with Oberon.** With `--stdio`, the server ends when its input closes, so it does not even outlive a
+  crash. `shutdown` ends it with `disconnectAgent`.
+- **It has a password.** Each start makes a new one and passes it in `OPENCODE_SERVER_PASSWORD`. Without it,
+  every program on the computer could use the server.
+- The first line of its output is JSON with the address. If it ends before, the last line of its errors is
+  shown.
+- `INSTALL_FOLDERS` are searched after `PATH`. An app that was not started from a shell has a short `PATH`. It
+  also lacks variables that are only set in the shell, such as API keys.
+
+`AgentTab` connects when agent mode is first opened for a folder. A failed attempt is not repeated until
+**Try to connect** is pressed. Each attempt has an `AbortController`: a newer attempt aborts the older one, which
+ends its server and drops its answers.
+
+## Models
+
+The server has no models right after its start and fills the list a moment later. `loadModels` asks until
+two answers in a row have the same number, for up to 8 seconds. The chosen model is the one from before,
+or else the one that opencode is configured to use.
+
+OpenTUI's select element has no hover effect, so the dropdown is built by hand. `ModelMenu` is part of
+`CodeTreeView`, or the panels would be drawn over it. It shows up to 12 models and scrolls to the highlighted
+one. The keys are those of the [other menus](architecture.md#keyboard).
+
+## Conversation
+
+The first message creates a session of opencode with the chosen model. Later ones set the model again, because it may have
+changed. Another folder starts a new conversation. After a reconnect in the same folder, the session goes on.
+
+`subscribe` reads the events of the server (`/api/event`). It starts before the first message, because events
+are not repeated. `applyEvent` turns each into a change of the list of `OutputItem`s, so the output is never
+read again as a whole. An `ended` event has the full text and replaces what the deltas had built.
+
+- **Permissions and questions** wait for the user, and the agent waits with them. `updateQuestion` sends a form
+  once its last field is answered. Agents started by the agent have sessions of their own: their text is left out, but
+  their questions are shown, or they would wait forever.
+- A field that takes text is answered in the input. `submit` checks for one before it sends a message.
+- When the agent stops, `settle` closes everything that is still open.
+
+### Permissions
+
+opencode edits files and runs commands without asking by default. `askBeforeChanges` takes the rules of the agent and
+turns every "allow" into "ask", except for the actions in `HARMLESS`. Shell commands and unknown tools ask too, because they can
+change files. Rules that forbid something stay. The session passes its rules on to the agents that it starts.
+
+`Modals` in `src/app/` shows the request in a [modal](architecture.md#modals). **Allow** is disabled by `CAN_ALLOW`, because changes are
+not supported yet. A denial has a message for the agent, so that it goes on without the change. Without one, it would stop.
+If the answer cannot be sent, the request counts as closed, or the modal would lock the app.
+
+### Reset
+
+There is one session at a time. **Reset session** in the tab asks in a modal, then stops the agent, deletes the session in opencode
+and empties the output. The next message creates a new session. Late events of the old one are ignored.
+
+### Colors and scrolling
+
+OpenTUI's Markdown element is [left out of the apps](standalone-apps.md), so `coloredText` colors answers with the
+[highlighter of the editor](syntax-highlighting.md). Markdown keeps its marks, as in the editor.
+
+The scroll box follows new text at its end by itself (`stickyScroll`), until the user scrolls up.
+
+## Output and input
+
+`isAgentMode` in the navigation store decides which side is shown. It uses `lastTab`, so agent mode stays on while
+the navigation panel is collapsed. The editor and `AgenticView` both stay mounted and only change their
+`visible`, so text, caret and scroll position survive.
+
+- Both are panels of their own in the focus store: `agent-output` and `agent-input`.
+- The [bar between them](architecture.md#panel-sizes) changes the height of the input, which starts with four lines. The output takes the
+  rest. `fitInputHeight` limits a drag, so that the output keeps three lines and the input four. In a low window,
+  the layout shrinks the input to the same limits, and the chosen height comes back with the space.
+- The button is at the lower right of the input. The scrollbar is between it and the text.
+- The input is an `IndependentScrollEditor` without highlighting. Its lines wrap, so it needs no
+  horizontal scrollbar: `contentWidth` is 0 then.
+- With wrapped lines, the row of the caret on screen differs from its row in the text.
+  `_isWrappedCaretVisible` therefore compares its offset with the start of the first visible row.

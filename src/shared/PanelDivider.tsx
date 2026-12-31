@@ -1,15 +1,18 @@
 import { useRef, useState } from "react";
 import type { MouseEvent } from "@opentui/core";
-import { DIVIDER_WIDTH } from "../shared/layout";
-import { resizePointer } from "../shared/mouse-pointer";
-import { palette } from "../shared/theme";
+import { DIVIDER_SIZE } from "./layout";
+import { sidewaysResizePointer, upDownResizePointer } from "./mouse-pointer";
+import { palette } from "./theme";
 
 interface PanelDividerProps {
-  /** Called with the pointer's column while the bar is dragged. */
-  onDrag: (x: number) => void;
+  /** A vertical bar is between a left and a right panel, a horizontal one between an upper and a lower. */
+  orientation: "vertical" | "horizontal";
+  /** Called while the bar is dragged, with the pointer's column for a vertical bar, or its row for a horizontal one. */
+  onDrag: (position: number) => void;
 }
 
-export function PanelDivider({ onDrag }: PanelDividerProps) {
+export function PanelDivider({ orientation, onDrag }: PanelDividerProps) {
+  const isVertical = orientation === "vertical";
   const [hovered, setHovered] = useState(false);
   const draggingRef = useRef(false);
 
@@ -25,22 +28,23 @@ export function PanelDivider({ onDrag }: PanelDividerProps) {
       event.preventDefault();
     }
     // Selecting text across the bar also sends it drag events.
-    if (event.type === "drag" && draggingRef.current) onDrag(event.x);
+    if (event.type === "drag" && draggingRef.current) onDrag(isVertical ? event.x : event.y);
     if (event.type === "up") draggingRef.current = false;
   };
 
   return (
     <box
-      ref={resizePointer}
-      width={DIVIDER_WIDTH}
-      height="100%"
+      ref={isVertical ? sidewaysResizePointer : upDownResizePointer}
+      width={isVertical ? DIVIDER_SIZE : "100%"}
+      height={isVertical ? "100%" : DIVIDER_SIZE}
       flexShrink={0}
       justifyContent="center"
+      alignItems="center"
       backgroundColor={hovered ? palette.surfaceHover : palette.background}
       onMouse={handleMouse}
     >
       <text fg={palette.text} selectable={false}>
-        {hovered ? "↔" : " "}
+        {hovered ? (isVertical ? "↔" : "↕") : " "}
       </text>
     </box>
   );

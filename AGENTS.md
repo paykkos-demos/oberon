@@ -11,6 +11,7 @@
   line-number gutter.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
 - `docs/search.md` — searching the text of all files, the search fields and the results.
+- `docs/agent-mode.md` — the connection to opencode, choosing a model, the conversation, the output and the input.
 - `docs/version-control.md` — reading the git status, and the list of changed files.
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
@@ -27,7 +28,7 @@ same change, so the docs always describe what the code actually does.
 ## Code structure
 
 The app is built on **OpenTUI** (`@opentui/core` / `@opentui/react`). Code is grouped by
-feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
+feature under `src/`: `agent`, `app`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
 `menus`, `navigation`, `search`, `shared`, `version-control`, `welcome`. The file tables in `docs/` say what each file does.
 
 - **Keep files small.** One job per file, under about 150 lines, so a small model can
@@ -44,7 +45,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
   store per concern. A component never keeps its own copy.
 - Transient state (hover, drag, timers, scroll mirrors) stays local to the component.
 - `NavigationPanel`, `FileTree`, `SearchView`, `ChangesView` and `CodeEditorPanel` are driven by props from
-  `CodeTreeView` or `SearchTab` and report through callbacks. The only store they may read is the repaint counter.
+  `CodeTreeView`, `EditorArea` or `SearchTab` and report through callbacks. The only store they may read is the repaint counter.
 
 ### Focus
 - The focus store is the only source of focus, and only a panel's `onSelect` changes it.
@@ -53,6 +54,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
 - Menus are overlays, not panels. Opening, using or closing one never changes focus.
 - While a menu is open, it owns the keyboard.
 - Every overlay calls `useOverlay`, so that the rest of the app is dimmed.
+- A modal is an overlay that only its own buttons close. Use `Modal` from `src/shared/`, and show it in `Modals`.
 
 ### Colors and hover
 - All interface colors come from `palette` in `src/shared/theme.ts`. Focused and
@@ -62,7 +64,7 @@ feature under `src/`: `app`, `editor`, `file-tree`, `highlighting`, `icons`, `la
 - A scrollbar's hovered thumb or arrow takes `palette.highlight`, in both focus states.
   Without hover, thumbs and arrows never share the track's color.
 - The mouse pointer follows one rule, set with the refs in `src/shared/mouse-pointer.ts`: a hand over
-  everything that can be clicked, a resize pointer over the panel bar, a text pointer inside the code
+  everything that can be clicked, a resize pointer over the bars between panels, a text pointer inside the code
   editor and text fields, and the regular arrow elsewhere, also over file and folder rows. New elements follow it too.
 - Every scrolling panel uses `ScrollArea` from `src/shared/`, so all scrollbars look the same and
   leave one cell empty at both ends. Do not use the bars of a `<scrollbox>`.

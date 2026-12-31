@@ -6,6 +6,7 @@ const ITERM_NAMES: Partial<Record<MousePointerStyle, string>> = {
   pointer: "hand2",
   text: "xterm",
   "ew-resize": "sb_h_double_arrow",
+  "ns-resize": "sb_v_double_arrow",
 };
 
 const isITerm = () => process.env.TERM_PROGRAM === "iTerm.app";

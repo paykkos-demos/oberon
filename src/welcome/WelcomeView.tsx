@@ -1,6 +1,6 @@
 import { useTerminalDimensions } from "@opentui/react";
 import { palette } from "../shared/theme";
-import { Button } from "./Button";
+import { Button } from "../shared/Button";
 import { PANEL_GAP, PANEL_PADDING_X, PANEL_PADDING_Y, welcomeLayout } from "./welcome-layout";
 import { WelcomeScene } from "./WelcomeScene";
 

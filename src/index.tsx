@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
+import { disconnectAgent } from "./agent/agent-store";
 import { App } from "./app/App";
 import { moveToOwnTerminal } from "./app/own-terminal";
 import { restorePointer } from "./app/show-pointer";
@@ -24,6 +25,7 @@ async function main() {
     if (closing) return;
     closing = true;
     stopLanguageServer();
+    disconnectAgent();
     try {
       root.unmount();
     } finally {

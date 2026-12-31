@@ -95,7 +95,7 @@ describe("onlyArchitecture", () => {
 
   it("patches the terminal to know the pointer names of OpenTUI and iTerm2", () => {
     const patch = fs.readFileSync(PATCH, "utf8");
-    for (const names of ['"pointer" | "hand" | "hand1" | "hand2"', '"text" | "xterm"', '"ew-resize"', '"sb_h_double_arrow"']) {
+    for (const names of ['"pointer" | "hand" | "hand1" | "hand2"', '"text" | "xterm"', '"ew-resize"', '"sb_h_double_arrow"', '"ns-resize"', '"sb_v_double_arrow"']) {
       expect(patch).toContain(names);
     }
   });

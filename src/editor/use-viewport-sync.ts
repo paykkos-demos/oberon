@@ -28,7 +28,7 @@ export function useViewportSync(
     syncingRef.current = true;
     try {
       syncBar(verticalBarRef.current, total, height, offsetY);
-      syncBar(horizontalBarRef.current, view.getLogicalLineInfo().lineWidthColsMax, width, offsetX);
+      syncBar(horizontalBarRef.current, textareaRef.current?.contentWidth() ?? 0, width, offsetX);
     } finally {
       syncingRef.current = false;
     }

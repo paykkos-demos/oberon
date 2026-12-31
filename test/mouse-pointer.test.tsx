@@ -4,6 +4,7 @@ import path from "node:path";
 import { act } from "react";
 import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import { useAgentStore } from "../src/agent/agent-store";
 import { App } from "../src/app/App";
 import { restorePointer } from "../src/app/show-pointer";
 import { useNavigationWidthStore } from "../src/app/navigation-width-store";
@@ -101,6 +102,23 @@ describe("mouse pointer", () => {
     expect(pointer).toBe("ew-resize");
     await setup.mockMouse.release(DEFAULT_NAVIGATION_WIDTH, 10);
     expect(await over({ x: 80, y: 10 })).toBe("text");
+  });
+
+  it("points up and down on the bar in agent mode, and is a text cursor in the input", async () => {
+    const { connect } = useAgentStore.getState();
+    act(() => {
+      useAgentStore.setState({ connect: () => Promise.resolve() });
+      useNavigationStore.setState({ activeTab: "agent" });
+    });
+    await settle();
+    const top = lines().findIndex((line) => line.includes(" input "));
+    expect(await over({ x: 80, y: top - 1 })).toBe("ns-resize");
+    expect(await over({ x: 80, y: top + 2 })).toBe("text");
+    expect(await over({ x: 80, y: top - 5 })).toBe("default");
+    act(() => {
+      useNavigationStore.setState({ activeTab: "files" });
+      useAgentStore.setState({ connect });
+    });
   });
 
   it("is a text cursor in the search fields, and a hand on their buttons and the results", async () => {

@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { handPointer } from "../shared/mouse-pointer";
-import { palette } from "../shared/theme";
+import { arrowPointer, handPointer } from "./mouse-pointer";
+import { palette } from "./theme";
 
 export interface ButtonProps {
   label: string;
   onActivate: () => void;
   focused?: boolean;
+  disabled?: boolean;
 }
 
-export function Button({ label, onActivate, focused = false }: ButtonProps) {
-  const [hovered, setHovered] = useState(false);
+export function Button({ label, onActivate, focused = false, disabled = false }: ButtonProps) {
+  const [isPointedAt, setPointedAt] = useState(false);
+  const hovered = isPointedAt && !disabled;
 
   const borderColor = focused ? palette.highlight : palette.borderDim;
   const backgroundColor = hovered
@@ -17,11 +19,11 @@ export function Button({ label, onActivate, focused = false }: ButtonProps) {
     : focused
       ? palette.surfaceFocus
       : palette.panel;
-  const fg = focused || hovered ? palette.text : palette.textDim;
+  const fg = disabled ? palette.muted : focused || hovered ? palette.text : palette.textDim;
 
   return (
     <box
-      ref={handPointer}
+      ref={disabled ? arrowPointer : handPointer}
       border
       borderStyle="rounded"
       borderColor={borderColor}
@@ -32,9 +34,9 @@ export function Button({ label, onActivate, focused = false }: ButtonProps) {
       flexShrink={0}
       justifyContent="center"
       alignItems="center"
-      onMouseOver={() => setHovered(true)}
-      onMouseOut={() => setHovered(false)}
-      onMouseUp={onActivate}
+      onMouseOver={() => setPointedAt(true)}
+      onMouseOut={() => setPointedAt(false)}
+      onMouseUp={disabled ? undefined : onActivate}
     >
       <text fg={fg} textAlign="center">
         {label}

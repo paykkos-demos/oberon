@@ -35,6 +35,10 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/git-status.test.ts` | Reading the branch and the changed files, watching a folder |
 | `test/search-files.test.ts` | Expressions, file patterns, which files are searched, limits |
 | `test/search-view.test.tsx` | The search tab: typing, buttons, fields, opening results, stopping a search |
+| `test/agent-connection.test.ts` | Starting and ending opencode, its models, errors. `utils/fake-opencode-server.ts` stands in for it |
+| `test/agent-conversation.test.tsx`, `test/question.test.ts` | Sending, stopping, questions, the modals and the reset |
+| `test/session-permissions.test.ts` | What the agent has to ask for |
+| `test/agent-mode.test.tsx` | The agent tab, choosing a model, the output and the input |
 | `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
 | `test/list-selection.test.ts` | The selection rules, and Cmd or Ctrl per platform |
 | `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |

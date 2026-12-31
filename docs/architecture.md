@@ -11,17 +11,21 @@ src/index.tsx                renderer, signals, shutdown
         ├── navigation/NavigationPanel ── NavigationTab
         │   ├── file-tree/FileTree ── TreeRow
         │   ├── app/SearchTab ── search/SearchView ── SearchForm, ResultHeader, SearchResults
-        │   └── version-control/ChangesView ── GroupRow, FileRow
-        ├── app/PanelDivider     the draggable bar between the panels
-        ├── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
+        │   ├── version-control/ChangesView ── GroupRow, FileRow
+        │   └── app/AgentTab ── agent/ConnectionView ── ModelField
+        ├── shared/PanelDivider  the draggable bar between the panels
+        ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
+        ├── app/AgentArea ── agent/AgenticView ── Output, PanelDivider, PromptInput    instead of the editor in agent mode
         ├── app/StatusBar        the row below the panels
-        └── menus/ContextMenu
+        ├── menus/ContextMenu
+        └── agent/ModelMenu
 ```
 
 Code is grouped by feature. A folder holds its components, store, hooks and helpers.
 
 | Folder | Contents |
 |---|---|
+| `src/agent/` | Agent mode: the connection to opencode, the models, the output and the input |
 | `src/app/` | The root, the main view, the bar between the panels, global keys, focus, the active view |
 | `src/editor/` | The code editor panel, its tabs and their store |
 | `src/navigation/` | The navigation panel on the left, its tabs and their store |
@@ -31,7 +35,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/language/` | The TypeScript language server and finding definitions |
 | `src/menus/` | File menu, context menu, folder picker |
 | `src/search/` | The file search: its form, the search itself and the results |
-| `src/shared/` | Colors, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
+| `src/shared/` | Colors, the button, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
 | `src/version-control/` | The git status, and the list of changed files |
 | `src/welcome/` | The welcome screen and its live-drawn scene |
 
@@ -46,21 +50,26 @@ Hover, drags and timers stay local to the component.
 | Store | Holds |
 |---|---|
 | `app/view-store.ts` | The active view: `welcome` or `code-tree` |
-| `app/focus-store.ts` | The focused panel: `navigation` or `editor` |
+| `app/focus-store.ts` | The focused panel: `navigation`, `editor`, `agent-output` or `agent-input` |
 | `app/navigation-width-store.ts` | The width of the navigation panel that the user chose |
-| `navigation/navigation-store.ts` | The active tab of the navigation panel, or none while it is collapsed |
+| `navigation/navigation-store.ts` | The active tab of the navigation panel, or none while it is collapsed, and the last one |
+| `agent/agent-store.ts` | The connection to opencode, its models and the chosen one |
+| `agent/conversation-store.ts` | The output, whether the agent works, and the session |
+| `agent/input-height-store.ts` | The height of the agent's input that the user chose |
+| `agent/model-menu-store.ts` | Whether the list of models is open, where, and its highlighted entry |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
 | `search/search-store.ts` | What is searched for, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
+| `shared/modal-store.ts` | How many modals are open |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
 | `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
 | `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |
 
-The panels get their data and callbacks as props from `CodeTreeView`, and the search from `SearchTab`. They do not read
+The panels get their data and callbacks as props from `CodeTreeView`, `EditorArea`, `SearchTab`, `AgentTab` and `AgentArea`. Only `OutputEntry` calls its store itself, so that an entry is only drawn again when it changed. They do not read
 the focus, navigation, tree, selection or editor stores, so tests can mount them alone. `MenuBar`
 and `ContextMenu` read their own store.
 
@@ -76,11 +85,12 @@ which then receives the keys.
 Menus are not panels. They sit on a full-screen layer that catches clicks outside the
 menu, so opening or closing one does not change focus.
 
-## Panel widths
+## Panel sizes
 
-`PanelDivider` (`src/app/PanelDivider.tsx`) is the one-column bar between the panels. OpenTUI
+`PanelDivider` (`src/shared/PanelDivider.tsx`) is the bar between two panels, one cell thick. The vertical one is
+between the navigation panel and the right side, the horizontal one between the [output and the input](agent-mode.md#output-and-input) of the agent. OpenTUI
 has no split view, so it is built by hand. At rest it has the color of the background. Under
-the pointer and during a drag it takes `surfaceHover` and shows `↔`.
+the pointer and during a drag it takes `surfaceHover` and shows `↔` or `↕`.
 
 - The navigation panel starts at column 0, so the pointer's column during a drag is its new width.
   `CodeTreeView` stores it in the navigation width store. OpenTUI keeps sending the drag to the bar
@@ -88,7 +98,7 @@ the pointer and during a drag it takes `surfaceHover` and shows `↔`.
 - `fitNavigationWidth` in `src/shared/layout.ts` keeps both panels at a minimum width. It also runs
   on every render, so a small terminal narrows the navigation panel without changing the stored width, and
   a larger one brings it back.
-- `CodeEditorPanel` gets its width as a prop, because the tabs need it to wrap.
+- `CodeEditorPanel` gets its width as a prop, like `AgenticView`, because the tabs need it to wrap.
 - The bar is not a panel: using it does not change focus. It also prevents the default of a
   press, which would clear the text selection.
 - Selecting text or dragging a scrollbar across the bar sends it mouse events too. It only
@@ -105,8 +115,8 @@ focus. Outside a repository it stays, but is empty.
 | Pointer | Where |
 |---|---|
 | Hand (`handPointer`) | Everything that can be clicked: buttons, tabs, menus and their entries, ▸ and ▾, scrollbar thumbs and arrows |
-| Resize (`resizePointer`) | The bar between the panels |
-| Text (`textPointer`) | The text and the line numbers of the code editor, and the search fields |
+| Resize (`sidewaysResizePointer`, `upDownResizePointer`) | The bars between panels |
+| Text (`textPointer`) | The text and the line numbers of the code editor, the search fields and the input of the agent |
 | Arrow | Everything else, also the rows of files and folders, and the track of a scrollbar |
 
 An element gets its pointer from a ref of `src/shared/mouse-pointer.ts`, which also counts for
@@ -118,6 +128,15 @@ The pointer is set with the `OSC 22` sequence. Ghostty and kitty know the names 
 only knows the older X11 names, so `src/app/show-pointer.ts` writes those itself. It waits for
 `renderer.idle()`, because a sequence in the middle of a frame would break the frame. The
 [bundled terminal](standalone-apps.md#the-mouse-pointer) is patched to know both.
+
+## Modals
+
+`Modal` in `src/shared/` asks something that has to be answered first: a label, a text and buttons. It is an overlay, so the
+rest is dimmed, but only its buttons close it. A disabled button does nothing.
+
+- Its outer box covers the window and takes every click.
+- While `isModalOpen`, the key handlers drop all keys except the one that quits. Pasted text is dropped too.
+- `Modals` in `src/app/` decides which one is shown, never more than one. It closes open menus, because a modal can come up at any time.
 
 ## Dimming behind overlays
 
@@ -141,13 +160,13 @@ Two `useKeyboard` handlers see each key:
    entries (`menuItemForKey`), then the File menu while it is open, then Enter and Space on the
    welcome screen.
 2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while the File menu
-   is open, then handles the context menu. If the navigation panel has focus, it then calls
+   is open, then handles the context menu or the list of models. If the navigation panel has focus, it then calls
    `handleTreeKey`, `handleSearchKey` or `handleChangeKey`, depending on the tab. Other keys go to the
    active search field.
 
-Both menus use `handleMenuKey` and `MenuList`. An entry's `keys` text is shown in a column at the right.
+All menus use `handleMenuKey` and `MenuRow`, the first two also `MenuList`. An entry's `keys` text is shown in a column at the right.
 Only name keys that work. The keys of the File menu work with it open or closed, but Open Folder waits
-while the context menu is open.
+while the context menu or the list of models is open.
 
 A handler calls `preventDefault` on a key it used, which keeps the key from the focused
 editor.

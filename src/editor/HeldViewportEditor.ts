@@ -58,7 +58,12 @@ export abstract class HeldViewportEditor extends TextareaRenderable {
     const { width, height } = this.editorView.getViewport();
     return axis === "y"
       ? Math.max(0, this.editorView.getTotalVirtualLineCount() - height)
-      : Math.max(0, this.editorView.getLogicalLineInfo().lineWidthColsMax - width);
+      : Math.max(0, this.contentWidth() - width);
+  }
+
+  /** The width of the longest line. Wrapped lines always fit. */
+  contentWidth(): number {
+    return this._wrapMode === "none" ? this.editorView.getLogicalLineInfo().lineWidthColsMax : 0;
   }
 
   protected _applyHold(): void {

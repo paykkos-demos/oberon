@@ -1,7 +1,7 @@
-import { handPointer } from "../shared/mouse-pointer";
 import { useOverlay } from "../shared/overlay-store";
 import { palette } from "../shared/theme";
 import { menuWidth, type MenuEntry } from "./menu-width";
+import { MenuRow } from "./MenuRow";
 
 interface MenuListProps<Item> {
   items: readonly Item[];
@@ -42,23 +42,15 @@ export function MenuList<Item extends MenuEntry>({
         paddingX={1}
         onMouseUp={(event) => event.stopPropagation()}
       >
-        {items.map((item, index) => {
-          const highlighted = index === highlightedIndex;
-          return (
-            <box
-              key={item.id}
-              ref={handPointer}
-              flexDirection="row"
-              justifyContent="space-between"
-              backgroundColor={highlighted ? palette.surfaceHover : palette.panel}
-              onMouseOver={() => onHighlight(index)}
-              onMouseUp={() => onActivate(item)}
-            >
-              <text fg={highlighted ? palette.text : palette.textDim}>{item.label}</text>
-              {item.keys && <text fg={highlighted ? palette.accent : palette.muted}>{item.keys}</text>}
-            </box>
-          );
-        })}
+        {items.map((item, index) => (
+          <MenuRow
+            key={item.id}
+            item={item}
+            highlighted={index === highlightedIndex}
+            onHighlight={() => onHighlight(index)}
+            onActivate={() => onActivate(item)}
+          />
+        ))}
       </box>
     </>
   );
