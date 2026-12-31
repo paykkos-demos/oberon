@@ -1,5 +1,6 @@
 import { TextareaRenderable, type KeyEvent, type PasteEvent, type Viewport } from "@opentui/core";
 import { reportEdit, type HistoryElement } from "../shared/report-edit";
+import { pasteLine } from "../shared/text-clipboard";
 import type { HistoryStep } from "../shared/undo-history";
 
 type ScrollAxis = "x" | "y";
@@ -7,6 +8,7 @@ type ScrollAxis = "x" | "y";
 export abstract class HeldViewportEditor extends TextareaRenderable implements HistoryElement {
   onEdit: HistoryElement["onEdit"] = null;
   onHistoryStep: HistoryElement["onHistoryStep"] = null;
+  readonly copiesLines = true;
   protected _viewportHeld = false;
   protected _restoring: { x: number; y: number } | null = null;
   protected _lastDrawn: Viewport | null = null;
@@ -109,7 +111,13 @@ export abstract class HeldViewportEditor extends TextareaRenderable implements H
   }
 
   handlePaste(event: PasteEvent): void {
-    reportEdit(this, () => super.handlePaste(event));
+    this.edit(() => {
+      if (!pasteLine(this, event)) super.handlePaste(event);
+    });
+  }
+
+  edit(change: () => void): void {
+    reportEdit(this, change);
     this.releaseViewport();
   }
 }

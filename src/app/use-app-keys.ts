@@ -8,7 +8,7 @@ import { isModalOpen } from "../shared/modal-store";
 import { useCommandKey } from "../shared/use-command-key";
 import { useViewStore } from "./view-store";
 
-export function useAppKeys(onMenuItem: (id: MenuItemId) => void): void {
+export function useAppKeys(onMenuItem: (id: MenuItemId) => boolean): void {
   useCommandKey();
   useKeyboard((key) => {
     const { view } = useViewStore.getState();
@@ -17,10 +17,12 @@ export function useAppKeys(onMenuItem: (id: MenuItemId) => void): void {
     // The welcome screen has no menus, but quitting works everywhere.
     const isBlocked = isModalOpen() || useContextMenuStore.getState().open || useModelMenuStore.getState().open;
     if (shortcut === "exit" || (shortcut && view === "code-tree" && !isBlocked)) {
-      key.preventDefault();
-      menu.closeMenu();
-      onMenuItem(shortcut);
-      return;
+      // Such as Ctrl+A, which selects all rows while the file tree has the focus.
+      if (onMenuItem(shortcut)) {
+        key.preventDefault();
+        menu.closeMenu();
+        return;
+      }
     }
 
     if (isModalOpen()) {

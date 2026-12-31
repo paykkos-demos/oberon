@@ -61,6 +61,9 @@ describe("App with its own terminal", () => {
     expect(settings).toContain("name = 'SUPER', press = '\\x1b[57444;9u', release = '\\x1b[57444;1:3u'");
     expect(settings).toContain("{ key = 'w', mods = 'CMD', action = act.SendString '\\x1b[119;9u' }");
     expect(settings).toContain("{ key = 'o', mods = 'CMD', action = act.SendString '\\x1b[111;9u' }");
+    for (const [key, code] of [["x", 120], ["c", 99], ["a", 97]]) {
+      expect(settings).toContain(`{ key = '${key}', mods = 'CMD', action = act.SendString '\\x1b[${code};9u' }`);
+    }
     expect(settings).toContain("{ key = 'z', mods = 'CMD', action = act.SendString '\\x1b[122;9u' }");
     expect(settings).toContain("{ key = 'z', mods = 'CMD|SHIFT', action = act.SendString '\\x1b[122;10u' }");
   });

@@ -1,10 +1,13 @@
+import { useRenderer } from "@opentui/react";
 import type { MenuItemId } from "../menus/menu-bar-store";
 import { MenuBar } from "../menus/MenuBar";
+import { isTextCommand } from "../menus/text-menu-items";
 import { APP_MARGIN, AppMargin } from "../shared/app-area";
 import { palette } from "../shared/theme";
 import { CodeTreeView } from "./CodeTreeView";
 import { Modals } from "./Modals";
 import { openFolderFromPicker } from "./open-folder";
+import { runTextCommand } from "./text-commands";
 import { stepHistory } from "./undo";
 import { useAppKeys } from "./use-app-keys";
 import { useDimming } from "./use-dimming";
@@ -18,11 +21,15 @@ interface AppProps {
 
 export function App({ onExit }: AppProps) {
   const view = useViewStore((state) => state.view);
+  const renderer = useRenderer();
 
-  const handleMenuItem = (id: MenuItemId) => {
+  /** Returns false if the entry does not apply to what has the focus. */
+  const handleMenuItem = (id: MenuItemId): boolean => {
+    if (isTextCommand(id)) return runTextCommand(renderer, id);
     if (id === "open-folder") void openFolderFromPicker();
     else if (id === "exit") onExit();
     else stepHistory(id);
+    return true;
   };
 
   useAppKeys(handleMenuItem);

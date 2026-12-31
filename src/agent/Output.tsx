@@ -3,6 +3,7 @@ import type { ScrollBoxRenderable } from "@opentui/core";
 import { ScrollArea } from "../shared/ScrollArea";
 import { palette } from "../shared/theme";
 import { NO_BARS, useScrollBoxBars } from "../shared/use-scroll-box-bars";
+import { AGENT_OUTPUT_ID } from "./element-ids";
 import type { OutputItem } from "./output-items";
 import { OutputEntry } from "./OutputEntry";
 import { useAnswerScroll } from "./use-answer-scroll";
@@ -36,6 +37,7 @@ export function Output({ items, isWaiting, isFinished, isShown, focused, onSelec
     <ScrollArea {...bars} focused={focused} surface={focused ? palette.surfaceFocus : palette.panel} onSelect={onSelect}>
       <box flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0} paddingX={1}>
         <scrollbox
+          id={AGENT_OUTPUT_ID}
           ref={scrollRef}
           scrollY
           stickyScroll

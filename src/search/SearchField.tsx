@@ -5,7 +5,7 @@ import type { EditCarets, HistoryStep, RestoredText } from "../shared/undo-histo
 import { useEditHistory } from "../shared/use-edit-history";
 import type { HistoryInput } from "./HistoryInput";
 import "./HistoryInput";
-import type { SearchFieldId } from "./search-store";
+import { searchFieldId, type SearchFieldId } from "./search-store";
 
 /** With less space than this, the buttons move below the field. */
 const MIN_WIDTH = 12;
@@ -66,6 +66,7 @@ export function SearchField(props: SearchFieldProps) {
           onMouseDown={onActivate}
         >
           <history-input
+            id={searchFieldId(id)}
             ref={inputRef}
             value={value}
             focused={focused}

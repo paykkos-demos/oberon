@@ -231,6 +231,37 @@ These are the defaults of VS Code. `src/shared/undo-keys.ts` holds them.
 - The keys and the menu entries do the same. `stepHistory` in `src/app/undo.ts` chooses the text: the agent's input in agent mode,
   a search field while it gets the keys, and otherwise the active tab, also while the file tree has the focus.
 
+### Clipboard keys
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Cut | Cmd+X | Ctrl+X | Ctrl+X, Shift+Delete |
+| Copy | Cmd+C | Ctrl+C | Ctrl+C, Ctrl+Insert |
+| Paste | Cmd+V | Ctrl+V, Shift+Insert | Ctrl+V, Shift+Insert |
+| Select all | Cmd+A | Ctrl+A | Ctrl+A |
+
+These are the defaults of VS Code. `textCommandForKey` in `src/shared/clipboard-keys.ts` holds them. On macOS, the keys with Ctrl work
+too, for the same reason as [undo](#undo-and-redo-keys). So Ctrl+A no longer goes to the start of the line there.
+
+- `runTextCommand` in `src/app/text-commands.ts` finds the text that has the focus, by the focus store and the `id` of its element. Unlike undo,
+  it does nothing while a list has the focus, such as the file tree. Such a key goes on to the list, where Ctrl+A selects all rows.
+- In the agent's output, only Copy works, on a selection. `selectedOutput` leaves out what a drag selected in other panels.
+- `useTextMenu` opens the context menu for a right-click on any `HistoryElement`, so new text fields have it too. It leaves out entries
+  that would do nothing. Files and folders keep their own menu.
+- A terminal can also handle its paste key itself and send the text. Text elements treat both the same (`handlePaste`).
+- OpenTUI clears the text selection at any press outside of texts. Everything in a menu uses `keepSelection` against that.
+
+## Clipboard
+
+`src/shared/clipboard.ts` is the only access to the clipboard. `src/index.tsx` sets the one of the system, which OpenTUI
+reads and writes without other programs. Before that, and in tests, the text stays in Oberon (`memoryClipboard`), so **tests never touch the
+clipboard of the user**.
+
+- Over SSH, text is copied with the `OSC 52` sequence, if the terminal allows it. Terminals do not let programs read their clipboard, so
+  Paste inserts what was copied in Oberon last. The terminal's own paste key inserts the real clipboard.
+- On Linux, copied text belongs to the program it comes from. It can be gone after Oberon quits, unless the desktop keeps it.
+- If the clipboard fails, a modal says so.
+
 ## Selection
 
 `src/shared/list-selection.ts` holds the rules for the file tree and the list of changed files, which

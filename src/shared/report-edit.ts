@@ -1,4 +1,4 @@
-import type { EditBufferRenderable } from "@opentui/core";
+import type { EditBufferRenderable, PasteEvent, Renderable } from "@opentui/core";
 import type { EditCarets, HistoryStep } from "./undo-history";
 
 /** A text element whose undo history is kept in a store, instead of in the element. */
@@ -7,7 +7,16 @@ export interface HistoryElement extends EditBufferRenderable {
   onEdit: ((text: string, carets: EditCarets) => void) | null;
   /** Called instead of the element's own undo and redo. */
   onHistoryStep: ((step: HistoryStep) => void) | null;
+  /** Whether copying without a selection takes the whole line, as in VS Code's editors but not in its small fields. */
+  readonly copiesLines: boolean;
+  handlePaste: (event: PasteEvent) => void;
+  /** Changes the text from outside, such as with a menu, and reports it like a key. */
+  edit: (change: () => void) => void;
 }
+
+/** All text elements that can be edited. */
+export const isHistoryElement = (element: Renderable | null | undefined): element is HistoryElement =>
+  element != null && "onHistoryStep" in element;
 
 /** Runs something that may change the text, and reports the change with the caret before and after. */
 export function reportEdit<T>(element: HistoryElement, edit: () => T): T {

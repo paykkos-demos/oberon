@@ -13,6 +13,9 @@ import { NO_SEARCH, type SearchOptions } from "./search-options";
 
 export type SearchFieldId = "query" | "include" | "exclude";
 
+/** The id of the text element of a field. */
+export const searchFieldId = (field: SearchFieldId) => `search-${field}`;
+
 export interface SearchStore {
   options: SearchOptions;
   /** The undo history of each field that was edited. */
