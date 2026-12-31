@@ -128,7 +128,7 @@ export function CodeTreeView() {
           <EditorArea width={contentWidth} focused={focused === "editor"} onSelect={() => setFocus("editor")} />
         </box>
         <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={isAgent}>
-          <AgentArea width={contentWidth} />
+          <AgentArea width={contentWidth} isShown={isAgent} />
         </box>
       </box>
       <StatusBar branch={git.branch} folder={tree.root} error={git.error} isRead={git.isRead} />

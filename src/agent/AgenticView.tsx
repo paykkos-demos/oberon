@@ -18,6 +18,9 @@ export interface AgenticViewProps {
   focused: string;
   items: OutputItem[];
   isRunning: boolean;
+  isFinished: boolean;
+  /** Whether this is on screen, and not the code editor. */
+  isShown: boolean;
   isConnected: boolean;
   /** Whether typed text answers a question of the agent. */
   isAsked: boolean;
@@ -54,6 +57,8 @@ export function AgenticView(props: AgenticViewProps) {
         <Output
           items={items}
           isWaiting={isRunning && !isInProgress(items.at(-1))}
+          isFinished={props.isFinished}
+          isShown={props.isShown}
           focused={isOutputFocused}
           onSelect={selectOutput}
         />

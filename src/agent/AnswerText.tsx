@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { coloredText, loadHighlighter } from "../highlighting/colored-text";
 
 interface AnswerTextProps {
+  /** Finds the element, to scroll to it. */
+  id?: string;
   text: string;
   language: string;
 }
 
 /** Text in the colors of the code editor. */
-export function AnswerText({ text, language }: AnswerTextProps) {
+export function AnswerText({ id, text, language }: AnswerTextProps) {
   const [isLoaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -22,5 +24,5 @@ export function AnswerText({ text, language }: AnswerTextProps) {
 
   // `isLoaded` only says that the colors changed.
   const content = useMemo(() => ({ isLoaded, styled: coloredText(text, language) }), [text, language, isLoaded]);
-  return <text content={content.styled} wrapMode="word" flexShrink={0} />;
+  return <text id={id} content={content.styled} wrapMode="word" flexShrink={0} />;
 }

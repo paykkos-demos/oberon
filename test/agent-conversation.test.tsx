@@ -7,6 +7,7 @@ import type { TestRendererSetup } from "@opentui/core/testing";
 import { disconnectAgent, useAgentStore } from "../src/agent/agent-store";
 import { TYPING_PAUSE_MS } from "../src/agent/use-shift-held";
 import { NO_CONVERSATION, useConversationStore } from "../src/agent/conversation-store";
+import type { OutputItem } from "../src/agent/output-items";
 import { askBeforeChanges } from "../src/agent/session-permissions";
 import { lampShades } from "../src/shared/WorkingLight";
 import { App } from "../src/app/App";
@@ -224,6 +225,31 @@ describe("conversation with the agent", () => {
     expect(d === 1 && d > c && c > b && b >= a).toBe(true);
   });
 
+  it("is finished only after an answer, not when stopped, failed or cut off", async () => {
+    const isFinished = () => useConversationStore.getState().isFinished;
+    const sayAndWait = async (text: string) => {
+      await say(text);
+      await waitFor(() => !isRunning());
+    };
+    await sayAndWait("hello");
+    expect(isFinished()).toBe(true);
+    await say("wait");
+    expect(isFinished()).toBe(false);
+    await waitFor(() => output().includes("Once upon"));
+    await click("Stop");
+    await waitFor(() => !isRunning());
+    expect(isFinished()).toBe(false);
+    await sayAndWait("hello");
+    expect(isFinished()).toBe(true);
+    await sayAndWait("fail");
+    expect(isFinished()).toBe(false);
+    await say("wait");
+    await waitFor(() => output().includes("Once upon"));
+    process.kill(fake.pid());
+    await waitFor(() => !isRunning());
+    expect(isFinished()).toBe(false);
+  });
+
   it("shows why the agent failed", async () => {
     await say("fail");
     await waitFor(() => output().includes("The model is not available."));
@@ -337,11 +363,85 @@ describe("conversation with the agent", () => {
     for (let i = 0; i < 30; i++) await setup.mockMouse.scroll(80, 10, "up");
     await settle();
     expect(output()[0]).toBe("m1");
-    act(() => useFocusStore.setState({ focused: "agent-input" }));
+    act(() => {
+      const more: OutputItem = { kind: "text", id: "more", text: "More text.", isDone: true };
+      useConversationStore.setState(({ items }) => ({ items: [...items, more], isRunning: true }));
+    });
+    await settle();
+    expect(output()[0]).toBe("m1");
+    act(() => {
+      useConversationStore.setState({ isRunning: false });
+      useFocusStore.setState({ focused: "agent-input" });
+    });
     await settle();
     await say("m6");
-    await waitFor(() => !isRunning());
-    expect(output()[0]).toBe("m1");
+    await waitFor(() => !isRunning() && output().at(-1) === "You said **m6**.");
+  });
+
+  describe("a long answer", () => {
+    const LONG = ["Beginning", ...Array.from({ length: 60 }, (_, i) => `line ${i}`), "The end"].join("\n");
+    const start = async () => {
+      await say("wait");
+      await waitFor(() => output().includes("Once upon"));
+    };
+    const finish = async (...after: OutputItem[]) => {
+      act(() => {
+        const answer: OutputItem = { kind: "text", id: "long", text: LONG, isDone: true };
+        useConversationStore.setState(({ items }) => ({ items: [...items, TOOL, answer, ...after] }));
+      });
+      await settle(150);
+      act(() => useConversationStore.setState({ isRunning: false, isFinished: true }));
+      await settle(200);
+    };
+    const showTab = async (activeTab: "agent" | "files") => {
+      act(() => useNavigationStore.setState({ activeTab, lastTab: activeTab }));
+      await settle(200);
+    };
+    const TOOL: OutputItem = { kind: "tool", id: "t", name: "read", detail: "a.txt", status: "done", error: "" };
+
+    it("is shown from its beginning once it is done, and the next message at the end again", async () => {
+      await start();
+      await finish();
+      expect(output()[0]).toBe("Beginning");
+      act(() => useFocusStore.setState({ focused: "agent-input" }));
+      await say("next");
+      await waitFor(() => !isRunning() && output().at(-1) === "You said **next**.");
+    });
+
+    it("is shown from its beginning when coming back from another tab, but only once", async () => {
+      await start();
+      await showTab("files");
+      await finish();
+      await showTab("agent");
+      expect(output()[0]).toBe("Beginning");
+      for (let i = 0; i < 5; i++) await setup.mockMouse.scroll(80, 10, "down");
+      await settle();
+      const read = output()[0];
+      expect(read).not.toBe("Beginning");
+      await showTab("files");
+      await showTab("agent");
+      expect(output()[0]).toBe(read);
+    });
+
+    it("stays at the end if the agent says nothing after its last tool", async () => {
+      await start();
+      await finish({ ...TOOL, id: "last", detail: "last.txt" });
+      expect(output().at(-1)).toContain("last.txt");
+    });
+
+    it("does not move the output of someone who has scrolled up", async () => {
+      await start();
+      act(() => {
+        const text: OutputItem = { kind: "text", id: "before", text: LONG, isDone: true };
+        useConversationStore.setState(({ items }) => ({ items: [...items, text] }));
+      });
+      await settle(150);
+      for (let i = 0; i < 60; i++) await setup.mockMouse.scroll(80, 10, "up");
+      await settle();
+      expect(output()[0]).toBe("wait");
+      await finish();
+      expect(output()[0]).toBe("wait");
+    });
   });
 
   it("starts over in another folder, and stops waiting when opencode ends", async () => {

@@ -9,6 +9,8 @@ import { answerField, answerFromText, startQuestion, type Question } from "./que
 export interface Conversation {
   items: OutputItem[];
   isRunning: boolean;
+  /** Whether the agent finished the last message. Not if it was stopped, or failed. */
+  isFinished: boolean;
   /** The session of opencode, or null before the first message. */
   sessionID: string | null;
   /** Whether the user is asked if the session should be reset. */
@@ -28,7 +30,13 @@ export interface ConversationStore extends Conversation {
   reset: () => void;
 }
 
-export const NO_CONVERSATION: Conversation = { items: [], isRunning: false, sessionID: null, isResetAsked: false };
+export const NO_CONVERSATION: Conversation = {
+  items: [],
+  isRunning: false,
+  isFinished: false,
+  sessionID: null,
+  isResetAsked: false,
+};
 
 /** Tells the agent to go on without what was denied. Without a message, it would stop. */
 const DENIED = "The user does not allow this. Go on without it, and do not try it in another way.";
@@ -74,7 +82,8 @@ export const useConversationStore = create<ConversationStore>((set, get) => {
         return true;
       }
       if (isRunning || useAgentStore.getState().modelKey === null) return false;
-      set({ items: [...items, { kind: "user", id: crypto.randomUUID(), text: text.trim() }], isRunning: true });
+      const message: OutputItem = { kind: "user", id: crypto.randomUUID(), text: text.trim() };
+      set({ items: [...items, message], isRunning: true, isFinished: false });
       void send(text.trim());
       return true;
     },
@@ -139,7 +148,8 @@ setEventListener((event: AgentEvent) => {
   const isOther = "sessionID" in event.data && event.data.sessionID !== sessionID;
   if (isOther && event.type.startsWith("session.")) return;
   const isEnd = /^session\.execution\.(succeeded|failed|interrupted)$/.test(event.type);
-  useConversationStore.setState({ items: applyEvent(items, event), ...(isEnd && { isRunning: false }) });
+  const end = isEnd && { isRunning: false, isFinished: event.type === "session.execution.succeeded" };
+  useConversationStore.setState({ items: applyEvent(items, event), ...end });
 });
 
 useAgentStore.subscribe((agent, before) => {

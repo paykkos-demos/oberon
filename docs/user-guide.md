@@ -80,7 +80,8 @@ them to change their heights.
 Write into the input and press **Send**. Enter makes a new line. Shift+Enter presses the button, which turns orange while
 you hold Shift. While the agent works, a blue light
 runs above the button, which is **Stop** then. The light is also on the icon of the agent tab, so you see it from the other
-tabs. An orange **?** there means that the agent waits for you, and a red **!** that something went wrong. The output shows
+tabs. An orange **?** there means that the agent waits for you, a red **!** that something went wrong, and a green **✓** that
+it is done. The output then goes to the beginning of the answer, unless you have scrolled up. The output shows
 
 - your messages, on a dark background, and the answers,
 - **Thoughts**, which you can click to read,

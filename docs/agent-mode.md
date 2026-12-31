@@ -19,6 +19,7 @@ output and input panels replace the code editor.
 | `ModelField.tsx`, `ModelMenu.tsx`, `model-menu-store.ts` | The dropdown and its list |
 | `AgenticView.tsx`, `AgentPanel.tsx` | Both panels, and the frame of one |
 | `Output.tsx`, `OutputEntry.tsx` | The scrolling output, and one part of it |
+| `use-answer-scroll.ts` | Jumps to the beginning of an answer |
 | `AnswerText.tsx`, `Thoughts.tsx` | Colored text, and the hidden reasoning |
 | `PermissionView.tsx`, `QuestionView.tsx`, `ChoiceRow.tsx` | What the agent asks, and one option |
 | `PromptInput.tsx` | The text element of the input, its placeholder and the button |
@@ -91,7 +92,13 @@ and empties the output. The next message creates a new session. Late events of t
 OpenTUI's Markdown element is [left out of the apps](standalone-apps.md), so `coloredText` colors answers with the
 [highlighter of the editor](syntax-highlighting.md). Markdown keeps its marks, as in the editor.
 
-The scroll box follows new text at its end by itself (`stickyScroll`), until the user scrolls up.
+The scroll box follows new text at its end by itself (`stickyScroll`), until the user scrolls up. `useAnswerScroll` adds two
+jumps:
+
+- **To the beginning of the answer** once the agent has finished (`isFinished`), so that a long one can be read from the
+  top. The answer is the text after the last tool. Without one, the output stays at its end. If another tab is open, the jump waits until the user comes back,
+  because a hidden output has no layout. Someone who has scrolled up on the agent tab stays where they are.
+- **To the end** when the user sends something, so that the output follows again.
 
 ## Output and input
 
