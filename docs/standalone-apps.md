@@ -85,7 +85,8 @@ code cannot open them: read the file and pass its bytes.
   WezTerm keeps Shift+click and Shift+wheel for itself, and Oberon uses both.
 - On macOS, WezTerm does not report Shift, Ctrl and Cmd on their own, but Oberon needs them for the
   [input of the agent](agent-mode.md#output-and-input), and for [links and clicks](architecture.md#cmd-and-ctrl). The `update-status` handler runs whenever a modifier key
-  changes, and sends Oberon the key codes for pressing and releasing them. Cmd+W, Cmd+O, Cmd+Z and Shift+Cmd+Z are sent as key codes too.
+  changes, and sends Oberon the key codes for pressing and releasing them. Cmd+W, Cmd+O, Cmd+Z, Shift+Cmd+Z, Cmd+X, Cmd+C and
+  Cmd+A are sent as key codes too. WezTerm handles the paste key itself and sends the text.
 - `hyperlink_rules` is empty. By default WezTerm finds addresses itself and underlines the one
   under the pointer. Oberon colors and underlines links on its own, see
   [Links](code-editor.md#links).

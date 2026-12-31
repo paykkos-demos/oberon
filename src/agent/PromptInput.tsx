@@ -9,6 +9,7 @@ import { ScrollArea } from "../shared/ScrollArea";
 import { palette } from "../shared/theme";
 import { useEditHistory } from "../shared/use-edit-history";
 import { WorkingLight } from "../shared/WorkingLight";
+import { AGENT_INPUT_ID } from "./element-ids";
 import { PROMPT_PATH, usePromptStore } from "./prompt-store";
 import { useShiftHeld } from "./use-shift-held";
 
@@ -93,6 +94,7 @@ export function PromptInput(props: PromptInputProps) {
       >
         <box ref={textPointer} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0} paddingX={1}>
           <independent-scroll-editor
+            id={AGENT_INPUT_ID}
             ref={textareaRef}
             focused={focused}
             textColor={color}

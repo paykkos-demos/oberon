@@ -85,8 +85,19 @@ All text fields work this way:
 | A [search field](search.md#the-form) | `HistoryInput` | `src/search/search-store.ts` |
 
 They share `undo-history.ts`, `use-edit-history.ts` and `report-edit.ts` in `src/shared/`. A new text field needs an element that
-implements `HistoryElement`, a store with `stepHistory`, and a place in `targetStore` in `src/app/undo.ts`.
+implements `HistoryElement`, a store with `stepHistory`, a place in `targetStore` in `src/app/undo.ts`, and an `id` that
+`focusedText` in `src/app/text-commands.ts` knows.
  For the keys and the menu, see [Undo and redo keys](architecture.md#undo-and-redo-keys).
+
+## Cut, copy and paste
+
+`src/shared/text-clipboard.ts` does the work for all text fields. See [Clipboard keys](architecture.md#clipboard-keys) for the keys and menus.
+
+- Changes go through `edit` of the text element, which reports them like a key. So each is one step of undo.
+- Without a selection, Copy and Cut take the whole line, as in VS Code. Pasting it again adds it above the line of the caret (`pasteLine`). Search
+  fields do not do this (`copiesLines`).
+- A right-click moves the caret, unless it is on the selection (`placeCaret`).
+- Select All moves neither the caret nor the view.
 
 ## Scrolling without the caret
 

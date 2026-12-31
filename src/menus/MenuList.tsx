@@ -1,4 +1,4 @@
-import { Backdrop } from "../shared/Backdrop";
+import { Backdrop, keepSelection } from "../shared/Backdrop";
 import { useOverlay } from "../shared/overlay-store";
 import { palette } from "../shared/theme";
 import { menuWidth, type MenuEntry } from "./menu-width";
@@ -41,6 +41,7 @@ export function MenuList<Item extends MenuEntry>({
         backgroundColor={palette.panel}
         flexDirection="column"
         paddingX={1}
+        onMouseDown={keepSelection}
         onMouseUp={(event) => event.stopPropagation()}
       >
         {items.map((item, index) => (

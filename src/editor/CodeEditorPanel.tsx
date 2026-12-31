@@ -4,7 +4,7 @@ import { ScrollArea } from "../shared/ScrollArea";
 import { CONTENT_MARGIN } from "../shared/layout";
 import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
-import type { CodeEditorPanelProps } from "./editor-panel-props";
+import { EDITOR_TEXT_ID, type CodeEditorPanelProps } from "./editor-panel-props";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
@@ -136,6 +136,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
           <LineNumbers lines={visibleLines} focused={focused} surface={surface} />
           <box ref={textPointer} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
             <independent-scroll-editor
+              id={EDITOR_TEXT_ID}
               ref={textareaRef}
               onMouse={onTextMouse}
               focused={focused}

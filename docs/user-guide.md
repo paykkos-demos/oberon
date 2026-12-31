@@ -206,6 +206,24 @@ Each tab has its own history, which lasts until you close the tab. Typing is und
 Both are also in the **Edit** menu. They work the same in
 the search fields and in the agent's input, where the history ends when you send the text.
 
+### Cut, copy and paste
+
+| | macOS | Linux, Windows |
+|---|---|---|
+| Cut | Cmd+X | Ctrl+X |
+| Copy | Cmd+C | Ctrl+C |
+| Paste | Cmd+V | Ctrl+V |
+| Select all | Cmd+A | Ctrl+A |
+
+These work in the code editor, the search fields and the agent's input, and are in the **Edit** menu too. Right-click a text for the same
+entries. You can also select text in the agent's output and copy it.
+
+Terminals such as iTerm2 may keep the keys with Cmd for themselves. The same keys with Ctrl always work on macOS too.
+On Windows, Shift+Delete, Ctrl+Insert and Shift+Insert also cut, copy and paste. On Linux, Shift+Insert pastes.
+
+As in VS Code, Cut and Copy take the whole line if nothing is selected, and Paste adds it above the current line. Search fields
+need a selection. Files and folders cannot be copied.
+
 ### Peek tabs
 
 A tab with an italic title is a peek tab, for a quick look at a file. It opens when you click a
@@ -256,6 +274,8 @@ The rest of the app is dimmed while a menu or a tooltip is open.
 - **Exit** (Cmd+W on macOS, Ctrl+W elsewhere) quits.
 - **Undo** and **Redo**, in the Edit menu, change the text you are typing in: the active tab, a search field, or the input in agent mode.
   See [Undo and redo](#undo-and-redo) for their keys.
+- **Cut**, **Copy**, **Paste** and **Select All**, in the Edit menu, work on the text that has the focus. See
+  [Cut, copy and paste](#cut-copy-and-paste).
 
 Left and Right switch between the two menus. Use Up, Down, Enter and Escape, or the mouse. Terminals such as iTerm2 keep Cmd+O for
 themselves, so the menu shows Ctrl+O there.
@@ -270,7 +290,7 @@ themselves, so the menu shows Ctrl+O there.
   closing the tab, opening another folder or quitting discards them without a warning.
 - An open tab does not pick up changes made to its file by another program.
 - A file that cannot be read opens as an empty tab.
-- The context menu's entries (Open, Rename, Delete, Move) only close the menu.
+- The entries of the file tree's context menu (Open, Rename, Delete, Move) only close the menu.
 - While the tree has focus, a key used in the File or Edit menu also reaches the tree: Enter
   opens the item under the cursor, and Escape clears the selection.
 - The tree has no key for scrolling sideways.

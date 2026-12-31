@@ -1,10 +1,12 @@
 import { create } from "zustand";
 import { primaryKeyName, primaryName } from "../shared/primary-modifier";
+import type { TextCommand } from "../shared/clipboard-keys";
 import { redoKeyName } from "../shared/undo-keys";
 import { clampHighlight, wrapHighlight } from "./highlight";
 import type { MenuEntry } from "./menu-width";
+import { TEXT_MENU_ITEMS } from "./text-menu-items";
 
-export type MenuItemId = "open-folder" | "exit" | "undo" | "redo";
+export type MenuItemId = "open-folder" | "exit" | "undo" | "redo" | TextCommand;
 
 export interface MenuItem extends MenuEntry {
   id: MenuItemId;
@@ -19,6 +21,7 @@ export const MENUS = {
   Edit: [
     { id: "undo", label: "Undo", keys: `${primaryKeyName()}+Z` },
     { id: "redo", label: "Redo", keys: redoKeyName() },
+    ...TEXT_MENU_ITEMS,
   ],
 } as const satisfies Record<string, readonly MenuItem[]>;
 

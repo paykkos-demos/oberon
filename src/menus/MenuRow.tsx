@@ -20,8 +20,14 @@ export function MenuRow({ item, highlighted, onHighlight, onActivate }: MenuRowP
       onMouseOver={onHighlight}
       onMouseUp={onActivate}
     >
-      <text fg={highlighted ? palette.text : palette.textDim}>{item.label}</text>
-      {item.keys && <text fg={highlighted ? palette.accent : palette.muted}>{item.keys}</text>}
+      <text fg={highlighted ? palette.text : palette.textDim} selectable={false}>
+        {item.label}
+      </text>
+      {item.keys && (
+        <text fg={highlighted ? palette.accent : palette.muted} selectable={false}>
+          {item.keys}
+        </text>
+      )}
     </box>
   );
 }

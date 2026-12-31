@@ -3,6 +3,9 @@ import type { Reveal, ScrollOffset } from "./editor-store";
 import type { EditorTab } from "./editor-tab";
 import type { CaretPosition, EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
 
+/** The id of the text element. */
+export const EDITOR_TEXT_ID = "editor-text";
+
 export interface CodeEditorPanelProps {
   width: number;
   focused: boolean;

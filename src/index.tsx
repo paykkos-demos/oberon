@@ -6,6 +6,7 @@ import { App } from "./app/App";
 import { moveToOwnTerminal } from "./app/own-terminal";
 import { restorePointer } from "./app/show-pointer";
 import { stopLanguageServer } from "./language/find-definition";
+import { closeClipboard, setClipboard, systemClipboard } from "./shared/clipboard";
 import { palette } from "./shared/theme";
 
 async function main() {
@@ -18,6 +19,7 @@ async function main() {
     synchronizedOutput: "always",
   });
 
+  setClipboard(systemClipboard(renderer));
   const root = createRoot(renderer);
 
   let closing = false;
@@ -26,6 +28,7 @@ async function main() {
     closing = true;
     stopLanguageServer();
     disconnectAgent();
+    void closeClipboard();
     try {
       root.unmount();
     } finally {

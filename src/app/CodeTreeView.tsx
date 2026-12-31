@@ -32,6 +32,7 @@ import { StatusBar } from "./StatusBar";
 import { useNavigationWidthStore } from "./navigation-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
 import { useRepaintAfterResize } from "./use-repaint-after-resize";
+import { useTextMenu } from "./use-text-menu";
 import { useTreeFollowsTab } from "./use-tree-follows-tab";
 import { useVisibleSelection } from "./use-visible-selection";
 
@@ -64,6 +65,7 @@ export function CodeTreeView() {
   }, [git, changeGroups.collapsed]);
   const treeOrder = useMemo(() => tree.entries.map((entry) => entry.path), [tree.entries]);
 
+  const openTextMenu = useTextMenu();
   useRepaintAfterResize();
   useVisibleSelection(useSelectionStore, treeOrder);
   useVisibleSelection(useChangeSelectionStore, order);
@@ -71,7 +73,7 @@ export function CodeTreeView() {
   useTreeFollowsTab(editor.activePath, editor.peekPath);
 
   return (
-    <box width="100%" height="100%" flexDirection="column" backgroundColor={palette.background}>
+    <box width="100%" height="100%" flexDirection="column" backgroundColor={palette.background} onMouseUp={openTextMenu}>
       <box flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
         <NavigationPanel
           width={navigationWidth}

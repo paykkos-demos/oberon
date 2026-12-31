@@ -6,6 +6,11 @@ import { reportEdit, type HistoryElement } from "../shared/report-edit";
 export class HistoryInput extends InputRenderable implements HistoryElement {
   onEdit: HistoryElement["onEdit"] = null;
   onHistoryStep: HistoryElement["onHistoryStep"] = null;
+  readonly copiesLines = false;
+
+  edit(change: () => void): void {
+    reportEdit(this, change);
+  }
 
   undo(): boolean {
     this.onHistoryStep?.("undo");
@@ -22,7 +27,7 @@ export class HistoryInput extends InputRenderable implements HistoryElement {
   }
 
   handlePaste(event: PasteEvent): void {
-    reportEdit(this, () => super.handlePaste(event));
+    this.edit(() => super.handlePaste(event));
   }
 }
 
