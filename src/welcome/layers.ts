@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { NativeImage } from "@opentui/core";
+import { coverSize, type SceneSize } from "./scene-size";
 import { moonPicture, starsPicture, uranusPicture } from "../shared/asset-paths";
 
 export interface Layer {
@@ -35,7 +36,9 @@ export function loadLayer(file: string, width: number, height: number): Layer {
   return { width, height, pixels };
 }
 
-export function loadSceneLayers(width: number, height: number): SceneLayers {
+/** The pictures for frames of a size, large enough to fill them. */
+export function loadSceneLayers(frame: SceneSize): SceneLayers {
+  const { width, height } = coverSize(frame);
   const square = (file: string, size: number) => loadLayer(file, Math.round(size * height), Math.round(size * height));
   return {
     stars: loadLayer(starsPicture, Math.round(width * DRIFT_MARGIN), Math.round(height * DRIFT_MARGIN)),

@@ -5,7 +5,7 @@ import { openUrl } from "../src/app/open-url";
 import { pickFolder } from "../src/menus/folder-picker";
 import { fakeCommands } from "./utils/fake-commands";
 
-const PICKERS = ["osascript", "zenity"];
+const PICKERS = ["osascript", "zenity", "powershell.exe"];
 const OPENERS = ["open", "xdg-open"];
 
 let commands: ReturnType<typeof fakeCommands>;
@@ -25,6 +25,22 @@ describe("pickFolder", () => {
   it("returns null when the dialog answers nothing", async () => {
     commands = fakeCommands(PICKERS, "exit 0");
     expect(await pickFolder()).toBeNull();
+  });
+
+  it("asks PowerShell on Windows, and keeps letters outside of ASCII", async () => {
+    commands = fakeCommands(PICKERS, 'case "$*" in *FolderBrowserDialog*) printf "C:\\\\Übung";; esac');
+    expect(await pickFolder("win32")).toBe("C:\\Übung");
+  });
+
+  it("says what is missing if there is no dialog", async () => {
+    commands = fakeCommands([], "");
+    const original = process.env.PATH;
+    process.env.PATH = commands.folder;
+    try {
+      await expect(pickFolder("linux")).rejects.toThrow("zenity");
+    } finally {
+      process.env.PATH = original;
+    }
   });
 });
 

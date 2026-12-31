@@ -7,11 +7,18 @@ bun install
 bun run start
 ```
 
-Oberon opens the folder you start it in. The welcome screen shows a moving space scene and a
-**Continue** button: click it, or press Enter or Space.
+The welcome screen shows a moving space scene in the whole window. Its panel asks which folder to open:
 
-The scene gets smaller with the window, and disappears if there is no room for it. The button is
-always visible.
+- **Current folder** is the one you started Oberon in. After a double-click on the app, that is your home folder.
+- **Choose folder** (Ctrl+O) shows the system's folder dialog.
+- **recent folders** lists up to five folders that you opened before, the newest first. A low window shows fewer.
+
+Click a folder and then **Continue**, which works once a folder is selected. With the keyboard, use Up, Down and Enter.
+
+Oberon does not read any folder before that. In your home folder, file search and agent mode go through everything you have,
+so macOS may ask for access to Documents, Photos and more.
+
+Oberon keeps the recent folders in `.oberon` in your home folder, on Windows in your profile folder.
 
 Ctrl+W quits, or Cmd+W on macOS.
 
@@ -121,7 +128,7 @@ shortened in the middle.
 
 The row at the bottom shows the current git branch, or the short id of the commit if no branch is
 checked out. It changes when you switch branches in another program. If the open folder has no git repository, the row says so,
-after the path of the folder. This is common after a double-click on the app, which opens your home folder.
+after the path of the folder.
 If git itself fails, for example because it is not installed, a window shows the reason.
 
 ## Zoom
@@ -245,7 +252,7 @@ Click **File** or **Edit** at the top left. The menus show the key commands next
 The rest of the app is dimmed while a menu or a tooltip is open.
 
 - **Open Folder** (Ctrl+O, in the macOS app also Cmd+O) shows the system's folder picker, closes all tabs and opens the
-  chosen folder. It works on macOS, and on Linux with `zenity` installed.
+  chosen folder. It works on macOS and Windows, and on Linux with `zenity` installed.
 - **Exit** (Cmd+W on macOS, Ctrl+W elsewhere) quits.
 - **Undo** and **Redo**, in the Edit menu, change the text you are typing in: the active tab, a search field, or the input in agent mode.
   See [Undo and redo](#undo-and-redo) for their keys.

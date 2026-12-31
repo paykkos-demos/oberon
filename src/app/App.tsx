@@ -2,7 +2,6 @@ import type { MenuItemId } from "../menus/menu-bar-store";
 import { MenuBar } from "../menus/MenuBar";
 import { APP_MARGIN, AppMargin } from "../shared/app-area";
 import { palette } from "../shared/theme";
-import { WelcomeView } from "../welcome/WelcomeView";
 import { CodeTreeView } from "./CodeTreeView";
 import { Modals } from "./Modals";
 import { openFolderFromPicker } from "./open-folder";
@@ -11,13 +10,14 @@ import { useAppKeys } from "./use-app-keys";
 import { useDimming } from "./use-dimming";
 import { useMousePointer } from "./use-mouse-pointer";
 import { useViewStore } from "./view-store";
+import { WelcomeArea } from "./WelcomeArea";
 
 interface AppProps {
   onExit: () => void;
 }
 
 export function App({ onExit }: AppProps) {
-  const { view, navigate } = useViewStore();
+  const view = useViewStore((state) => state.view);
 
   const handleMenuItem = (id: MenuItemId) => {
     if (id === "open-folder") void openFolderFromPicker();
@@ -36,9 +36,9 @@ export function App({ onExit }: AppProps) {
         <box flexGrow={1} minHeight={0} flexDirection="column">
           {view === "code-tree" && <MenuBar onActivate={handleMenuItem} />}
           <box width="100%" flexGrow={1} minHeight={0} flexDirection="column">
-            {view === "code-tree" ? <CodeTreeView /> : <WelcomeView onContinue={() => navigate("code-tree")} />}
+            {view === "code-tree" ? <CodeTreeView /> : <WelcomeArea />}
           </box>
-          {view === "code-tree" && <Modals />}
+          <Modals />
         </box>
       </AppMargin>
     </box>

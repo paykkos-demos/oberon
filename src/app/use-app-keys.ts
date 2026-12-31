@@ -11,7 +11,7 @@ import { useViewStore } from "./view-store";
 export function useAppKeys(onMenuItem: (id: MenuItemId) => void): void {
   useCommandKey();
   useKeyboard((key) => {
-    const { view, navigate } = useViewStore.getState();
+    const { view } = useViewStore.getState();
     const menu = useMenuBarStore.getState();
     const shortcut = menuItemForKey(key);
     // The welcome screen has no menus, but quitting works everywhere.
@@ -38,9 +38,6 @@ export function useAppKeys(onMenuItem: (id: MenuItemId) => void): void {
           if (item) onMenuItem(item.id);
         },
       });
-      return;
     }
-
-    if (view === "welcome" && (key.name === "return" || key.name === "space")) navigate("code-tree");
   });
 }

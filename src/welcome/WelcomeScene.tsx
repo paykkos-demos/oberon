@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NativeImagePool, type ImageRenderable } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
-import { useLatest } from "../shared/use-latest";
+import { getBrightness } from "../shared/overlay-store";
 import { Crt } from "./crt";
 import { loadSceneLayers } from "./layers";
 import { createPicture, drawScene } from "./scene";
@@ -10,7 +10,7 @@ import { sceneSize, type SceneSize } from "./scene-size";
 const FRAMES_PER_SECOND = 30;
 
 function createPlayer({ width, height }: SceneSize) {
-  const layers = loadSceneLayers(width, height);
+  const layers = loadSceneLayers({ width, height });
   const picture = createPicture(width, height);
   const crt = new Crt(width, height);
   const output = new Uint8Array(width * height * 4);
@@ -20,7 +20,8 @@ function createPlayer({ width, height }: SceneSize) {
     height,
     draw(image: ImageRenderable, seconds: number) {
       drawScene(picture, layers, seconds);
-      crt.show(picture, seconds, output);
+      // Dimming the app behind a modal does not reach images.
+      crt.show(picture, seconds, output, getBrightness());
       const frame = pool.publishPixels(output, { alpha: "opaque" });
       if (!frame) return;
       image.source = frame;
@@ -30,6 +31,7 @@ function createPlayer({ width, height }: SceneSize) {
   };
 }
 
+/** In cells: the size of the whole window. */
 export interface WelcomeSceneProps {
   width: number;
   height: number;
@@ -38,8 +40,6 @@ export interface WelcomeSceneProps {
 export function WelcomeScene({ width, height }: WelcomeSceneProps) {
   const renderer = useRenderer();
   const imageRef = useRef<ImageRenderable>(null);
-  // A new size must not restart the animation.
-  const cellsRef = useLatest({ width, height });
 
   useEffect(() => {
     let player: ReturnType<typeof createPlayer> | undefined;
@@ -47,7 +47,8 @@ export function WelcomeScene({ width, height }: WelcomeSceneProps) {
     const stop = renderer.onAnimationTick(FRAMES_PER_SECOND, (deltaTime) => {
       const image = imageRef.current;
       if (!image) return;
-      const size = sceneSize(cellsRef.current.width, cellsRef.current.height, renderer);
+      const size = sceneSize(renderer);
+      // Only the pictures are loaded again. The animation goes on.
       if (player?.width !== size.width || player.height !== size.height) {
         player?.dispose();
         player = createPlayer(size);
@@ -59,7 +60,7 @@ export function WelcomeScene({ width, height }: WelcomeSceneProps) {
       stop();
       player?.dispose();
     };
-  }, [renderer, cellsRef]);
+  }, [renderer]);
 
   return <image ref={imageRef} width={width} height={height} fit="fill" />;
 }

@@ -22,7 +22,8 @@ with Apple silicon do not open unsigned ones.
 | `dist/linux-*` | `oberon` | `oberon` |
 | `dist/windows-*` | `Oberon.exe` | `bin\oberon.exe` |
 
-Windows on ARM uses the x64 WezTerm, which Windows emulates. A double-click opens the home folder.
+Windows on ARM uses the x64 WezTerm, which Windows emulates. A double-click starts Oberon in the home
+folder, but the [welcome screen](welcome-screen.md) asks before it opens one.
 
 **Always ship the `licenses` folder with the app.** OpenTUI's library contains FFmpeg,
 whose license requires it, and so do WezTerm, its fonts and TypeScript. In `Oberon.app` it is in
@@ -166,7 +167,7 @@ resets the source. Drop the patch once a WezTerm release supports `OSC 22`.
   macOS and Windows warn before opening them. Signing needs an Apple Developer account
   and a Windows certificate.
 - There is no app for Alpine and other musl distributions, because WezTerm has no build for them.
-- **Open Folder** does nothing on Windows.
+- The [folder dialog](welcome-screen.md#the-systems-dialog) for Windows has not been tried on a real system.
 - Only the macOS apps have been run on a real system. The Linux apps ran in a virtual machine. On
   Windows, only the terminal was tried, with Wine and without the system's console layer. Test both on
   a real system before a release.

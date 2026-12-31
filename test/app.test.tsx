@@ -76,11 +76,12 @@ describe("App", () => {
   });
   afterAll(() => useTreeStore.getState().openFolder(process.cwd()));
 
-  it("goes from the welcome screen to the editor on Enter", async () => {
+  it("has no menus on the welcome screen, and opens the selected folder", async () => {
     act(() => useViewStore.setState({ view: "welcome" }));
     await settle();
     expect(frame()).toContain("Continue");
     expect(frame()).not.toContain("File");
+    await press("ARROW_DOWN");
     await press("RETURN");
     expect(frame()).toContain("file tree");
     expect(frame()).toContain("no file open");
@@ -292,14 +293,6 @@ describe("App", () => {
     const close = find("×");
     await click(close.x, close.y);
     expect(useEditorStore.getState().tabs.map((tab) => tab.name)).toEqual(["README.md"]);
-  });
-
-  it("continues from the welcome screen with a click", async () => {
-    act(() => useViewStore.setState({ view: "welcome" }));
-    await settle();
-    const { x, y } = find("Continue");
-    await click(x, y);
-    expect(useViewStore.getState().view).toBe("code-tree");
   });
 
   it("opens and closes a folder with its arrow", async () => {
