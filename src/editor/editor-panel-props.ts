@@ -1,6 +1,7 @@
 import type { Definition, TextPosition } from "../language/find-definition";
-import type { CaretPosition, Reveal, ScrollOffset } from "./editor-store";
+import type { Reveal, ScrollOffset } from "./editor-store";
 import type { EditorTab } from "./editor-tab";
+import type { CaretPosition, EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
 
 export interface CodeEditorPanelProps {
   width: number;
@@ -13,7 +14,10 @@ export interface CodeEditorPanelProps {
   onActivate: (path: string) => void;
   onKeep: (path: string) => void;
   onClose: (path: string) => void;
-  onContent: (content: string) => void;
+  onContent: (content: string, carets: EditCarets) => void;
+  onHistoryStep: (step: HistoryStep) => void;
+  restored: RestoredText | null;
+  onRestored: () => void;
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
   onCaret: (path: string, caret: CaretPosition) => void;
   onOpenLink: (url: string) => void;

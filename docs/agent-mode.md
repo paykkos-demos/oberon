@@ -25,6 +25,7 @@ output and input panels replace the code editor.
 | `PromptInput.tsx` | The text element of the input, its placeholder and the button |
 | `agent-activity.ts` | What the agent is doing, for the [sign on its tab](navigation-panel.md#agent-activity) |
 | `use-shift-held.ts` | Whether Shift is held on its own |
+| `prompt-store.ts` | The text of the input and its [undo history](code-editor.md#undo-and-redo), both dropped when it is sent |
 | `input-height-store.ts` | The height of the input, and its limits |
 
 `AgentTab` and `AgentArea` in `src/app/` connect the tab and the panels to the stores.

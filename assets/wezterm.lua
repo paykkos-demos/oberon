@@ -47,6 +47,8 @@ if mac then
   table.insert(config.keys, { key = 'q', mods = 'CMD', action = act.QuitApplication })
   table.insert(config.keys, { key = 'w', mods = 'CMD', action = act.SendString '\x1b[119;9u' })
   table.insert(config.keys, { key = 'o', mods = 'CMD', action = act.SendString '\x1b[111;9u' })
+  table.insert(config.keys, { key = 'z', mods = 'CMD', action = act.SendString '\x1b[122;9u' })
+  table.insert(config.keys, { key = 'z', mods = 'CMD|SHIFT', action = act.SendString '\x1b[122;10u' })
   table.insert(config.keys, { key = 'h', mods = 'CMD', action = act.HideApplication })
   table.insert(config.keys, { key = 'm', mods = 'CMD', action = act.Hide })
   table.insert(config.keys, { key = 'f', mods = 'CMD|CTRL', action = act.ToggleFullScreen })

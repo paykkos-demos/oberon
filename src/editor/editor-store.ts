@@ -1,15 +1,19 @@
 import { create } from "zustand";
 import type { TextPosition } from "../language/find-definition";
 import { readTab, type EditorTab } from "./editor-tab";
+import {
+  NO_HISTORY,
+  recordEdit,
+  takeStep,
+  type CaretPosition,
+  type EditCarets,
+  type HistoryStep,
+  type RestoredText,
+} from "../shared/undo-history";
 
 export interface ScrollOffset {
   x: number;
   y: number;
-}
-
-export interface CaretPosition {
-  row: number;
-  col: number;
 }
 
 export interface Reveal {
@@ -27,6 +31,7 @@ export interface EditorState {
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
   reveal: Reveal | null;
+  restored: RestoredText | null;
   open: (file: string) => void;
   peek: (file: string) => void;
   keep: (file: string) => void;
@@ -35,7 +40,10 @@ export interface EditorState {
   close: (file: string) => void;
   closeAll: () => void;
   activate: (file: string) => void;
-  setContent: (file: string, content: string) => void;
+  setContent: (file: string, content: string, carets: EditCarets) => void;
+  /** Undoes or redoes an edit of the active tab. */
+  stepHistory: (step: HistoryStep) => void;
+  clearRestored: () => void;
   setScrollOffset: (file: string, offset: ScrollOffset) => void;
   setCaret: (file: string, caret: CaretPosition) => void;
 }
@@ -70,6 +78,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   scrollOffsets: {},
   carets: {},
   reveal: null,
+  restored: null,
 
   open: (file) => set((state) => show(state, file, false)),
 
@@ -90,13 +99,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       if (idx === -1) return state;
       const rest = withoutTab(state, file);
       const activePath = rest.tabs.length > 0 ? rest.tabs[Math.min(idx, rest.tabs.length - 1)].path : null;
-      return { ...rest, activePath, peekPath: null };
+      return { ...rest, activePath, peekPath: null, restored: null };
     }),
 
   closeAll: () =>
     set((state) => {
       if (state.tabs.length === 0) return state;
-      return { tabs: [], activePath: null, peekPath: null, scrollOffsets: {}, carets: {}, reveal: null };
+      return { tabs: [], activePath: null, peekPath: null, scrollOffsets: {}, carets: {}, reveal: null, restored: null };
     }),
 
   activate: (file) =>
@@ -105,17 +114,31 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return state.activePath === file ? state : show(state, file, false);
     }),
 
-  setContent: (file, content) =>
+  setContent: (file, content, carets) =>
     set((state) => {
       const tab = state.tabs.find((t) => t.path === file);
       if (!tab || tab.content === content) return state;
-      // The text element reports its text once after loading, with plain line breaks. That is no edit.
-      const isEdit = content !== tab.content.replace(/\r\n?/g, "\n");
+      const history = recordEdit(tab.history ?? NO_HISTORY, tab.content, content, carets);
       return {
-        tabs: state.tabs.map((t) => (t.path === file ? { ...t, content } : t)),
-        peekPath: isEdit && state.peekPath === file ? null : state.peekPath,
+        tabs: state.tabs.map((t) => (t === tab ? { ...t, content, history } : t)),
+        peekPath: state.peekPath === file ? null : state.peekPath,
+        restored: null,
       };
     }),
+
+  stepHistory: (step) =>
+    set((state) => {
+      const tab = state.tabs.find((t) => t.path === state.activePath);
+      const result = tab && takeStep(tab.history ?? NO_HISTORY, step, tab.content);
+      if (!result) return state;
+      const { text: content, history, caret } = result;
+      return {
+        tabs: state.tabs.map((t) => (t === tab ? { ...t, content, history } : t)),
+        restored: { path: tab.path, caret },
+      };
+    }),
+
+  clearRestored: () => set({ restored: null }),
 
   setScrollOffset: (file, offset) =>
     set((state) => {

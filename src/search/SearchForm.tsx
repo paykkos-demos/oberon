@@ -1,4 +1,5 @@
 import { IconButton } from "./IconButton";
+import type { EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
 import type { SearchOptions } from "./search-options";
 import type { SearchFieldId } from "./search-store";
 import { SearchField } from "./SearchField";
@@ -9,6 +10,10 @@ export interface SearchFormProps {
   activeField: SearchFieldId;
   focused: boolean;
   onOptions: (options: Partial<SearchOptions>) => void;
+  restored: RestoredText | null;
+  onEditField: (field: SearchFieldId, text: string, carets: EditCarets) => void;
+  onHistoryStep: (step: HistoryStep) => void;
+  onRestored: () => void;
   onActivateField: (field: SearchFieldId) => void;
   onToggleDetails: () => void;
 }
@@ -18,12 +23,13 @@ export function SearchForm(props: SearchFormProps) {
   const { matchCase, matchWord, useRegExp } = options;
 
   const fieldProps = (id: SearchFieldId) => ({
+    id,
     value: options[id],
     focused: focused && activeField === id,
-    onInput: (value: string) => {
-      // The field also reports the text it was given.
-      if (value !== options[id]) onOptions({ [id]: value });
-    },
+    restored: props.restored,
+    onEdit: (text: string, carets: EditCarets) => props.onEditField(id, text, carets),
+    onHistoryStep: props.onHistoryStep,
+    onRestored: props.onRestored,
     onActivate: () => props.onActivateField(id),
   });
 

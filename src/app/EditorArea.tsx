@@ -27,9 +27,12 @@ export function EditorArea({ width, focused, onSelect }: EditorAreaProps) {
       onActivate={editor.activate}
       onKeep={editor.keep}
       onClose={editor.close}
-      onContent={(content) => {
-        if (editor.activePath !== null) editor.setContent(editor.activePath, content);
+      onContent={(content, carets) => {
+        if (editor.activePath !== null) editor.setContent(editor.activePath, content, carets);
       }}
+      onHistoryStep={editor.stepHistory}
+      restored={editor.restored}
+      onRestored={editor.clearRestored}
       onScrollOffset={editor.setScrollOffset}
       onCaret={editor.setCaret}
       onOpenLink={openUrl}

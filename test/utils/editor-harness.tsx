@@ -19,7 +19,8 @@ import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testin
 import { createRoot } from "@opentui/react";
 import { CodeEditorPanel } from "../../src/editor/CodeEditorPanel";
 import type { CodeEditorPanelProps } from "../../src/editor/editor-panel-props";
-import type { CaretPosition, ScrollOffset } from "../../src/editor/editor-store";
+import type { ScrollOffset } from "../../src/editor/editor-store";
+import type { CaretPosition } from "../../src/shared/undo-history";
 import type { TextPosition } from "../../src/language/find-definition";
 import type { EditorTab } from "../../src/editor/editor-tab";
 
@@ -183,6 +184,9 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     onCaret: (path, caret) => {
       recorded.onCaret.push({ path, caret });
     },
+    onHistoryStep: () => {},
+    restored: null,
+    onRestored: () => {},
     onOpenLink: (url) => {
       recorded.onOpenLink.push(url);
     },

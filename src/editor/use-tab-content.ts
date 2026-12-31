@@ -1,6 +1,7 @@
 import { useCallback, useEffect, type RefObject } from "react";
-import type { CaretPosition, ScrollOffset } from "./editor-store";
+import type { ScrollOffset } from "./editor-store";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
+import type { CaretPosition } from "../shared/undo-history";
 import { useLatest } from "../shared/use-latest";
 
 interface TabContentOptions {

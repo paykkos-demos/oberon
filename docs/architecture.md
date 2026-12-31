@@ -4,7 +4,7 @@
 
 ```
 src/index.tsx                renderer, signals, shutdown
-└── app/App.tsx              active view, File menu
+└── app/App.tsx              active view, menu entries
     ├── menus/MenuBar        only on the code-tree view
     ├── welcome/WelcomeView  WelcomeScene, Button
     └── app/CodeTreeView     connects the stores to the panels
@@ -33,7 +33,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/highlighting/` | Text to tokens, tokens to styles |
 | `src/icons/` | File and tab icons as PNG |
 | `src/language/` | The TypeScript language server and finding definitions |
-| `src/menus/` | File menu, context menu, folder picker |
+| `src/menus/` | Menu bar with the File and Edit menus, context menu, folder picker |
 | `src/search/` | The file search: its form, the search itself and the results |
 | `src/shared/` | Colors, the button, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
 | `src/version-control/` | The git status, and the list of changed files |
@@ -55,22 +55,23 @@ Hover, drags and timers stay local to the component.
 | `navigation/navigation-store.ts` | The active tab of the navigation panel, or none while it is collapsed, and the last one |
 | `agent/agent-store.ts` | The connection to opencode, its models and the chosen one |
 | `agent/conversation-store.ts` | The output, whether the agent works, and the session |
+| `agent/prompt-store.ts` | The text in the agent's input, its undo history, and a text that undo or redo brought back |
 | `agent/input-height-store.ts` | The height of the agent's input that the user chose |
 | `agent/model-menu-store.ts` | Whether the list of models is open, where, and its highlighted entry |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
-| `search/search-store.ts` | What is searched for, the active field, and which results are hidden |
+| `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
-| `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
+| `editor/editor-store.ts` | Open tabs with their text and undo history, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
 | `shared/modal-store.ts` | How many modals are open |
 | `shared/error-store.ts` | The error shown in a modal |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
-| `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
+| `menus/menu-bar-store.ts` | Whether a menu of the menu bar is open, which one, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
 | `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |
 
-The panels get their data and callbacks as props from `CodeTreeView`, `EditorArea`, `SearchTab`, `AgentTab` and `AgentArea`. Only `OutputEntry` calls its store itself, so that an entry is only drawn again when it changed. They do not read
+The panels get their data and callbacks as props from `CodeTreeView`, `EditorArea`, `SearchTab`, `AgentTab` and `AgentArea`. Only `OutputEntry` and `PromptInput` call their stores themselves, so that a change draws nothing else again. They do not read
 the focus, navigation, tree, selection or editor stores, so tests can mount them alone. `MenuBar`
 and `ContextMenu` read their own store.
 
@@ -181,22 +182,22 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
 
 Two `useKeyboard` handlers see each key:
 
-1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the keys of the File menu's
-   entries (`menuItemForKey`), then the File menu while it is open, then Enter and Space on the
+1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the keys of the menu bar's
+   entries (`menuItemForKey`), then its open menu, where Left and Right go to the menu beside it, then Enter and Space on the
    welcome screen.
-2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while the File menu
+2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while a menu of the menu bar
    is open, then handles the context menu or the list of models. If the navigation panel has focus, it then calls
    `handleTreeKey`, `handleSearchKey` or `handleChangeKey`, depending on the tab. Other keys go to the
    active search field.
 
 All menus use `handleMenuKey` and `MenuRow`, the first two also `MenuList`. An entry's `keys` text is shown in a column at the right.
-Only name keys that work. The keys of the File menu work with it open or closed, but Open Folder waits
+Only name keys that work. The keys of the menu bar's entries work with a menu open or closed, but all except Exit wait
 while the context menu or the list of models is open.
 
 A handler calls `preventDefault` on a key it used, which keeps the key from the focused
 editor.
 
-`useCodeTreeKeys` tests whether the File menu is open, not whether the key was used. Enter
+`useCodeTreeKeys` tests whether a menu of the menu bar is open, not whether the key was used. Enter
 and Escape close the menu in `useAppKeys` first, so the tree then acts on the same key. This is
 a known bug.
 
@@ -214,6 +215,20 @@ a known bug.
   Cmd in the bundled terminal, Ctrl in others.
 - For these reasons, Ctrl also works on macOS for clicks and for selecting everything. It does not
   quit there, because Ctrl+W deletes a word.
+
+### Undo and redo keys
+
+| | macOS | Linux, Windows |
+|---|---|---|
+| Undo | Cmd+Z | Ctrl+Z |
+| Redo | Shift+Cmd+Z | Ctrl+Y, Ctrl+Shift+Z |
+
+These are the defaults of VS Code. `src/shared/undo-keys.ts` holds them.
+
+- On macOS, the keys with Ctrl work too, because most terminals there keep Cmd+Z. The menu then names Ctrl+Z and Ctrl+Shift+Z.
+- Terminals without the kitty keyboard protocol send the same for Ctrl+Shift+Z and Ctrl+Z, so it undoes there. Ctrl+Y always works.
+- The keys and the menu entries do the same. `stepHistory` in `src/app/undo.ts` chooses the text: the agent's input in agent mode,
+  a search field while it gets the keys, and otherwise the active tab, also while the file tree has the focus.
 
 ## Selection
 

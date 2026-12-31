@@ -1,9 +1,7 @@
-import { useState } from "react";
-import { TextAttributes } from "@opentui/core";
-import { handPointer } from "../shared/mouse-pointer";
-import { palette } from "../shared/theme";
-import { MENU_ITEMS, useMenuBarStore, type MenuItemId } from "./menu-bar-store";
+import { MENU_NAMES, MENUS, useMenuBarStore, type MenuItem, type MenuItemId } from "./menu-bar-store";
+import { MenuBarButton, menuButtonWidth } from "./MenuBarButton";
 import { MenuList } from "./MenuList";
+import { palette } from "../shared/theme";
 
 const DROPDOWN_TOP = 1;
 const DROPDOWN_LEFT = 2;
@@ -13,36 +11,24 @@ export interface MenuBarProps {
 }
 
 export function MenuBar({ onActivate }: MenuBarProps) {
-  const { open, highlightedIndex, toggleMenu, closeMenu, setHighlight } = useMenuBarStore();
-  const [hovered, setHovered] = useState(false);
+  const { open, activeMenu, highlightedIndex, openMenu, closeMenu, setHighlight } = useMenuBarStore();
+  const before = MENU_NAMES.slice(0, MENU_NAMES.indexOf(activeMenu));
+  const left = before.reduce((sum, name) => sum + menuButtonWidth(name), DROPDOWN_LEFT);
 
   return (
     <>
       <box flexDirection="row" height={1} flexShrink={0} backgroundColor={palette.panel}>
-        <box
-          ref={handPointer}
-          paddingLeft={2}
-          paddingRight={2}
-          backgroundColor={open ? palette.surfaceFocus : hovered ? palette.surfaceHover : palette.panel}
-          onMouseOver={() => setHovered(true)}
-          onMouseOut={() => setHovered(false)}
-          onMouseUp={toggleMenu}
-        >
-          <text
-            fg={open || hovered ? palette.text : palette.textDim}
-            attributes={open ? TextAttributes.BOLD : undefined}
-          >
-            File
-          </text>
-        </box>
+        {MENU_NAMES.map((name) => (
+          <MenuBarButton key={name} label={name} open={open && name === activeMenu} onClick={() => openMenu(name)} />
+        ))}
       </box>
 
       {open && (
-        <MenuList
-          items={MENU_ITEMS}
+        <MenuList<MenuItem>
+          items={MENUS[activeMenu]}
           highlightedIndex={highlightedIndex}
           top={DROPDOWN_TOP}
-          left={DROPDOWN_LEFT}
+          left={left}
           onHighlight={setHighlight}
           onActivate={(item) => {
             closeMenu();

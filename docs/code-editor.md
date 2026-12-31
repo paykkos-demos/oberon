@@ -40,7 +40,7 @@ One text element serves all tabs. When the active file changes, `useTabContent`:
 4. paints cached highlights if the text has not changed since.
 
 Every edit goes to the store through `onContent`. `close` and `closeAll` drop a file's
-text and saved positions.
+text, saved positions and [undo history](#undo-and-redo).
 
 ### Peek tabs
 
@@ -52,13 +52,41 @@ It becomes a regular tab (`keep`, `open` or `setContent`) when
 
 - its title is double-clicked,
 - its file is double-clicked in the tree, or opened there with Enter,
-- its text is edited. Edits cannot be saved, so closing the tab would lose them. The text element
-  also reports its text after loading, with `\r\n` turned into `\n`, which does not count.
+- its text is edited. Edits cannot be saved, so closing the tab would lose them. Loading a text is no edit.
+  `readTab` already turns `\r\n` into `\n`, as the text element does.
 
 Peeking at a file that has a regular tab only switches to that tab. For the folders a peek tab
 opens in the tree, see [Following the active tab](file-tree.md#following-the-active-tab).
 
 Tab names are cut at 24 characters. Tabs that do not fit wrap onto another row.
+
+## Undo and redo
+
+OpenTUI's text element has its own undo history, but it belongs to the element and ends when a tab switch
+replaces the text. So each tab keeps a history in the editor store (`history` in `EditorTab`), which is dropped with the tab.
+
+- `reportEdit` compares the text before and after each key and paste. It calls `onEdit` at once, with
+  the caret before and after. OpenTUI's `onContentChange` comes later and can stand for several edits.
+- `setContent` records the edit with `recordEdit`. A step holds only the replaced part of the text, not a copy of all of it.
+- `stepHistory` changes the text of the active tab in the store and sets `restored`. `useEditHistory` then changes
+  only the differing part in the text element, places the caret, and clears `restored`. The view follows the caret.
+- The element's own `undo` and `redo` call `onHistoryStep`, so OpenTUI's keys for them, such as Ctrl+-, use the same history.
+
+Steps are joined like in VS Code. Typing makes one step per word, which ends before a space. Characters
+deleted in a row with Backspace, or with Delete, are one step. A line break, a paste, moving the caret, and undo or redo start a new one.
+Unlike in VS Code, undo brings back the caret but not the selection.
+
+All text fields work this way:
+
+| Text | Element | Store |
+|---|---|---|
+| A tab | `IndependentScrollEditor` | `src/editor/editor-store.ts` |
+| The [input of the agent](agent-mode.md#output-and-input) | `IndependentScrollEditor` | `src/agent/prompt-store.ts` |
+| A [search field](search.md#the-form) | `HistoryInput` | `src/search/search-store.ts` |
+
+They share `undo-history.ts`, `use-edit-history.ts` and `report-edit.ts` in `src/shared/`. A new text field needs an element that
+implements `HistoryElement`, a store with `stepHistory`, and a place in `targetStore` in `src/app/undo.ts`.
+ For the keys and the menu, see [Undo and redo keys](architecture.md#undo-and-redo-keys).
 
 ## Scrolling without the caret
 

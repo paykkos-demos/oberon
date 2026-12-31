@@ -7,6 +7,7 @@ folder. It is a basic version of VS Code's search, without replacing.
 |---|---|
 | `SearchView.tsx` | The form, with the results below it |
 | `SearchForm.tsx`, `SearchField.tsx`, `IconButton.tsx` | The form, a field with its label, a button with its tooltip |
+| `HistoryInput.ts` | The text element of a field, which keeps its undo history in the store |
 | `ResultHeader.tsx` | The number of results, and the button that collapses or expands all files |
 | `SearchResults.tsx`, `ResultFileRow.tsx`, `MatchRow.tsx` | The list, and its two kinds of rows |
 | `search-store.ts` | The options, open details, the active field, hidden and opened results, and the keys |
@@ -30,6 +31,7 @@ so that typing does not render the file tree and the editor again.
   because that still limits the search.
 - Tooltips open downwards, over the next rows. OpenTUI draws later elements on top, so each row with buttons has
   a higher `zIndex` than what follows it.
+- Each field has its own [undo history](code-editor.md#undo-and-redo) in the search store, also while it is hidden.
 - The focus store only knows panels. Which field gets the keys is `activeField` in the search store. A press on a
   field or Tab changes it. The list of results is not focusable, or a click on it would take the keys away.
 
