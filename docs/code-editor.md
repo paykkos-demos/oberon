@@ -11,6 +11,7 @@
 | `use-highlighting.ts`, `highlight-painter.ts` | When to paint highlights, and the painting |
 | `use-links.ts`, `editor-links.ts` | Highlighting and opening links, and finding the one under the pointer |
 | `use-definition-links.ts` | Underlining names with a definition, and opening it |
+| `use-tag-names.ts` | Highlighting a tag name together with its partner |
 | `use-link-keys.ts` | Ctrl, Alt and other keys for both kinds of links |
 | `text-positions.ts` | Screen cells to text positions and back |
 | `use-reveal.ts` | Jumps to a position in the text |
@@ -157,6 +158,20 @@ link. Losing the terminal's focus or pressing a key ends the hover until the poi
   there. The [bundled terminal](standalone-apps.md#the-bundled-terminal) reports both keys itself.
 - **Selection:** OpenTUI extends the current selection on Ctrl+click. While a link is
   active, `selectionLocked` makes the editor ignore that.
+
+## Tag names
+
+`useTagNames` highlights the tag name under the pointer and the one at the caret, each with the name in its opening or closing tag. A
+tag on its own, such as `<br>`, is highlighted alone. `findTags` finds the names, see
+[Tags](syntax-highlighting.md#tags-and-template-literals). It runs again when the text has changed.
+
+- The caret counts at both ends of a name, but only while the editor has the focus.
+- The highlight (`tag.hover`) is orange like a hovered link, on the hover background. It has a higher priority than the syntax
+  colors, and a lower one than an underlined definition.
+- When `useDefinitionLinks` underlines a tag name, it underlines the same part of its partner too (`rangesInTags`).
+  Its style `tag.definition` keeps the background of the hover.
+- The painter, the links and the tag names each mark their highlights with an `hlRef` of their own, so one can be replaced
+  without removing the others.
 
 ## Go to definition
 

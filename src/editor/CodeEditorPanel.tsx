@@ -13,6 +13,7 @@ import { useHighlighting } from "./use-highlighting";
 import { useLinks } from "./use-links";
 import { useReveal } from "./use-reveal";
 import { useTabContent } from "./use-tab-content";
+import { useTagNames } from "./use-tag-names";
 import { useViewportSync } from "./use-viewport-sync";
 
 const BORDER_WIDTH = 2;
@@ -60,12 +61,15 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     textareaRef,
     syntaxStyle,
     path: activePath,
+    filetype,
     findDefinition: props.findDefinition,
     onOpenDefinition: props.onOpenDefinition,
   });
+  const onTagMouse = useTagNames({ textareaRef, syntaxStyle, path: activePath, filetype, focused });
   const onTextMouse = (event: MouseEvent) => {
     onLinkMouse(event);
     onDefinitionMouse(event);
+    onTagMouse(event);
   };
 
   return (

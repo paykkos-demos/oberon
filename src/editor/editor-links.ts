@@ -35,10 +35,11 @@ export function linkAt(textarea: IndependentScrollEditor, x: number, y: number):
   return linksInLine(textarea, text, line).find((link) => column >= link.start && column < link.end) ?? null;
 }
 
-export function showLink(textarea: IndependentScrollEditor, link: EditorSpan | null, styleId: number | null): void {
+/** Shows these spans as the current link, in place of the ones before. */
+export function showLink(textarea: IndependentScrollEditor, spans: EditorSpan[], styleId: number | null): void {
   textarea.removeHighlightsByRef(HOVERED_LINK_REF);
-  if (link && styleId !== null) {
-    const { line, start, end } = link;
+  for (const { line, start, end } of spans) {
+    if (styleId === null) break;
     textarea.addHighlight(line, { start, end, styleId, priority: HOVERED_LINK_PRIORITY, hlRef: HOVERED_LINK_REF });
   }
   textarea.requestRender();
