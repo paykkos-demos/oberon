@@ -1,6 +1,6 @@
 import type { SearchMatch } from "./find-matches";
 import { MAX_MATCHES, type FileMatches } from "./search-files";
-import type { SearchResult } from "./use-search";
+import { countResults, type SearchResult } from "./search-result-store";
 
 export type ResultRow =
   | { key: string; file: FileMatches; isOpen: boolean }
@@ -22,10 +22,11 @@ export function resultRows(files: FileMatches[], collapsed: ReadonlySet<string>)
 const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
 /** The line above the results. */
-export function resultSummary({ status, files, error }: SearchResult): string {
+export function resultSummary(result: SearchResult): string {
+  const { status, files, error } = result;
   if (error !== null) return error;
   if (status === "idle") return "";
-  const count = files.reduce((sum, file) => sum + file.matches.length, 0);
+  const count = countResults(result);
   if (count === 0) return status === "searching" ? "searching…" : "no results";
   const more = count >= MAX_MATCHES ? "first " : "";
   return `${more}${counted(count, "result")} in ${counted(files.length, "file")}`;

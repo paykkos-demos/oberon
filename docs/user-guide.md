@@ -46,7 +46,7 @@ The number on the version control tab is the number of files with git changes. I
 ## File search
 
 This tab searches the text of all files in the open folder while you type. Press Enter to search again, for
-example after files changed.
+example after files changed. The number on its tab is the number of results in all files, up to 99+.
 
 | Button | Name | Result |
 |---|---|---|

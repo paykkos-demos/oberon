@@ -10,6 +10,7 @@ folder. It is a basic version of VS Code's search, without replacing.
 | `ResultHeader.tsx` | The number of results, and the button that collapses or expands all files |
 | `SearchResults.tsx`, `ResultFileRow.tsx`, `MatchRow.tsx` | The list, and its two kinds of rows |
 | `search-store.ts` | The options, open details, the active field, hidden and opened results, and the keys |
+| `search-result-store.ts` | The results, and their number for the badge on the tab |
 | `use-search.ts`, `search-worker.ts` | Starts, stops and runs a search beside the app |
 | `search-files.ts` | Searches one file after the other |
 | `list-files.ts`, `file-patterns.ts` | Which files are searched |
@@ -56,6 +57,7 @@ in it. `./src` starts at the open folder. Commas separate patterns, except insid
 
 ## Results
 
+- They are in a store of their own, because the [tab](navigation-panel.md#counts) shows their number too.
 - The number of results is below all fields, and wraps in a narrow panel. Open details leave an empty line above it. The line after it is empty except
   for the button at its right end. `▾▾` collapses all files as long as one is open, and `▸▸` expands them.
 - One row for each file, which hides its matches when pressed, and one for each match. The part of a line

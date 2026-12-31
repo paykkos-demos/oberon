@@ -15,8 +15,8 @@ export interface NavigationPanelProps {
   activeTab: NavigationTabId | null;
   onToggle: (tab: NavigationTabId) => void;
   onSelect: () => void;
-  /** The number of changed files, shown on the version control tab. */
-  changeCount: number;
+  /** The numbers shown on the tabs, unless they are 0. */
+  counts: Partial<Record<NavigationTabId, number>>;
   /** What the agent is doing, shown on its tab. */
   agentActivity: ActivityBadgeProps["activity"] | null;
   /** The content of the tabs. All of it stays mounted, so each keeps its scroll position while another is shown. */
@@ -29,7 +29,7 @@ export function NavigationPanel({
   activeTab,
   onToggle,
   onSelect,
-  changeCount,
+  counts,
   agentActivity,
   contents,
 }: NavigationPanelProps) {
@@ -60,7 +60,7 @@ export function NavigationPanel({
             key={tab.id}
             tab={tab}
             active={tab.id === activeTab}
-            count={tab.id === "version-control" ? changeCount : 0}
+            count={counts[tab.id] ?? 0}
             activity={tab.id === "agent" ? agentActivity : null}
             onPress={() => onToggle(tab.id)}
           />

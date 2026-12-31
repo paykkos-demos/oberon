@@ -18,7 +18,7 @@ selected, but there are no actions yet.
 
 `useGitStatus` gives `CodeTreeView` the branch and the changed files. The branch goes to the
 [status bar](architecture.md#status-bar), the number of files to the
-[tab](navigation-panel.md#change-count), and the files to `ChangesView`.
+[tab](navigation-panel.md#counts), and the files to `ChangesView`.
 
 - `readGitStatus` gets everything from one `git status`. With `-z`, git gives paths as they are, also
   with spaces and accents. Without a branch, the short id of the commit takes its place. If the open

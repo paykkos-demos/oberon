@@ -116,6 +116,31 @@ describe("Search tab", () => {
     expect(view()).toEqual(["Search", "Aa ab .*", "···"]);
   });
 
+  it("shows the number of results on its tab, also from other tabs and with collapsed files", async () => {
+    /** The top right corner of the search tab. */
+    const corner = () => lines()[5].slice(1, 9);
+    expect(corner()).not.toMatch(/\d/);
+    await type("one");
+    await waitFor(() => corner().endsWith(" 3 "));
+    expect(backgroundAt({ x: 8, y: 5 })).toBe(palette.accent);
+    await click("▾▾");
+    expect(corner()).toEndWith(" 3 ");
+    act(() => useNavigationStore.setState({ activeTab: "files" }));
+    await settle();
+    expect(corner()).toEndWith(" 3 ");
+    act(() => useNavigationStore.setState({ activeTab: "search" }));
+    await settle();
+
+    fs.writeFileSync(path.join(project, "many.ts"), "one ".repeat(200));
+    setup.mockInput.pressEnter();
+    await waitFor(() => corner().endsWith(" 99+ "));
+    await type("xyz");
+    await waitFor(() => !/\d/.test(corner()));
+    for (let i = 0; i < 6; i++) setup.mockInput.pressBackspace();
+    await settle();
+    expect(corner()).not.toMatch(/\d/);
+  });
+
   it("changes how it searches with the three buttons", async () => {
     await type("One");
     await waitFor(() => view()[3] === "3 results in 1 file");

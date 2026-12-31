@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useLatest } from "../shared/use-latest";
 import type { FileMatches, SearchRequest } from "./search-files";
 import type { SearchOptions } from "./search-options";
+import { NO_RESULT, useSearchResultStore, type SearchResult } from "./search-result-store";
 import type { SearchReply } from "./search-worker";
 
 /** In the apps, all code is in one file, and only the worker keeps its folder. */
@@ -9,15 +10,6 @@ const WORKER_FILE = Bun.isStandaloneExecutable ? "./search/search-worker.js" : "
 
 /** Waits until the user stops typing. */
 export const SEARCH_DELAY_MS = 250;
-
-export interface SearchResult {
-  root: string;
-  status: "idle" | "searching" | "done";
-  files: FileMatches[];
-  error: string | null;
-}
-
-const NO_RESULT: SearchResult = { root: "", status: "idle", files: [], error: null };
 
 function startWorker(request: SearchRequest, onReply: (reply: SearchReply) => void): Worker {
   const worker = new Worker(new URL(WORKER_FILE, import.meta.url).href);
@@ -37,10 +29,10 @@ export function useSearch(
   run: number,
   getOpenFiles: () => SearchRequest["openFiles"],
 ): SearchResult {
-  const [result, setResult] = useState(NO_RESULT);
   const getOpenFilesRef = useLatest(getOpenFiles);
 
   useEffect(() => {
+    const { setState: setResult } = useSearchResultStore;
     setResult((last) => (options.query === "" || last.root !== root ? NO_RESULT : last));
     if (options.query === "") return;
     let worker: Worker | undefined;
@@ -63,5 +55,5 @@ export function useSearch(
     };
   }, [root, options, run, getOpenFilesRef]);
 
-  return result;
+  return useSearchResultStore();
 }

@@ -11,6 +11,7 @@ import { useTreeStore } from "../file-tree/tree-store";
 import { ContextMenu } from "../menus/ContextMenu";
 import { isAgentMode, useNavigationStore } from "../navigation/navigation-store";
 import { COLLAPSED_WIDTH, NavigationPanel } from "../navigation/NavigationPanel";
+import { countResults, useSearchResultStore } from "../search/search-result-store";
 import { useAppArea } from "../shared/app-area";
 import { PanelDivider } from "../shared/PanelDivider";
 import { palette } from "../shared/theme";
@@ -51,6 +52,8 @@ export function CodeTreeView() {
   // Only the result counts, so new text of the agent does not render this view.
   const activity = useConversationStore((conversation) => agentActivity(conversation, connection));
 
+  const resultCount = useSearchResultStore(countResults);
+
   const git = useGitStatus(tree.root);
   useGitErrors(git);
   const changeGroups = useChangeGroupsStore();
@@ -76,7 +79,7 @@ export function CodeTreeView() {
           activeTab={navigation.activeTab}
           onToggle={navigation.toggle}
           onSelect={() => setFocus("navigation")}
-          changeCount={git.fileCount}
+          counts={{ search: resultCount, "version-control": git.fileCount }}
           agentActivity={activity}
           contents={{
             files: (

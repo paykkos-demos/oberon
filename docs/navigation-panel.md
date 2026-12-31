@@ -30,10 +30,14 @@ A press on the active tab deselects it: `activeTab` is then null. The panel shri
 (`COLLAPSED_WIDTH`), without a title or content. An empty column replaces the draggable bar beside
 it. `lastTab` still names the tab, because agent mode stays on while the panel is collapsed. The width store is not touched, so the next press on any tab brings back the width from before.
 
-## Change count
+## Counts
 
-The version control tab shows the number of changed files in its corner (`CountBadge.tsx`), up to
-"99+", and nothing for 0. New files count one by one, ignored ones do not. The number comes from
+Two tabs show a number in their upper right corner (`CountBadge.tsx`), up to "99+", and nothing for 0. `CodeTreeView`
+passes them as `counts`.
+
+The search tab shows the number of [results](search.md#results) in all files, also of collapsed ones.
+
+The version control tab shows the number of changed files. New files count one by one, ignored ones do not. The number comes from
 `useGitStatus`, see [Version control](version-control.md#git-status).
 
 ## Agent activity
