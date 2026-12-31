@@ -429,6 +429,21 @@ describe("conversation with the agent", () => {
       expect(output().at(-1)).toContain("last.txt");
     });
 
+    it("does not pull back someone who scrolls up right when it is done", async () => {
+      await start();
+      act(() => {
+        const answer: OutputItem = { kind: "text", id: "long", text: LONG, isDone: true };
+        useConversationStore.setState(({ items }) => ({ items: [...items, TOOL, answer] }));
+      });
+      await settle(150);
+      act(() => useConversationStore.setState({ isRunning: false, isFinished: true }));
+      // More than the two rows that "Working…" leaves behind.
+      for (let i = 0; i < 6; i++) await setup.mockMouse.scroll(80, 10, "up");
+      await settle(200);
+      expect(output()[0]).not.toBe("Beginning");
+      expect(output().at(-1)).not.toBe("The end");
+    });
+
     it("does not move the output of someone who has scrolled up", async () => {
       await start();
       act(() => {

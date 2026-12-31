@@ -100,6 +100,18 @@ describe("agent mode", () => {
     useViewStore.setState({ view: "welcome" });
   });
 
+  it("centers the buttons of the tab", async () => {
+    const offset = (label: string) => {
+      const line = lines().find((each) => each.includes(label)) ?? "";
+      return Math.abs(line.indexOf(label) + label.length / 2 - (9 + DEFAULT_NAVIGATION_WIDTH - 1) / 2);
+    };
+    await clickTab(3);
+    expect(offset("Try to connect")).toBeLessThanOrEqual(0.5);
+    connected(2);
+    await settle();
+    expect(offset("Reset session")).toBeLessThanOrEqual(0.5);
+  });
+
   it("shows output and input instead of the editor, also while the navigation panel is collapsed", async () => {
     expect(frame()).toContain(" code editor ");
     await clickTab(3);

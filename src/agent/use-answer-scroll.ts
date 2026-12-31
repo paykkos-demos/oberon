@@ -23,8 +23,8 @@ const isAtEnd = ({ scrollTop, scrollHeight, viewport }: ScrollBoxRenderable) =>
 
 /** Shows the beginning of a finished answer, and the end again once the user sends something. */
 export function useAnswerScroll({ scrollRef, items, isFinished, isShown }: AnswerScrollOptions) {
-  /** The answer to scroll to, and where it was at the last tick. */
-  const target = useRef<{ id: string; top: number | null } | null>(null);
+  /** The answer to scroll to, where it was at the last tick, and whether the user saw the end when it was done. */
+  const target = useRef<{ id: string; top: number | null; wasAtEnd: boolean } | null>(null);
   const latest = useRef({ items, isShown });
   latest.current = { items, isShown };
   const messageId = items.findLast((item) => item.kind === "user")?.id;
@@ -37,16 +37,22 @@ export function useAnswerScroll({ scrollRef, items, isFinished, isShown }: Answe
 
   useEffect(() => {
     const box = scrollRef.current;
+    const wasAtEnd = latest.current.isShown;
     // Someone who has scrolled up reads something else.
-    if (!isFinished || !box || (latest.current.isShown && !isAtEnd(box))) return;
+    if (!isFinished || !box || (wasAtEnd && !isAtEnd(box))) return;
     const answer = answerStart(latest.current.items);
-    target.current = answer ? { id: answer.id, top: null } : null;
+    target.current = answer ? { id: answer.id, top: null, wasAtEnd } : null;
   }, [isFinished, scrollRef]);
 
   useAnimationTick(POLL_FPS, () => {
     const box = scrollRef.current;
     // A hidden output has no layout, so this waits until the user comes back to it.
     if (!target.current || !box || !latest.current.isShown || box.viewport.height <= 0) return;
+    // The output keeps to its end by itself, so the user has just scrolled up.
+    if (target.current.wasAtEnd && !isAtEnd(box)) {
+      target.current = null;
+      return;
+    }
     const answer = box.content.findDescendantById(target.current.id);
     const top = answer ? answer.y - box.content.y : null;
     if (top !== null && top !== target.current.top) {

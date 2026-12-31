@@ -97,7 +97,7 @@ jumps:
 
 - **To the beginning of the answer** once the agent has finished (`isFinished`), so that a long one can be read from the
   top. The answer is the text after the last tool. Without one, the output stays at its end. If another tab is open, the jump waits until the user comes back,
-  because a hidden output has no layout. Someone who has scrolled up on the agent tab stays where they are.
+  because a hidden output has no layout. Someone who has scrolled up on the agent tab, even right after the end, stays where they are.
 - **To the end** when the user sends something, so that the output follows again.
 
 ## Output and input

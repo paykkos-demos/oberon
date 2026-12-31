@@ -25,7 +25,7 @@ so that typing does not render the file tree and the editor again.
 - Fields have no frame, because space is short. A dark background (`palette.field`) shows where they are,
   and the label is above them, never inside.
 - The three buttons are text that works as an icon: `Aa`, underlined `ab` and `.*`. An image would be less
-  sharp in a single row. They move below the field when the panel is too narrow for both.
+  sharp in a single row. They move below the field, centered, when the panel is too narrow for both.
 - `···` shows the fields for files to include and exclude. It stays colored while a hidden field has text,
   because that still limits the search.
 - Tooltips open downwards, over the next rows. OpenTUI draws later elements on top, so each row with buttons has
@@ -59,7 +59,7 @@ in it. `./src` starts at the open folder. Commas separate patterns, except insid
 
 - They are in a store of their own, because the [tab](navigation-panel.md#counts) shows their number too.
 - The number of results is below all fields, and wraps in a narrow panel. Open details leave an empty line above it. The line after it is empty except
-  for the button at its right end. `▾▾` collapses all files as long as one is open, and `▸▸` expands them.
+  for the centered button. `▾▾` collapses all files as long as one is open, and `▸▸` expands them.
 - One row for each file, which hides its matches when pressed, and one for each match. The part of a line
   before a match is shortened to 20 characters, so the match is visible.
 - A press on a match opens the file in a [peek tab](code-editor.md) with the match selected. It never

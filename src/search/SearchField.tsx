@@ -28,7 +28,8 @@ export function SearchField({ label, value, focused, onInput, onActivate, childr
       <text fg={focused ? palette.text : palette.textDim} wrapMode="none" selectable={false}>
         {label}
       </text>
-      <box flexDirection="row" flexWrap="wrap" justifyContent="flex-end">
+      {/* Beside the buttons, the field takes all space. Only buttons below it are centered. */}
+      <box flexDirection="row" flexWrap="wrap" justifyContent="center">
         <box
           ref={textPointer}
           flexGrow={1}

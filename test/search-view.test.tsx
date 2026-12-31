@@ -289,6 +289,21 @@ describe("Search tab", () => {
     }
   }, 10_000);
 
+  it("centers the buttons that have a row of their own", async () => {
+    /** How far the middle of a text is from the middle of the content. */
+    const offset = (text: string) => Math.abs(find(text).x + text.length / 2 - (9 + width() - 1) / 2);
+    await type("two");
+    await waitFor(() => view().length > 3);
+    for (const navigationWidth of [DEFAULT_NAVIGATION_WIDTH, MIN_NAVIGATION_WIDTH]) {
+      act(() => useNavigationWidthStore.setState({ navigationWidth }));
+      await settle();
+      expect(offset("···")).toBeLessThanOrEqual(0.5);
+      expect(offset("▾▾")).toBeLessThanOrEqual(0.5);
+    }
+    // In the narrow panel, these are below the field.
+    expect(offset("Aa  ab  .*")).toBeLessThanOrEqual(0.5);
+  });
+
   it("moves the buttons below the field in a narrow panel", async () => {
     act(() => useNavigationWidthStore.setState({ navigationWidth: MIN_NAVIGATION_WIDTH }));
     await settle();
