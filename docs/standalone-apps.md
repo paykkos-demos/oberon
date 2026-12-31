@@ -6,9 +6,11 @@ next to it. The user installs nothing: a double-click opens Oberon in its own wi
 
 | Target | For |
 |---|---|
-| `macos-arm64`, `macos-x64` | Macs with Apple silicon, Macs with Intel |
+| `macos-arm64` | Macs with Apple silicon |
 | `linux-x64`, `linux-arm64` | Most Linux distributions (glibc) |
 | `windows-x64`, `windows-arm64` | Windows |
+
+There is no app for Macs with Intel.
 
 Name one or more targets to build only those. The first build downloads Bun and WezTerm.
 Every target can be built on any system, but only a Mac can sign the macOS apps, and Macs
@@ -126,7 +128,7 @@ No WezTerm release lets a program change the mouse pointer (`OSC 22`), so Oberon
 - A compiler flag, without which WezTerm's zlib does not compile with new versions of Xcode.
 
 **Run `bun run build:terminal` once before `bun run build`, and again after changing the patch.** It
-builds the terminal for every platform, or only for the named ones: `macos-arm64`, `macos-x64`,
+builds the terminal for every platform, or only for the named ones: `macos-arm64`,
 `linux-arm64`, `linux-x64` and `windows`. What is already built is skipped. `bun run build` then uses
 the results. For a missing one, it prints a warning and uses the original WezTerm, whose pointer is
 always an arrow.
@@ -138,7 +140,7 @@ goes to `~/.cache/oberon-wezterm`, and nothing outside that folder changes. The 
 | File | Job |
 |---|---|
 | `scripts/build-terminal.ts` | Gets WezTerm's source, applies the patch, and starts the builds that are missing |
-| `scripts/terminal-mac.ts` | Builds both macOS versions on the Mac itself |
+| `scripts/terminal-mac.ts` | Builds the macOS version on the Mac itself |
 | `scripts/terminal-vm.ts` | Starts a virtual machine with Ubuntu for the others, and stops it afterwards |
 | `scripts/patched-wezterm.ts` | Says where the results are. The folder's name comes from the patch |
 | `terminal/linux-vm.yaml` | The virtual machine, for [Lima](https://lima-vm.io), with its compilers |

@@ -14,7 +14,8 @@ import { useVisibleRows } from "../shared/use-visible-rows";
 
 export interface ChangesViewProps {
   rows: ChangeRow[];
-  isRepository: boolean;
+  /** Shown when there are no rows. */
+  emptyText: string;
   selected: ReadonlySet<string>;
   cursor: string | null;
   focused: boolean;
@@ -25,7 +26,7 @@ export interface ChangesViewProps {
 }
 
 export function ChangesView(props: ChangesViewProps) {
-  const { rows, isRepository, selected, cursor, focused, onToggle, onRowClick, onEmptyClick, onSelect } = props;
+  const { rows, emptyText, selected, cursor, focused, onToggle, onRowClick, onEmptyClick, onSelect } = props;
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const bars = useScrollBoxBars(scrollRef);
@@ -45,7 +46,7 @@ export function ChangesView(props: ChangesViewProps) {
   if (rows.length === 0) {
     return (
       <box flexGrow={1} paddingX={1} alignItems="center" justifyContent="center">
-        <text fg={palette.muted}>{isRepository ? "no changes" : "no git repository"}</text>
+        <text fg={palette.muted}>{emptyText}</text>
       </box>
     );
   }

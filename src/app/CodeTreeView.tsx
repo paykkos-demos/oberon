@@ -18,6 +18,8 @@ import { useChangeGroupsStore } from "../version-control/change-groups-store";
 import { changeRows, fileKeys } from "../version-control/change-rows";
 import { handleChangeClick, handleEmptyChangeClick, useChangeSelectionStore } from "../version-control/change-selection";
 import { ChangesView } from "../version-control/ChangesView";
+import { noBranchText } from "../version-control/git-status";
+import { useGitErrors } from "../version-control/use-git-errors";
 import { useGitStatus } from "../version-control/use-git-status";
 import { AgentArea } from "./AgentArea";
 import { AgentTab } from "./AgentTab";
@@ -50,6 +52,7 @@ export function CodeTreeView() {
   const activity = useConversationStore((conversation) => agentActivity(conversation, connection));
 
   const git = useGitStatus(tree.root);
+  useGitErrors(git);
   const changeGroups = useChangeGroupsStore();
   const changeSelection = useChangeSelectionStore();
   const { rows, order } = useMemo(() => {
@@ -102,7 +105,7 @@ export function CodeTreeView() {
             "version-control": (
               <ChangesView
                 rows={rows}
-                isRepository={git.branch !== null}
+                emptyText={git.branch === null ? noBranchText(git.error) : "no changes"}
                 selected={changeSelection.selected}
                 cursor={changeSelection.cursor}
                 focused={focused === "navigation"}
@@ -128,7 +131,7 @@ export function CodeTreeView() {
           <AgentArea width={contentWidth} />
         </box>
       </box>
-      <StatusBar branch={git.branch} />
+      <StatusBar branch={git.branch} folder={tree.root} error={git.error} isRead={git.isRead} />
       <ContextMenu />
       <ModelMenu />
     </box>

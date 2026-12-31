@@ -5,6 +5,7 @@ import { openPermission } from "../agent/open-requests";
 import { permissionText } from "../agent/permission-text";
 import { useContextMenuStore } from "../menus/context-menu-store";
 import { useMenuBarStore } from "../menus/menu-bar-store";
+import { useErrorStore } from "../shared/error-store";
 import { Modal } from "../shared/Modal";
 
 /** Changes are not supported yet, so they can only be denied. */
@@ -14,7 +15,8 @@ const CAN_ALLOW = false;
 export function Modals() {
   const { items, isResetAsked, decide, reset, askReset } = useConversationStore();
   const permission = openPermission(items);
-  const isOpen = isResetAsked || permission !== undefined;
+  const { error, closeError } = useErrorStore();
+  const isOpen = isResetAsked || permission !== undefined || error !== null;
 
   // A modal can come up at any time, also while a menu is open.
   useEffect(() => {
@@ -49,5 +51,6 @@ export function Modals() {
       />
     );
   }
+  if (error) return <Modal {...error} buttons={[{ label: "OK", onActivate: closeError }]} />;
   return null;
 }

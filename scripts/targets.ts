@@ -19,14 +19,6 @@ export const targets: Target[] = [
     wezterm: "macos-arm64",
   },
   {
-    name: "macos-x64",
-    bun: "bun-darwin-x64",
-    opentui: "darwin-x64",
-    resvg: "darwin-x64",
-    typescript: "darwin-x64",
-    wezterm: "macos-x64",
-  },
-  {
     name: "linux-x64",
     bun: "bun-linux-x64",
     opentui: "linux-x64",

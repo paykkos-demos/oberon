@@ -64,6 +64,7 @@ Hover, drags and timers stay local to the component.
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
 | `shared/modal-store.ts` | How many modals are open |
+| `shared/error-store.ts` | The error shown in a modal |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
 | `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
@@ -108,7 +109,8 @@ the pointer and during a drag it takes `surfaceHover` and shows `↔` or `↕`.
 
 `StatusBar` is the row below both panels. It shows the branch from
 [`useGitStatus`](version-control.md#git-status). It is not a panel: a click on it does not change the
-focus. Outside a repository it stays, but is empty.
+focus. Outside a repository it shows the open folder and "no git repository" instead, or "git error" if git [failed](version-control.md#git-status). The path is shortened if it does not fit.
+Until git has answered (`isRead`), the bar is empty, so that the text does not flash when a folder opens.
 
 ## Mouse pointer
 
@@ -137,6 +139,7 @@ rest is dimmed, but only its buttons close it. A disabled button does nothing.
 - Its outer box covers the window and takes every click.
 - While `isModalOpen`, the key handlers drop all keys except the one that quits. Pasted text is dropped too.
 - `Modals` in `src/app/` decides which one is shown, never more than one. It closes open menus, because a modal can come up at any time.
+- For an error that the user should know about, call `showError` of `src/shared/error-store.ts`. The modal has only an OK button.
 
 ## Dimming behind overlays
 

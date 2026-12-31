@@ -8,7 +8,12 @@ import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { CodeTreeView } from "../src/app/CodeTreeView";
 import { useFocusStore } from "../src/app/focus-store";
+import { shortPath, StatusBar } from "../src/app/StatusBar";
 import { useTreeStore } from "../src/file-tree/tree-store";
+import { App } from "../src/app/App";
+import { useViewStore } from "../src/app/view-store";
+import { GIT_ERROR_DELAY_MS } from "../src/version-control/use-git-errors";
+import { fakeCommands } from "./utils/fake-commands";
 import { createTempProject } from "./utils/temp-project";
 
 describe("StatusBar", () => {
@@ -51,11 +56,60 @@ describe("StatusBar", () => {
     expect(lastRow()).not.toContain("feat/one");
   });
 
-  it("stays empty outside a repository", async () => {
-    act(() => useTreeStore.getState().openFolder(fs.mkdtempSync(path.join(os.tmpdir(), "oberon-plain-"))));
-    await waitFor(() => lastRow().trim() === "");
-    expect(lastRow().trim()).toBe("");
+  it("names the folder outside a repository, and shortens a long one", async () => {
+    const plain = fs.mkdtempSync(path.join(os.tmpdir(), "oberon-plain-"));
+    act(() => useTreeStore.getState().openFolder(plain));
+    await waitFor(() => lastRow().includes("no git"));
+    expect(lastRow().trim()).toBe(`${plain} no git repository`);
     expect(lines()[18]).toMatch(/^╰─+╯ ╰─+╯$/);
+
+    const long = path.join(plain, "a".repeat(100));
+    fs.mkdirSync(long);
+    act(() => useTreeStore.getState().openFolder(long));
+    await waitFor(() => lastRow().includes("aaa"));
+    expect(lastRow()).toMatch(/\.{3}.* no git repository {2}$/);
+  });
+
+  it("stays empty until git has answered", async () => {
+    const firstRow = () => setup.captureCharFrame().split("\n")[0].trim();
+    act(() => root.render(<StatusBar branch={null} folder="/work" error={null} isRead={false} />));
+    await setup.flush();
+    expect(firstRow()).toBe("");
+    act(() => root.render(<StatusBar branch={null} folder="/work" error={null} isRead />));
+    await setup.flush();
+    expect(firstRow()).toBe("/work no git repository");
+  });
+
+  it("shows a failure of git once in a modal, and says so in the bar", async () => {
+    act(() => root.render(<App onExit={() => {}} />));
+    act(() => useViewStore.setState({ view: "code-tree" }));
+    const commands = fakeCommands(["git"], "echo 'xcrun: error: broken' >&2; exit 1");
+    try {
+      const isShown = () => setup.captureCharFrame().includes("xcrun: error: broken");
+      await waitFor(() => lastRow().includes("git error"));
+      expect(isShown()).toBe(false);
+      await waitFor(isShown);
+      const row = lines().findIndex((line) => line.includes("OK"));
+      expect(row).toBeGreaterThan(0);
+      await setup.mockMouse.click(lines()[row].indexOf("OK"), row);
+      await setup.flush();
+      expect(isShown()).toBe(false);
+      await Bun.sleep(GIT_ERROR_DELAY_MS + 300);
+      await setup.flush();
+      expect(isShown()).toBe(false);
+      expect(lastRow()).toContain("git error");
+    } finally {
+      commands.restore();
+    }
+  }, 15000);
+
+  it("writes the home folder as ~", () => {
+    expect(["/home/me", "/home/me/code", "/home/meg", "/"].map((folder) => shortPath(folder, "/home/me"))).toEqual([
+      "~",
+      "~/code",
+      "/home/meg",
+      "/",
+    ]);
   });
 
   it("does not take the focus on a click", async () => {
