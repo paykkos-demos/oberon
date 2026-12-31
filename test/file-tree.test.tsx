@@ -8,7 +8,6 @@ import { rgbToHex } from "@opentui/core";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { FileTree } from "../src/file-tree/FileTree";
-import { CONTENT_MARGIN } from "../src/shared/layout";
 import { palette } from "../src/shared/theme";
 
 describe("FileTree", () => {
@@ -51,7 +50,7 @@ describe("FileTree", () => {
     const noop = () => {};
     act(() => {
       root!.render(
-        <box border width={36} height="100%" paddingBottom={CONTENT_MARGIN} backgroundColor={focused ? palette.surfaceFocus : palette.panel}>
+        <box border width={36} height="100%" backgroundColor={focused ? palette.surfaceFocus : palette.panel}>
           <FileTree
             entries={entries}
             openPaths={new Set()}
@@ -176,16 +175,15 @@ describe("FileTree", () => {
       expect(rowOf("◀")).toBe(-1);
     });
 
-    it("lies in the bottom margin, which stays empty without it", async () => {
+    it("takes the last row above the frame, which else belongs to the names and the vertical bar", async () => {
       await render(true);
       const last = bar().bottom;
-      expect(text(last + 1)).toMatch(/^│ +│/);
-      await render(true, LONG_NAME);
-      expect(horizontalBar().y).toBe(last + 1);
-      expect(bar().bottom).toBe(last);
-      expect(text(last + 2)).toMatch(/^└─+┘/);
-      // The rows keep their number.
+      expect(text(last + 1)).toMatch(/^└─+┘/);
       expect(text(last)).toContain(`file${last - 1}.txt`);
+      await render(true, LONG_NAME);
+      expect(horizontalBar().y).toBe(last);
+      expect(bar().bottom).toBe(last - 1);
+      expect(text(last - 1)).toContain(`file${last - 2}.txt`);
       await render(true);
       expect(bar().bottom).toBe(last);
     });

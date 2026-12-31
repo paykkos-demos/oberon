@@ -75,8 +75,8 @@ active tab and in the collapsed panel, with `visible` off, so each tab keeps its
 The file tree still follows the active tab of the editor there. The keys of a tab only work while it
 is shown.
 
-The panel leaves one empty cell on all sides of every content except the top (`CONTENT_MARGIN` in `src/shared/layout.ts`), so the vertical scrollbar does not touch the right side of the frame.
-A horizontal scrollbar [lies in the bottom margin](architecture.md#scrollbars), directly on the frame.
+The panel leaves one empty column on the left and right of every content (`CONTENT_MARGIN` in `src/shared/layout.ts`), so the vertical scrollbar does not touch the frame.
+Above and below, the content reaches the frame.
 
 A button that has a row of its own is centered in it.
 

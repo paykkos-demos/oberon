@@ -284,7 +284,7 @@ describe("CodeEditorPanel", () => {
       await editor.release(up.x, up.y + 1);
     });
 
-    it("fills the whole length with each bar, with an empty cell to the frame except below the horizontal one", async () => {
+    it("fills the whole length with each bar, with an empty column beside the vertical one", async () => {
       const editor = await mountBig();
       const rows = editor.frame().split("\n").map((row) => [...row]);
       const up = cellOf(editor, "▲");

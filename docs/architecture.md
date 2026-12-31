@@ -273,10 +273,9 @@ Every scrolling panel puts its content into `ScrollArea` (`src/shared/ScrollArea
 scrollbars look and work the same. It places OpenTUI's `ScrollBarRenderable` on the right and below.
 Each bar fills its whole side of the content. If both are visible, the corner between them stays empty.
 
-A visible horizontal bar has no gap below it: it lies in the bottom margin of the panel (`CONTENT_MARGIN`), directly on
-the frame. A negative bottom margin of the bar puts it there. The content and the vertical bar therefore
-keep their height when it comes or goes. A panel that scrolls sideways must therefore leave `CONTENT_MARGIN` below its
-`ScrollArea`. The margin stays empty below the vertical bar, and everywhere without a horizontal one.
+Panels leave no gap above their bottom frame. The last row belongs to the content and the vertical bar, or to the
+horizontal bar while that is visible. The vertical bar is beside both, so `ScrollArea` shortens it by one row then, before
+the layout of the same frame. It does so only when the horizontal bar comes or goes: every change asks for another frame.
 
 | File in `src/shared/` | Role |
 |---|---|

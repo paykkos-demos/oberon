@@ -19,9 +19,13 @@ export function useScrollBoxBars(scrollRef: RefObject<ScrollBoxRenderable | null
     const [vertical, horizontal] = [verticalBarRef.current, horizontalBarRef.current];
     if (!box || !vertical || !horizontal || box.viewport.height <= 0) return;
     const { scrollWidth, scrollHeight, viewport } = box;
-    // The vertical bar takes a column from the content. The horizontal one lies in the margin and takes nothing.
-    const { height } = viewport;
-    const width = viewport.width + (vertical.visible ? 1 : 0) - (scrollHeight > height ? 1 : 0);
+    // Each bar takes a cell from the other direction. Starting from the size without bars keeps two
+    // bars from holding each other on screen when everything would fit without them.
+    const fullWidth = viewport.width + (vertical.visible ? 1 : 0);
+    const fullHeight = viewport.height + (horizontal.visible ? 1 : 0);
+    const isTooWide = scrollWidth > fullWidth || (scrollHeight > fullHeight && scrollWidth > fullWidth - 1);
+    const height = fullHeight - (isTooWide ? 1 : 0);
+    const width = fullWidth - (scrollHeight > height ? 1 : 0);
     syncingRef.current = true;
     try {
       syncBar(vertical, scrollHeight, height, box.scrollTop);
