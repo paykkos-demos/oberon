@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
+import { CONTENT_MARGIN } from "../shared/layout";
 import { palette } from "../shared/theme";
 import type { ActivityBadgeProps } from "./ActivityBadge";
 import { NAVIGATION_TABS, type NavigationTabId } from "./navigation-tabs";
 import { NavigationTab, TAB_WIDTH } from "./NavigationTab";
 
 const BORDER_WIDTH = 2;
-/** The empty cells on all sides of a tab's content, also beside its scrollbar. */
-const CONTENT_MARGIN = 1;
 /** The width while no tab is active, and only the tabs are shown. */
 export const COLLAPSED_WIDTH = TAB_WIDTH + BORDER_WIDTH;
 

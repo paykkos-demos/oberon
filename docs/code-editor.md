@@ -24,6 +24,9 @@
 
 The scrollbars are shared with the file tree, see [Scrollbars](architecture.md#scrollbars).
 
+The panel leaves one empty cell on all sides between its frame and its content, like the
+navigation panel (`CONTENT_MARGIN` in `src/shared/layout.ts`).
+
 Without an open file the panel shows
 "no file open" and mounts no text element.
 

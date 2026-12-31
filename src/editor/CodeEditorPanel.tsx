@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { MouseEvent, ScrollBarRenderable } from "@opentui/core";
 import { ScrollArea } from "../shared/ScrollArea";
+import { CONTENT_MARGIN } from "../shared/layout";
 import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import type { CodeEditorPanelProps } from "./editor-panel-props";
@@ -82,6 +83,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       titleAlignment="center"
       backgroundColor={surface}
       flexDirection="column"
+      padding={CONTENT_MARGIN}
       width={width}
       flexGrow={1}
       flexShrink={1}
@@ -95,7 +97,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       onMouseScroll={onSelect}
     >
       <TabBar
-        width={width - BORDER_WIDTH}
+        width={width - BORDER_WIDTH - 2 * CONTENT_MARGIN}
         focused={focused}
         tabs={tabs}
         activePath={activePath}

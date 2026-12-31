@@ -70,6 +70,6 @@ active tab and in the collapsed panel, with `visible` off, so each tab keeps its
 The file tree still follows the active tab of the editor there. The keys of a tab only work while it
 is shown.
 
-The panel leaves one empty cell on all sides of every content (`CONTENT_MARGIN`), so the scrollbar does not touch the frame.
+The panel leaves one empty cell on all sides of every content (`CONTENT_MARGIN` in `src/shared/layout.ts`), so the scrollbar does not touch the frame.
 
 `contents` needs a component for every tab.
