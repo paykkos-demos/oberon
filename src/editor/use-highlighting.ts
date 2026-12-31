@@ -14,10 +14,9 @@ interface HighlightingOptions {
   loadedPathRef: RefObject<string | null>;
   filetype: string;
   isEmpty: boolean;
-  onContent: (content: string) => void;
 }
 
-export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty, onContent }: HighlightingOptions) {
+export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty }: HighlightingOptions) {
   const renderer = useRenderer();
   const syntaxStyleRef = useRef<SyntaxStyle | null>(null);
   if (syntaxStyleRef.current === null) {
@@ -29,7 +28,6 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty,
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cacheRef = useRef<Record<string, { content: string; lines: PaintedLine[] }>>({});
   const filetypeRef = useLatest(filetype);
-  const onContentRef = useLatest(onContent);
 
   const paint = useCallback(() => {
     const textarea = textareaRef.current;
@@ -74,7 +72,6 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty,
     const existing = textarea.onContentChange;
     textarea.onContentChange = (event) => {
       existing?.(event);
-      onContentRef.current(textarea.plainText);
       schedulePaint();
     };
 
@@ -82,7 +79,7 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty,
       cancelled = true;
       cancelPaint();
     };
-  }, [isEmpty, paint, schedulePaint, cancelPaint, syntaxStyle, textareaRef, onContentRef]);
+  }, [isEmpty, paint, schedulePaint, cancelPaint, syntaxStyle, textareaRef]);
 
   useEffect(() => () => syntaxStyle.destroy(), [syntaxStyle]);
 

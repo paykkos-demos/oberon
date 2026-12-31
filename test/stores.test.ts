@@ -54,13 +54,14 @@ describe("editor store", () => {
   });
 
   it("ignores updates for files without a tab", () => {
+    const carets = { before: { row: 0, col: 0 }, after: { row: 0, col: 1 }, index: 1 };
     store().open(a);
     const before = store();
-    store().setContent(b, "x");
+    store().setContent(b, "x", carets);
     store().setScrollOffset(b, { x: 1, y: 1 });
     store().setCaret(b, { row: 1, col: 1 });
     store().activate(b);
-    store().setContent(a, "const a = 1;");
+    store().setContent(a, "const a = 1;", carets);
     expect(store()).toBe(before);
   });
 });
@@ -83,6 +84,16 @@ describe("menu stores", () => {
       expect(useStore.getState()).toMatchObject({ open: false, highlightedIndex: 0 });
     });
   }
+
+  it("goes to the menu beside the open one, and around", () => {
+    useMenuBarStore.getState().openMenu();
+    const visited = [1, 1, -1].map((delta) => {
+      useMenuBarStore.getState().openNextMenu(delta);
+      return useMenuBarStore.getState().activeMenu;
+    });
+    expect(visited).toEqual(["Edit", "File", "Edit"]);
+    useMenuBarStore.getState().closeMenu();
+  });
 
   it("remembers what the context menu was opened on", () => {
     useContextMenuStore.getState().openMenu(["a", "b"], { x: 3, y: 4 });

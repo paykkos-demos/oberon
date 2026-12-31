@@ -6,6 +6,7 @@ import { WelcomeView } from "../welcome/WelcomeView";
 import { CodeTreeView } from "./CodeTreeView";
 import { Modals } from "./Modals";
 import { openFolderFromPicker } from "./open-folder";
+import { stepHistory } from "./undo";
 import { useAppKeys } from "./use-app-keys";
 import { useDimming } from "./use-dimming";
 import { useMousePointer } from "./use-mouse-pointer";
@@ -20,7 +21,8 @@ export function App({ onExit }: AppProps) {
 
   const handleMenuItem = (id: MenuItemId) => {
     if (id === "open-folder") void openFolderFromPicker();
-    else onExit();
+    else if (id === "exit") onExit();
+    else stepHistory(id);
   };
 
   useAppKeys(handleMenuItem);

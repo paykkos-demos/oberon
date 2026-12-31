@@ -10,6 +10,7 @@ import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
 import { TabBar } from "./TabBar";
 import { useDefinitionLinks } from "./use-definition-links";
+import { useEditHistory } from "../shared/use-edit-history";
 import { useHighlighting } from "./use-highlighting";
 import { useLinks } from "./use-links";
 import { useReveal } from "./use-reveal";
@@ -20,7 +21,7 @@ import { useViewportSync } from "./use-viewport-sync";
 const BORDER_WIDTH = 2;
 
 export function CodeEditorPanel(props: CodeEditorPanelProps) {
-  const { width, focused, tabs, activePath, scrollOffsets, carets, onScrollOffset, onCaret, onContent, onSelect } = props;
+  const { width, focused, tabs, activePath, scrollOffsets, carets, onScrollOffset, onCaret, onSelect } = props;
   const activeTab = tabs.find((tab) => tab.path === activePath);
   const content = activeTab?.content ?? "";
   const filetype = activeTab?.filetype ?? "text";
@@ -43,7 +44,6 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     loadedPathRef,
     filetype,
     isEmpty,
-    onContent,
   });
   useTabContent({
     textareaRef,
@@ -55,6 +55,19 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     onScrollOffset,
     onCaret,
     paintFromCache,
+  });
+  useEditHistory({
+    textareaRef,
+    loadedPathRef,
+    isEmpty,
+    content,
+    restored: props.restored,
+    onContent: props.onContent,
+    onHistoryStep: props.onHistoryStep,
+    onRestored: () => {
+      textareaRef.current?.releaseViewport();
+      props.onRestored();
+    },
   });
   useReveal({ textareaRef, loadedPathRef, reveal: props.reveal, onRevealed: props.onRevealed });
   const onLinkMouse = useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink: props.onOpenLink });

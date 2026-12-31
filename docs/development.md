@@ -30,6 +30,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | File | Covers |
 |---|---|
 | `test/code-editor-panel.test.tsx` | Scrolling, scrollbars, tab switches, highlighting |
+| `test/undo.test.tsx`, `test/undo-history.test.ts` | Undo and redo per tab, their keys and the Edit menu, how edits are joined |
 | `test/drag-scroll.test.tsx` | Scrolling while a selection is dragged past the edge, and keeping the view on a resize |
 | `test/navigation-panel.test.tsx` | The tabs: icons, colors, tooltips, the change count, focus, keeping the tree's position |
 | `test/git-status.test.ts` | Reading the branch and the changed files, watching a folder |
@@ -77,7 +78,7 @@ not show how a real terminal draws images, so check image changes by hand.
 
 | To | Change |
 |---|---|
-| Add a File menu entry | `MENU_ITEMS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, its key in `src/menus/menu-shortcuts.ts`, `handleMenuItem` in `src/app/App.tsx` |
+| Add an entry to the File or Edit menu | `MENUS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, its key in `src/menus/menu-shortcuts.ts`, `handleMenuItem` in `src/app/App.tsx` |
 | Give a context menu entry an effect | `activate` in `src/menus/context-menu-store.ts`, which only closes the menu today |
 | Add a tree key | `src/file-tree/tree-keys.ts` |
 | Change what a click on a row does | `src/file-tree/row-mouse.ts` |

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { KeyBinding, ScrollBarRenderable } from "@opentui/core";
 import type { IndependentScrollEditor } from "../editor/IndependentScrollEditor";
 import "../editor/IndependentScrollEditor";
@@ -7,7 +7,9 @@ import { Button } from "../shared/Button";
 import { textPointer } from "../shared/mouse-pointer";
 import { ScrollArea } from "../shared/ScrollArea";
 import { palette } from "../shared/theme";
+import { useEditHistory } from "../shared/use-edit-history";
 import { WorkingLight } from "../shared/WorkingLight";
+import { PROMPT_PATH, usePromptStore } from "./prompt-store";
 import { useShiftHeld } from "./use-shift-held";
 
 const PLACEHOLDER = 'Ask anything… "What is the tech stack of this project?"';
@@ -41,19 +43,38 @@ interface PromptInputProps {
 /** Plain text of any length and the button that sends it. Long lines wrap, so it only scrolls up and down. */
 export function PromptInput(props: PromptInputProps) {
   const { focused, isConnected, isRunning, isWorking, isAsked, onSubmit, onStop, onSelect } = props;
-  const [isEmpty, setEmpty] = useState(true);
+  const { text, restored, setText, stepHistory, clearRestored, reset } = usePromptStore();
+  const isEmpty = text.trim() === "";
   // Shift+Enter presses the button, so Shift shows which one that is.
   const isShiftHeld = useShiftHeld(focused);
   const textareaRef = useRef<IndependentScrollEditor | null>(null);
   const verticalBarRef = useRef<ScrollBarRenderable | null>(null);
   const horizontalBarRef = useRef<ScrollBarRenderable | null>(null);
   const { scrollVertical, scrollHorizontal } = useViewportSync(textareaRef, verticalBarRef, horizontalBarRef);
+  const loadedPathRef = useRef<string | null>(PROMPT_PATH);
+  useEditHistory({
+    textareaRef,
+    loadedPathRef,
+    isEmpty: false,
+    content: text,
+    restored,
+    onContent: setText,
+    onHistoryStep: stepHistory,
+    onRestored: () => {
+      textareaRef.current?.releaseViewport();
+      clearRestored();
+    },
+  });
+  // The text element ends with this component, and its text with it.
+  useEffect(() => reset, [reset]);
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const color = focused ? palette.text : palette.textDim;
 
   const submit = () => {
     const textarea = textareaRef.current;
-    if (textarea && onSubmit(textarea.plainText)) textarea.clear();
+    if (!textarea || !onSubmit(textarea.plainText)) return;
+    textarea.clear();
+    reset();
   };
   const isStop = isRunning && !isAsked;
   /** What the button does, also with Shift+Enter. */
@@ -80,7 +101,6 @@ export function PromptInput(props: PromptInputProps) {
             focusedBackgroundColor={surface}
             keyBindings={KEYS}
             onSubmit={press}
-            onContentChange={() => setEmpty(textareaRef.current?.plainText.trim() === "")}
             placeholder={isAsked ? QUESTION_PLACEHOLDER : PLACEHOLDER}
             placeholderColor={palette.muted}
             wrapMode="word"

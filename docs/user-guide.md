@@ -185,6 +185,20 @@ above it and scrolls to it. A tab remembers its scroll position and caret until 
 Scrolling does not move the caret. The view goes back to the caret when you type,
 paste or press a key the editor handles.
 
+### Undo and redo
+
+| | macOS | Linux, Windows |
+|---|---|---|
+| Undo | Cmd+Z | Ctrl+Z |
+| Redo | Shift+Cmd+Z | Ctrl+Y or Ctrl+Shift+Z |
+
+These are the keys of VS Code. Most terminals on macOS, such as iTerm2, keep Cmd+Z for themselves. Use Ctrl+Z and Ctrl+Shift+Z
+there. If Ctrl+Shift+Z undoes instead, use Ctrl+Y.
+
+Each tab has its own history, which lasts until you close the tab. Typing is undone word by word.
+Both are also in the **Edit** menu. They work the same in
+the search fields and in the agent's input, where the history ends when you send the text.
+
 ### Peek tabs
 
 A tab with an italic title is a peek tab, for a quick look at a file. It opens when you click a
@@ -225,16 +239,18 @@ A scrollbar is hidden when everything fits.
 In the editor, dragging a selection to an edge of the text also scrolls that way, for as
 long as the button is held.
 
-## File menu
+## Menus
 
-Click **File** at the top left. The menus show the key commands next to their entries.
+Click **File** or **Edit** at the top left. The menus show the key commands next to their entries.
 The rest of the app is dimmed while a menu or a tooltip is open.
 
 - **Open Folder** (Ctrl+O, in the macOS app also Cmd+O) shows the system's folder picker, closes all tabs and opens the
   chosen folder. It works on macOS, and on Linux with `zenity` installed.
 - **Exit** (Cmd+W on macOS, Ctrl+W elsewhere) quits.
+- **Undo** and **Redo**, in the Edit menu, change the text you are typing in: the active tab, a search field, or the input in agent mode.
+  See [Undo and redo](#undo-and-redo) for their keys.
 
-Use Up, Down, Enter and Escape, or the mouse. Terminals such as iTerm2 keep Cmd+O for
+Left and Right switch between the two menus. Use Up, Down, Enter and Escape, or the mouse. Terminals such as iTerm2 keep Cmd+O for
 themselves, so the menu shows Ctrl+O there.
 
 ## Current limits
@@ -248,6 +264,6 @@ themselves, so the menu shows Ctrl+O there.
 - An open tab does not pick up changes made to its file by another program.
 - A file that cannot be read opens as an empty tab.
 - The context menu's entries (Open, Rename, Delete, Move) only close the menu.
-- While the tree has focus, a key used in the File menu also reaches the tree: Enter
+- While the tree has focus, a key used in the File or Edit menu also reaches the tree: Enter
   opens the item under the cursor, and Escape clears the selection.
 - The tree has no key for scrolling sideways.

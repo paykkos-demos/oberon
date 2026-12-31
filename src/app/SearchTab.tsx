@@ -36,6 +36,10 @@ export function SearchTab({ focused, onSelect }: SearchTabProps) {
         areDetailsOpen: search.areDetailsOpen,
         activeField: search.activeField,
         onOptions: search.setOptions,
+        restored: search.restored,
+        onEditField: search.setField,
+        onHistoryStep: search.stepHistory,
+        onRestored: search.clearRestored,
         onActivateField: search.activateField,
         onToggleDetails: search.toggleDetails,
       }}
