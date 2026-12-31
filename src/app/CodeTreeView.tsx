@@ -1,25 +1,26 @@
 import { useMemo } from "react";
 import { useTerminalDimensions } from "@opentui/react";
-import { CodeEditorPanel } from "../editor/CodeEditorPanel";
+import { ModelMenu } from "../agent/ModelMenu";
 import { useEditorStore } from "../editor/editor-store";
 import { FileTree } from "../file-tree/FileTree";
-import { findDefinition } from "../language/find-definition";
 import { handleEmptyClick, handleRowClick, openRowContextMenu } from "../file-tree/row-mouse";
 import { useSelectionStore } from "../file-tree/selection-store";
 import { useTreeStore } from "../file-tree/tree-store";
 import { ContextMenu } from "../menus/ContextMenu";
-import { useNavigationStore } from "../navigation/navigation-store";
+import { isAgentMode, useNavigationStore } from "../navigation/navigation-store";
 import { COLLAPSED_WIDTH, NavigationPanel } from "../navigation/NavigationPanel";
+import { PanelDivider } from "../shared/PanelDivider";
 import { palette } from "../shared/theme";
 import { useChangeGroupsStore } from "../version-control/change-groups-store";
 import { changeRows, fileKeys } from "../version-control/change-rows";
 import { handleChangeClick, handleEmptyChangeClick, useChangeSelectionStore } from "../version-control/change-selection";
 import { ChangesView } from "../version-control/ChangesView";
 import { useGitStatus } from "../version-control/use-git-status";
+import { AgentArea } from "./AgentArea";
+import { AgentTab } from "./AgentTab";
+import { EditorArea } from "./EditorArea";
 import { useFocusStore } from "./focus-store";
-import { DIVIDER_WIDTH, fitNavigationWidth } from "../shared/layout";
-import { openUrl } from "./open-url";
-import { PanelDivider } from "./PanelDivider";
+import { DIVIDER_SIZE, fitNavigationWidth } from "../shared/layout";
 import { SearchTab } from "./SearchTab";
 import { StatusBar } from "./StatusBar";
 import { useNavigationWidthStore } from "./navigation-width-store";
@@ -38,6 +39,8 @@ export function CodeTreeView() {
   const { width } = useTerminalDimensions();
   const isCollapsed = navigation.activeTab === null;
   const navigationWidth = isCollapsed ? COLLAPSED_WIDTH : fitNavigationWidth(wantedWidth, width);
+  const contentWidth = Math.max(0, width - navigationWidth - DIVIDER_SIZE);
+  const isAgent = isAgentMode(navigation);
 
   const git = useGitStatus(tree.root);
   const changeGroups = useChangeGroupsStore();
@@ -101,39 +104,25 @@ export function CodeTreeView() {
                 onSelect={() => setFocus("navigation")}
               />
             ),
+            agent: <AgentTab active={isAgent} />,
           }}
         />
         {isCollapsed ? (
-          <box width={DIVIDER_WIDTH} flexShrink={0} />
+          <box width={DIVIDER_SIZE} flexShrink={0} />
         ) : (
-          <PanelDivider onDrag={(x) => setNavigationWidth(fitNavigationWidth(x, width))} />
+          <PanelDivider orientation="vertical" onDrag={(x) => setNavigationWidth(fitNavigationWidth(x, width))} />
         )}
-        <CodeEditorPanel
-          width={Math.max(0, width - navigationWidth - DIVIDER_WIDTH)}
-          focused={focused === "editor"}
-          tabs={editor.tabs}
-          activePath={editor.activePath}
-          peekPath={editor.peekPath}
-          scrollOffsets={editor.scrollOffsets}
-          carets={editor.carets}
-          onActivate={editor.activate}
-          onKeep={editor.keep}
-          onClose={editor.close}
-          onContent={(content) => {
-            if (editor.activePath !== null) editor.setContent(editor.activePath, content);
-          }}
-          onScrollOffset={editor.setScrollOffset}
-          onCaret={editor.setCaret}
-          onOpenLink={openUrl}
-          reveal={editor.reveal}
-          onRevealed={editor.clearReveal}
-          findDefinition={(path, position) => findDefinition(tree.root, useEditorStore.getState().tabs, path, position)}
-          onOpenDefinition={editor.openAt}
-          onSelect={() => setFocus("editor")}
-        />
+        {/* Both stay mounted, so each keeps its text, caret and scroll position. */}
+        <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={!isAgent}>
+          <EditorArea width={contentWidth} focused={focused === "editor"} onSelect={() => setFocus("editor")} />
+        </box>
+        <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={isAgent}>
+          <AgentArea width={contentWidth} />
+        </box>
       </box>
       <StatusBar branch={git.branch} />
       <ContextMenu />
+      <ModelMenu />
     </box>
   );
 }

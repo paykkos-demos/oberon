@@ -8,10 +8,10 @@ its right. OpenTUI's tabs show text in a row, so these are built by hand.
 | `NavigationPanel.tsx` | The frame, the tabs and the content |
 | `NavigationTab.tsx`, `CountBadge.tsx` | One tab, and the number in its corner |
 | `navigation-tabs.ts` | The tabs, their order and names |
-| `navigation-store.ts` | The active tab |
+| `navigation-store.ts` | The active tab, and the last one |
 
-The [file tree](file-tree.md), [file search](search.md) and [version control](version-control.md) have
-content. Agent mode shows "not implemented yet". No tab can be closed.
+The tabs are the [file tree](file-tree.md), [file search](search.md), [version control](version-control.md)
+and [agent mode](agent-mode.md). No tab can be closed.
 
 ## Tabs
 
@@ -28,7 +28,7 @@ content. Agent mode shows "not implemented yet". No tab can be closed.
 
 A press on the active tab deselects it: `activeTab` is then null. The panel shrinks to its tabs
 (`COLLAPSED_WIDTH`), without a title or content. An empty column replaces the draggable bar beside
-it. The width store is not touched, so the next press on any tab brings back the width from before.
+it. `lastTab` still names the tab, because agent mode stays on while the panel is collapsed. The width store is not touched, so the next press on any tab brings back the width from before.
 
 ## Change count
 
@@ -56,4 +56,4 @@ active tab and in the collapsed panel, with `visible` off, so each tab keeps its
 The file tree still follows the active tab of the editor there. The keys of a tab only work while it
 is shown.
 
-To fill a tab, add its component to `contents`. A tab that is not in there shows the note.
+`contents` needs a component for every tab.

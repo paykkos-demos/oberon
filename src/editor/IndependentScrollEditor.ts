@@ -85,12 +85,19 @@ export class IndependentScrollEditor extends HeldViewportEditor {
     this._lastDrawn = this.editorView.getViewport();
   }
 
+  /** With wrapped lines, the row on screen is not the row in the text. It is also 0 for a caret above the view. */
+  private _isWrappedCaretVisible(height: number): boolean {
+    const { offset, visualRow } = this.visualCursor;
+    return visualRow < height && offset >= (this.editorView.getLineInfo().lineStartCols[0] ?? 0);
+  }
+
   private _syncCaretVisibility(): void {
     const { offsetX, offsetY, width, height } = this.editorView.getViewport();
     const { row, col } = this.logicalCursor;
     const visible =
-      row >= offsetY && row < offsetY + height &&
-      col >= offsetX && col < offsetX + width;
+      this._wrapMode === "none"
+        ? row >= offsetY && row < offsetY + height && col >= offsetX && col < offsetX + width
+        : this._isWrappedCaretVisible(height);
     if (this.showCursor !== visible) {
       this.showCursor = visible;
     }

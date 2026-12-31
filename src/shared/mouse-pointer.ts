@@ -11,8 +11,11 @@ export function setPointer(element: Renderable | null, rule: PointerRule): void 
 
 /** Refs that give an element its pointer. Without one, it has the regular arrow. */
 export const handPointer = (element: Renderable | null) => setPointer(element, "pointer");
+/** For an element that has another pointer at other times. */
+export const arrowPointer = (element: Renderable | null) => setPointer(element, "default");
 export const textPointer = (element: Renderable | null) => setPointer(element, "text");
-export const resizePointer = (element: Renderable | null) => setPointer(element, "ew-resize");
+export const sidewaysResizePointer = (element: Renderable | null) => setPointer(element, "ew-resize");
+export const upDownResizePointer = (element: Renderable | null) => setPointer(element, "ns-resize");
 
 /** The pointer for an event. The innermost element with a rule wins. */
 export function pointerFor(event: MouseEvent): MousePointerStyle {

@@ -1,6 +1,7 @@
 import { create } from "zustand";
+import type { AgentPanelId } from "../agent/AgenticView";
 
-export type PanelId = "navigation" | "editor";
+export type PanelId = "navigation" | "editor" | AgentPanelId;
 
 export interface FocusStore {
   focused: PanelId;

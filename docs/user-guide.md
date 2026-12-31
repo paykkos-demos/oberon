@@ -36,7 +36,7 @@ seconds to see its name:
 - **File tree**
 - **File search**
 - **Version control**
-- **Agent mode**, which does nothing yet
+- **Agent mode**
 
 Click the active tab again to hide its content, which leaves more room for the editor. Click any tab
 to bring the panel back at its previous width.
@@ -63,6 +63,34 @@ include**, for example `node_modules/react`.
 
 Click a result to open it in a [peek tab](#peek-tabs) with the text selected. Click a file to hide its results, or to show them again.
 The arrows at the right above the results do that for all files at once.
+
+## Agent mode
+
+This tab connects Oberon to [opencode](https://opencode.ai), which has to be installed and configured
+separately. It connects when you first open the tab, and again when you open another folder. If that fails, the reason is below
+**Try to connect**.
+
+Once it is connected, choose a **Model**. The list has all models that opencode knows, and starts with the one
+opencode is configured to use.
+
+As long as you are in agent mode, an **output** and an **input** panel replace the code editor, also when you hide
+the content of the tab. Go to another tab to see your files again. Drag the bar between
+them to change their heights. 
+
+Write into the input and press Enter or **Send**. Shift+Enter makes a new line. While the agent works, the button is
+**Stop**. The output shows
+
+- your messages, on a dark background, and the answers,
+- **Thoughts**, which you can click to read,
+- the tools that the agent uses, with ✓ or ✗ when they are done,
+- what the agent wanted to change, and your decision,
+- questions with options to click. Some also take an answer that you type into the input.
+
+**The agent asks before it changes files or runs a command.** A window with **Allow** and **Deny** comes up, and stays until you
+decide. Changes are not supported yet, so you can only deny. The agent can read files without asking.
+
+**Reset session** deletes the conversation after you confirm it. The agent forgets everything, but changed files stay as they are.
+Choosing another model goes on with the same conversation. Opening another folder starts a new one.
 
 ## Version control
 
@@ -206,7 +234,8 @@ itself.
 
 ## Current limits
 
-- Agent mode is not implemented yet.
+- The agent cannot change files or run commands yet.
+- Agent mode has one conversation at a time. You cannot open an earlier one.
 - File search cannot replace text, and shows the first 10,000 results at most.
 - Version control only shows the changed files. You cannot open, stage or commit them there.
 - **Edits are not saved.** There is no save command. Changes live in the open tab, and

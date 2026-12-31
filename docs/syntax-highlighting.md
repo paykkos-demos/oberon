@@ -8,6 +8,8 @@ text ── tokenizeSource ──> tokens ── tokenStyleName ──> style na
 The files are in `src/highlighting/`. `ts-syntax-highlighter` finds the tokens. The language comes from the file name
 (`readTab` in `src/editor/editor-tab.ts`), with `text` for unknown files.
 `src/editor/highlight-painter.ts` paints each token onto the text.
+`coloredText` in `colored-text.ts` gives the same colors to text outside the editor, such as the
+[answers of the agent](agent-mode.md#conversation).
 
 Token offsets count UTF-16 units and highlights count screen columns, so the painter
 converts them with `measureText`. That keeps lines with wide characters aligned.

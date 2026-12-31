@@ -1,22 +1,24 @@
 import { useKeyboard } from "@opentui/react";
+import { useModelMenuStore } from "../agent/model-menu-store";
 import { handleTreeKey } from "../file-tree/tree-keys";
 import { useContextMenuStore } from "../menus/context-menu-store";
 import { useMenuBarStore } from "../menus/menu-bar-store";
 import { handleMenuKey } from "../menus/menu-keys";
 import { useNavigationStore } from "../navigation/navigation-store";
 import { handleSearchKey } from "../search/search-store";
+import { isModalOpen } from "../shared/modal-store";
 import { handleChangeKey } from "../version-control/change-selection";
 import { useFocusStore } from "./focus-store";
 
 export function useCodeTreeKeys(changeOrder: readonly string[]): void {
   useKeyboard((key) => {
-    if (useMenuBarStore.getState().open) {
+    if (isModalOpen() || useMenuBarStore.getState().open) {
       key.preventDefault();
       return;
     }
-    const contextMenu = useContextMenuStore.getState();
-    if (contextMenu.open) {
-      handleMenuKey(key, contextMenu);
+    const openMenu = [useContextMenuStore.getState(), useModelMenuStore.getState()].find((menu) => menu.open);
+    if (openMenu) {
+      handleMenuKey(key, openMenu);
       return;
     }
     if (useFocusStore.getState().focused !== "navigation") return;

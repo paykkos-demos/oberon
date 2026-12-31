@@ -16,7 +16,7 @@ export interface NavigationPanelProps {
   /** The number of changed files, shown on the version control tab. */
   changeCount: number;
   /** The content of the tabs. All of it stays mounted, so each keeps its scroll position while another is shown. */
-  contents: Partial<Record<NavigationTabId, ReactNode>>;
+  contents: Record<NavigationTabId, ReactNode>;
 }
 
 export function NavigationPanel({
@@ -60,16 +60,11 @@ export function NavigationPanel({
           />
         ))}
       </box>
-      {NAVIGATION_TABS.filter(({ id }) => id in contents).map(({ id }) => (
+      {NAVIGATION_TABS.map(({ id }) => (
         <box key={id} flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={id === activeTab}>
           {contents[id]}
         </box>
       ))}
-      {activeTab !== null && !(activeTab in contents) && (
-        <box flexGrow={1} flexShrink={1} flexBasis={0} paddingX={1} alignItems="center" justifyContent="center">
-          <text fg={palette.muted}>not implemented yet</text>
-        </box>
-      )}
     </box>
   );
 }

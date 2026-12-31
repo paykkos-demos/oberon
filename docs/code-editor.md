@@ -3,7 +3,7 @@
 | File in `src/editor/` | Role |
 |---|---|
 | `CodeEditorPanel.tsx` | Connects the hooks below and lays out the panel |
-| `IndependentScrollEditor.ts` | The text element: wheel, selection and caret visibility |
+| `IndependentScrollEditor.ts` | The text element: wheel, selection and caret visibility. The [input of the agent](agent-mode.md#output-and-input) uses it too, with wrapped lines |
 | `HeldViewportEditor.ts` | Its base: a `TextareaRenderable` that can keep the view away from the caret |
 | `sideways-drag.ts` | Sideways scrolling while a selection is dragged |
 | `wheel.ts` | Wheel direction, and one scroll per event |

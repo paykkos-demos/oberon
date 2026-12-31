@@ -5,6 +5,7 @@ import { act } from "react";
 import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import { useAgentStore } from "../src/agent/agent-store";
 import { CodeTreeView } from "../src/app/CodeTreeView";
 import { useFocusStore } from "../src/app/focus-store";
 import { useNavigationWidthStore } from "../src/app/navigation-width-store";
@@ -22,6 +23,8 @@ import { createTempProject } from "./utils/temp-project";
 describe("NavigationPanel", () => {
   const project = createTempProject();
   const inProject = (name: string) => path.join(project, name);
+  // Opening the agent tab must not start the real opencode.
+  const { connect } = useAgentStore.getState();
   let setup: TestRendererSetup;
   let root: ReturnType<typeof createRoot>;
 
@@ -62,6 +65,7 @@ describe("NavigationPanel", () => {
 
   beforeEach(async () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    useAgentStore.setState({ connect: async () => {} });
     useEditorStore.getState().closeAll();
     useTreeStore.getState().openFolder(project);
     useSelectionStore.setState({ selected: new Set(), cursor: null, anchor: null, revealed: null });
@@ -78,7 +82,10 @@ describe("NavigationPanel", () => {
     setup.renderer.destroy();
     useNavigationStore.setState({ activeTab: "files" });
   });
-  afterAll(() => useTreeStore.getState().openFolder(process.cwd()));
+  afterAll(() => {
+    useTreeStore.getState().openFolder(process.cwd());
+    useAgentStore.setState({ connect });
+  });
 
   it("shows four tabs of three rows, with icons and no text or lines", () => {
     for (let i = 0; i < 4; i++) {
@@ -89,12 +96,11 @@ describe("NavigationPanel", () => {
     expect(lines()[13].slice(1, 9).trim()).toBe("");
   });
 
-  it("shows the file tree first, and a note in the tabs without content", async () => {
+  it("shows the file tree first, and names each tab in the title", async () => {
     expect(frame()).toContain("README.md");
     for (const [index, tab] of NAVIGATION_TABS.entries()) {
       if (index > 0) await clickTab(index);
       expect(lines()[0]).toContain(` ${tab.label.toLowerCase()} `);
-      expect(frame().includes("not implemented yet")).toBe(tab.id === "agent");
       expect(frame().includes("▸")).toBe(index === 0);
     }
   });

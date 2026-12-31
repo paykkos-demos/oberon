@@ -3,6 +3,7 @@ import { MenuBar } from "../menus/MenuBar";
 import { palette } from "../shared/theme";
 import { WelcomeView } from "../welcome/WelcomeView";
 import { CodeTreeView } from "./CodeTreeView";
+import { Modals } from "./Modals";
 import { openFolderFromPicker } from "./open-folder";
 import { useAppKeys } from "./use-app-keys";
 import { useDimming } from "./use-dimming";
@@ -31,6 +32,7 @@ export function App({ onExit }: AppProps) {
       <box width="100%" flexGrow={1} flexDirection="column">
         {view === "code-tree" ? <CodeTreeView /> : <WelcomeView onContinue={() => navigate("code-tree")} />}
       </box>
+      {view === "code-tree" && <Modals />}
     </box>
   );
 }
