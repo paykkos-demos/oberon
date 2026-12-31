@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { useTerminalDimensions } from "@opentui/react";
 import { agentActivity } from "../agent/agent-activity";
 import { useAgentStore } from "../agent/agent-store";
 import { useConversationStore } from "../agent/conversation-store";
@@ -12,12 +11,15 @@ import { useTreeStore } from "../file-tree/tree-store";
 import { ContextMenu } from "../menus/ContextMenu";
 import { isAgentMode, useNavigationStore } from "../navigation/navigation-store";
 import { COLLAPSED_WIDTH, NavigationPanel } from "../navigation/NavigationPanel";
+import { useAppArea } from "../shared/app-area";
 import { PanelDivider } from "../shared/PanelDivider";
 import { palette } from "../shared/theme";
 import { useChangeGroupsStore } from "../version-control/change-groups-store";
 import { changeRows, fileKeys } from "../version-control/change-rows";
 import { handleChangeClick, handleEmptyChangeClick, useChangeSelectionStore } from "../version-control/change-selection";
 import { ChangesView } from "../version-control/ChangesView";
+import { noBranchText } from "../version-control/git-status";
+import { useGitErrors } from "../version-control/use-git-errors";
 import { useGitStatus } from "../version-control/use-git-status";
 import { AgentArea } from "./AgentArea";
 import { AgentTab } from "./AgentTab";
@@ -39,7 +41,7 @@ export function CodeTreeView() {
   const treeSelection = useSelectionStore();
   const editor = useEditorStore();
   const { navigationWidth: wantedWidth, setNavigationWidth } = useNavigationWidthStore();
-  const { width } = useTerminalDimensions();
+  const { margin, width } = useAppArea();
   const isCollapsed = navigation.activeTab === null;
   const navigationWidth = isCollapsed ? COLLAPSED_WIDTH : fitNavigationWidth(wantedWidth, width);
   const contentWidth = Math.max(0, width - navigationWidth - DIVIDER_SIZE);
@@ -50,6 +52,7 @@ export function CodeTreeView() {
   const activity = useConversationStore((conversation) => agentActivity(conversation, connection));
 
   const git = useGitStatus(tree.root);
+  useGitErrors(git);
   const changeGroups = useChangeGroupsStore();
   const changeSelection = useChangeSelectionStore();
   const { rows, order } = useMemo(() => {
@@ -102,7 +105,7 @@ export function CodeTreeView() {
             "version-control": (
               <ChangesView
                 rows={rows}
-                isRepository={git.branch !== null}
+                emptyText={git.branch === null ? noBranchText(git.error) : "no changes"}
                 selected={changeSelection.selected}
                 cursor={changeSelection.cursor}
                 focused={focused === "navigation"}
@@ -118,7 +121,7 @@ export function CodeTreeView() {
         {isCollapsed ? (
           <box width={DIVIDER_SIZE} flexShrink={0} />
         ) : (
-          <PanelDivider orientation="vertical" onDrag={(x) => setNavigationWidth(fitNavigationWidth(x, width))} />
+          <PanelDivider orientation="vertical" onDrag={(x) => setNavigationWidth(fitNavigationWidth(x - margin, width))} />
         )}
         {/* Both stay mounted, so each keeps its text, caret and scroll position. */}
         <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={!isAgent}>
@@ -128,7 +131,7 @@ export function CodeTreeView() {
           <AgentArea width={contentWidth} />
         </box>
       </box>
-      <StatusBar branch={git.branch} />
+      <StatusBar branch={git.branch} folder={tree.root} error={git.error} isRead={git.isRead} />
       <ContextMenu />
       <ModelMenu />
     </box>

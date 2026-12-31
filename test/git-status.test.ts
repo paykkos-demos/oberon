@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { readGitStatus } from "../src/version-control/git-status";
 import { watchFolder } from "../src/version-control/watch-folder";
+import { fakeCommands } from "./utils/fake-commands";
 import { createTempProject } from "./utils/temp-project";
 
 describe("readGitStatus", () => {
@@ -82,8 +83,27 @@ describe("readGitStatus", () => {
 
   it("is 0 outside a repository and for a missing folder", async () => {
     const plain = fs.mkdtempSync(path.join(os.tmpdir(), "oberon-plain-"));
-    expect(await readGitStatus(plain)).toEqual({ branch: null, staged: [], unstaged: [], fileCount: 0 });
-    expect(await countChanges(path.join(plain, "missing"))).toBe(0);
+    expect(await readGitStatus(plain)).toEqual({ branch: null, staged: [], unstaged: [], fileCount: 0, error: null });
+    expect(await readGitStatus(path.join(plain, "missing"))).toMatchObject({ fileCount: 0, error: null });
+  });
+
+  it("gives the reason when git fails, and shortens a long one", async () => {
+    const readWith = async (script: string) => {
+      const commands = fakeCommands(["git"], script);
+      try {
+        return (await readGitStatus(os.tmpdir())).error;
+      } finally {
+        commands.restore();
+      }
+    };
+    expect(await readWith("echo 'fatal: detected dubious ownership' >&2; exit 128")).toBe("fatal: detected dubious ownership");
+    expect(await readWith("exit 1")).toBe("It gave no reason.");
+    expect(await readWith("printf '%0400d' 0 >&2; exit 1")).toHaveLength(301);
+    const originalPath = process.env.PATH;
+    process.env.PATH = "/nowhere";
+    const { error } = await readGitStatus(os.tmpdir());
+    process.env.PATH = originalPath;
+    expect(error).toBe("Git is not installed, or not in the PATH.");
   });
 });
 

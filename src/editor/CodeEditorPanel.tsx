@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { MouseEvent, ScrollBarRenderable } from "@opentui/core";
 import { ScrollArea } from "../shared/ScrollArea";
+import { CONTENT_MARGIN } from "../shared/layout";
 import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import type { CodeEditorPanelProps } from "./editor-panel-props";
@@ -82,15 +83,21 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       titleAlignment="center"
       backgroundColor={surface}
       flexDirection="column"
+      padding={CONTENT_MARGIN}
       width={width}
       flexGrow={1}
       flexShrink={1}
+      // OpenTUI stops a box from shrinking when its width changes. Without these two, it would then be as tall as its text.
+      flexBasis={0}
+      minHeight={0}
+      // Many rows of tabs can be taller than a low window.
+      overflow="hidden"
       onMouseDown={onSelect}
       onMouseUp={onSelect}
       onMouseScroll={onSelect}
     >
       <TabBar
-        width={width - BORDER_WIDTH}
+        width={width - BORDER_WIDTH - 2 * CONTENT_MARGIN}
         focused={focused}
         tabs={tabs}
         activePath={activePath}

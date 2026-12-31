@@ -106,16 +106,16 @@ describe("FileTree", () => {
     expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
   });
 
-  it("leaves one cell empty at both ends of each scrollbar", async () => {
+  it("lets each scrollbar reach both ends of the panel, and both meet in the corner", async () => {
     await render(true, LONG_NAME);
     const rows = cells().map((row) => row.map(({ char }) => char));
     const { x, top, bottom } = bar();
     const y = rows.findIndex((row) => row.includes("◀"));
     const [left, right] = [rows[y].indexOf("◀"), rows[y].indexOf("▶")];
     // The frame around the tree is in row 0, its left side in column 0.
-    expect([top, left]).toEqual([2, 2]);
-    expect([rows[1][x], rows[bottom + 1][x], rows[bottom + 2][x]]).toEqual([" ", " ", "─"]);
-    expect([rows[y][left - 1], rows[y][right + 1], right + 2]).toEqual([" ", " ", x]);
+    expect([top, left]).toEqual([1, 1]);
+    expect([rows[top - 1][x], rows[bottom + 1][x]]).toEqual(["─", "─"]);
+    expect([bottom, right + 1]).toEqual([y, x]);
   });
 
   it("highlights the scrollbar part under the pointer, focused or not", async () => {

@@ -75,5 +75,5 @@ export async function wezTermFiles(name: WezTermPackage): Promise<Map<string, Ui
     return new Map([["wezterm-gui", pick(await readDeb(await download(name)), "wezterm-gui")]]);
   }
   const program = pick(readZip(await download("macos")), "wezterm-gui");
-  return new Map([["wezterm-gui", onlyArchitecture(program, name === "macos-x64" ? "x64" : "arm64")]]);
+  return new Map([["wezterm-gui", onlyArchitecture(program, "arm64")]]);
 }

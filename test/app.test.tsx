@@ -4,7 +4,7 @@ import path from "node:path";
 import { act } from "react";
 import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
-import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import type { TestRendererSetup } from "@opentui/core/testing";
 import { App } from "../src/app/App";
 import { useContextMenuStore } from "../src/menus/context-menu-store";
 import { useEditorStore } from "../src/editor/editor-store";
@@ -17,6 +17,7 @@ import { useTreeStore } from "../src/file-tree/tree-store";
 import { useViewStore } from "../src/app/view-store";
 import { getRepaintToken } from "../src/shared/repaint-store";
 import { fakeCommands } from "./utils/fake-commands";
+import { createAppRenderer } from "./utils/app-renderer";
 import { createTempProject } from "./utils/temp-project";
 
 describe("App", () => {
@@ -63,7 +64,7 @@ describe("App", () => {
     useMenuBarStore.getState().closeMenu();
     useContextMenuStore.getState().closeMenu();
     useViewStore.setState({ view: "code-tree" });
-    setup = await createTestRenderer({ width: 100, height: 30 });
+    setup = await createAppRenderer({ width: 100, height: 30 });
     root = createRoot(setup.renderer);
     act(() => root.render(<App onExit={() => exits++} />));
     await settle();

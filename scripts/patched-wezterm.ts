@@ -11,7 +11,7 @@ export const SOURCE = join(WORK_FOLDER, "src");
 /** From the time of the WezTerm release. Newer versions do not compile all of its libraries. */
 export const RUST = "1.75.0";
 
-export const macPlatforms = ["macos-arm64", "macos-x64"] as const;
+export const macPlatforms = ["macos-arm64"] as const;
 export const vmPlatforms = ["linux-arm64", "linux-x64", "windows"] as const;
 export type WezTermPackage = (typeof macPlatforms)[number] | (typeof vmPlatforms)[number];
 

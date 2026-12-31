@@ -7,6 +7,7 @@ selected, but there are no actions yet.
 |---|---|
 | `use-git-status.ts` | Reads the status again and again |
 | `git-status.ts`, `parse-status.ts` | Runs `git status`, and reads its output |
+| `use-git-errors.ts` | Shows a modal when git fails |
 | `watch-folder.ts` | Reports changes on disk |
 | `change-groups-store.ts` | Which groups are collapsed |
 | `change-selection.ts` | The selected files, and what a click or key does to them |
@@ -25,6 +26,10 @@ selected, but there are no actions yet.
 - It runs again 100 ms after a change on disk, and in any case 1 second after the last run.
   `watchFolder` reports the changes, also in folders that are closed in the tree and in `.git`.
   Linux has no watcher for a whole folder tree, so there only the regular run is left.
+- `isRead` is false until git has answered for the open folder.
+- If git fails for another reason than a missing repository, `error` holds its message. git runs in English, because only that text
+  tells the two apart. `useGitErrors` shows the message in a [modal](architecture.md#modals) when git has kept failing for
+  1.5 seconds, and shows the same one again only after git worked in between.
 - git runs beside the app and takes no locks, so it blocks neither the screen nor other git
   commands.
 

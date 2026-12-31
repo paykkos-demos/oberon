@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { act } from "react";
 import { createRoot } from "@opentui/react";
-import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import type { TestRendererSetup } from "@opentui/core/testing";
 import { useAgentStore } from "../src/agent/agent-store";
 import { App } from "../src/app/App";
 import { restorePointer } from "../src/app/show-pointer";
@@ -14,6 +14,7 @@ import { useTreeStore } from "../src/file-tree/tree-store";
 import { useNavigationStore } from "../src/navigation/navigation-store";
 import { NEW_SEARCH, useSearchStore } from "../src/search/search-store";
 import { DEFAULT_NAVIGATION_WIDTH } from "../src/shared/layout";
+import { createAppRenderer } from "./utils/app-renderer";
 import { createTempProject } from "./utils/temp-project";
 
 describe("mouse pointer", () => {
@@ -48,7 +49,7 @@ describe("mouse pointer", () => {
     useNavigationStore.setState({ activeTab: "files" });
     useViewStore.setState({ view: "code-tree" });
     useEditorStore.getState().open(long);
-    setup = await createTestRenderer({ width: 120, height: 24 });
+    setup = await createAppRenderer({ width: 120, height: 24 });
     pointer = "default";
     setup.renderer.setMousePointer = (style) => {
       pointer = style;

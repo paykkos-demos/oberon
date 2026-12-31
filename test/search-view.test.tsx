@@ -4,7 +4,7 @@ import path from "node:path";
 import { act } from "react";
 import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
-import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import type { TestRendererSetup } from "@opentui/core/testing";
 import { App } from "../src/app/App";
 import { useFocusStore } from "../src/app/focus-store";
 import { useNavigationWidthStore } from "../src/app/navigation-width-store";
@@ -17,6 +17,7 @@ import { SEARCH_DELAY_MS } from "../src/search/use-search";
 import { DEFAULT_NAVIGATION_WIDTH, MIN_NAVIGATION_WIDTH } from "../src/shared/layout";
 import { palette } from "../src/shared/theme";
 import { TOOLTIP_DELAY_MS } from "../src/shared/use-tooltip";
+import { createAppRenderer } from "./utils/app-renderer";
 import { createTempProject } from "./utils/temp-project";
 
 describe("Search tab", () => {
@@ -74,7 +75,7 @@ describe("Search tab", () => {
     useFocusStore.setState({ focused: "editor" });
     useNavigationStore.setState({ activeTab: "files" });
     useSearchStore.setState(NEW_SEARCH);
-    setup = await createTestRenderer({ width: 110, height: 30, kittyKeyboard: true });
+    setup = await createAppRenderer({ width: 110, height: 30, kittyKeyboard: true });
     root = createRoot(setup.renderer);
     act(() => root.render(<App onExit={() => {}} />));
     await settle();

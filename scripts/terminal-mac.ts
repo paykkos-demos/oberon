@@ -8,7 +8,6 @@ export type MacPlatform = (typeof macPlatforms)[number];
 
 const triples: Record<MacPlatform, string> = {
   "macos-arm64": "aarch64-apple-darwin",
-  "macos-x64": "x86_64-apple-darwin",
 };
 const CARGO = join(WORK_FOLDER, "cargo/bin/cargo");
 const RUSTUP = join(WORK_FOLDER, "cargo/bin/rustup");
@@ -21,7 +20,7 @@ const env = {
 
 async function installRust(): Promise<void> {
   if (existsSync(RUSTUP)) return;
-  const url = `https://static.rust-lang.org/rustup/dist/${triples[`macos-${process.arch as "arm64" | "x64"}`]}/rustup-init`;
+  const url = `https://static.rust-lang.org/rustup/dist/${process.arch === "x64" ? "x86_64" : "aarch64"}-apple-darwin/rustup-init`;
   const installer = join(WORK_FOLDER, "dl/rustup-init");
   await downloadChecked(url, installer, `${url}.sha256`);
   chmodSync(installer, 0o755);

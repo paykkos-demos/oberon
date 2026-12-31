@@ -64,6 +64,7 @@ Hover, drags and timers stay local to the component.
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text, the active tab, the peek tab, scroll and caret per file, and a position to jump to |
 | `shared/modal-store.ts` | How many modals are open |
+| `shared/error-store.ts` | The error shown in a modal |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
 | `menus/menu-bar-store.ts` | Whether the File menu is open, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
@@ -85,6 +86,28 @@ which then receives the keys.
 Menus are not panels. They sit on a full-screen layer that catches clicks outside the
 menu, so opening or closing one does not change focus.
 
+## The margin around the app
+
+`App` leaves one empty row and column on all sides of everything (`APP_MARGIN` in `src/shared/app-area.ts`).
+
+- Use `useAppArea` for the size of the app, not `useTerminalDimensions`, which includes the margin.
+- Mouse events and `screenX`/`screenY` count from the corner of the window. Subtract `margin` from them before placing something
+  inside the app, as the menus and the bar between the panels do.
+- `useAppArea` gets the margin from a React context. Without `App` around it, as in most tests, a view has no margin.
+- `Backdrop` is the layer below a menu that takes the clicks beside it. It covers the margin too.
+- Tests that mount `App` use `createAppRenderer` of `test/utils/app-renderer.ts`, whose positions start inside the margin.
+
+## Panel heights
+
+The text of a panel must never decide its height, or the panel grows over the status bar. This is easy to miss, because
+**OpenTUI sets `flexShrink` to 0 when a new number is set as the `width` or `height` of a box**. The layout looks right until the
+first resize.
+
+- Every box between the main view and a scrolling text needs `flexGrow={1}`, `flexBasis={0}` and `minHeight={0}`, so that it
+  never has to shrink.
+- A panel whose height changes and that has to shrink in a low window gets the height as its `flexBasis`, as in `AgentPanel`.
+- `test/layout-height.test.tsx` checks all panels.
+
 ## Panel sizes
 
 `PanelDivider` (`src/shared/PanelDivider.tsx`) is the bar between two panels, one cell thick. The vertical one is
@@ -92,7 +115,7 @@ between the navigation panel and the right side, the horizontal one between the 
 has no split view, so it is built by hand. At rest it has the color of the background. Under
 the pointer and during a drag it takes `surfaceHover` and shows `↔` or `↕`.
 
-- The navigation panel starts at column 0, so the pointer's column during a drag is its new width.
+- The navigation panel starts at the left edge of the app, so the pointer's column inside the margin is its new width during a drag.
   `CodeTreeView` stores it in the navigation width store. OpenTUI keeps sending the drag to the bar
   when the pointer is elsewhere.
 - `fitNavigationWidth` in `src/shared/layout.ts` keeps both panels at a minimum width. It also runs
@@ -108,7 +131,8 @@ the pointer and during a drag it takes `surfaceHover` and shows `↔` or `↕`.
 
 `StatusBar` is the row below both panels. It shows the branch from
 [`useGitStatus`](version-control.md#git-status). It is not a panel: a click on it does not change the
-focus. Outside a repository it stays, but is empty.
+focus. Outside a repository it shows the open folder and "no git repository" instead, or "git error" if git [failed](version-control.md#git-status). The path is shortened if it does not fit.
+Until git has answered (`isRead`), the bar is empty, so that the text does not flash when a folder opens.
 
 ## Mouse pointer
 
@@ -137,6 +161,7 @@ rest is dimmed, but only its buttons close it. A disabled button does nothing.
 - Its outer box covers the window and takes every click.
 - While `isModalOpen`, the key handlers drop all keys except the one that quits. Pasted text is dropped too.
 - `Modals` in `src/app/` decides which one is shown, never more than one. It closes open menus, because a modal can come up at any time.
+- For an error that the user should know about, call `showError` of `src/shared/error-store.ts`. The modal has only an OK button.
 
 ## Dimming behind overlays
 
@@ -229,12 +254,12 @@ Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP
 ## Scrollbars
 
 Every scrolling panel puts its content into `ScrollArea` (`src/shared/ScrollArea.tsx`), so all
-scrollbars look and work the same. It places OpenTUI's `ScrollBarRenderable` on the right and below,
-with one empty cell at both ends of each bar.
+scrollbars look and work the same. It places OpenTUI's `ScrollBarRenderable` on the right and below.
+Each bar fills its whole side. If both are visible, their arrows meet in the lower right corner.
 
 | File in `src/shared/` | Role |
 |---|---|
-| `ScrollArea.tsx` | The layout and the empty cells |
+| `ScrollArea.tsx` | The layout |
 | `use-bar-options.ts` | Colors, hover and focus |
 | `scroll-bar-element.ts` | Size, hit test and the slim horizontal track |
 | `scroll-bar.ts` | Colors of the parts, and the size of the thumb |

@@ -119,7 +119,9 @@ shortened in the middle.
 ## Status bar
 
 The row at the bottom shows the current git branch, or the short id of the commit if no branch is
-checked out. It changes when you switch branches in another program.
+checked out. It changes when you switch branches in another program. If the open folder has no git repository, the row says so,
+after the path of the folder. This is common after a double-click on the app, which opens your home folder.
+If git itself fails, for example because it is not installed, a window shows the reason.
 
 ## Zoom
 

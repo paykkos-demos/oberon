@@ -67,7 +67,7 @@ feature under `src/`: `agent`, `app`, `editor`, `file-tree`, `highlighting`, `ic
   everything that can be clicked, a resize pointer over the bars between panels, a text pointer inside the code
   editor and text fields, and the regular arrow elsewhere, also over file and folder rows. New elements follow it too.
 - Every scrolling panel uses `ScrollArea` from `src/shared/`, so all scrollbars look the same and
-  leave one cell empty at both ends. Do not use the bars of a `<scrollbox>`.
+  fill the whole side of the panel, without empty cells at the ends. Do not use the bars of a `<scrollbox>`.
 
 ### Code editor
 - Pointer scrolling (wheel, scrollbars) never moves the caret. Typing, caret movement

@@ -23,9 +23,11 @@ export function AgentPanel({ label, focused, height, minHeight, onSelect, childr
       titleAlignment="center"
       backgroundColor={focused ? palette.surfaceFocus : palette.panel}
       flexDirection="column"
-      height={height}
+      // Not `height`: OpenTUI stops a box from shrinking when its height changes. The text inside never counts.
+      flexBasis={height ?? minHeight}
       flexGrow={height === undefined ? 1 : 0}
-      flexShrink={1}
+      // In a low window, only the panel with a chosen height gives way.
+      flexShrink={height === undefined ? 0 : 1}
       minHeight={minHeight}
       onMouseDown={onSelect}
       onMouseUp={onSelect}
