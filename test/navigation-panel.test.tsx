@@ -283,7 +283,7 @@ describe("NavigationPanel", () => {
       await settle();
     };
 
-    expect(signs()).not.toMatch(/[■?!]/);
+    expect(signs()).not.toMatch(/[■?!✓]/);
     await show({ isRunning: true });
     expect(signs()).toBe("■■■■");
     const colors = () => corner().map(({ fg }) => fg).join();
@@ -300,8 +300,11 @@ describe("NavigationPanel", () => {
     await show({ items: [failure] });
     expect(signs().slice(1)).toBe(" ! ");
     expect(corner()[2].bg).toBe(palette.gitDeleted);
+    await show({ isFinished: true });
+    expect(signs().slice(1)).toBe(" ✓ ");
+    expect(corner()[2].bg).toBe(palette.gitAdded);
     await show({});
-    expect(signs()).not.toMatch(/[■?!]/);
+    expect(signs()).not.toMatch(/[■?!✓]/);
 
     act(() => useAgentStore.setState({ error: "opencode has stopped." }));
     await settle();

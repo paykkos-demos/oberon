@@ -27,7 +27,7 @@ export const OutputEntry = memo(function OutputEntry({ item }: { item: OutputIte
         </box>
       );
     case "text":
-      return <AnswerText text={item.text.trim()} language="markdown" />;
+      return <AnswerText id={item.id} text={item.text.trim()} language="markdown" />;
     case "thoughts":
       return <Thoughts text={item.text} isDone={item.isDone} />;
     case "tool": {

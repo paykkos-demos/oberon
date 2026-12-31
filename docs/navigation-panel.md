@@ -45,6 +45,7 @@ The agent tab shows in its lower right corner what the agent is doing (`Activity
 | A blue light that runs back and forth | It works |
 | An orange `?` | It waits for a permission or an answer |
 | A red `!` | There is no connection to opencode, or the last message failed. It goes away with the next attempt |
+| A green `✓` | It finished the last message. It stays until the next message or a reset, and does not appear if the agent was stopped |
 
 `agentActivity` in `src/agent/agent-activity.ts` works it out from the connection and the conversation. The light is
 `WorkingLight` in `src/shared/`, which is also above the button of the agent's input. Both read the same clock, so they are at the same place

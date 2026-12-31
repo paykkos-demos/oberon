@@ -5,19 +5,24 @@ import { palette } from "../shared/theme";
 import { NO_BARS, useScrollBoxBars } from "../shared/use-scroll-box-bars";
 import type { OutputItem } from "./output-items";
 import { OutputEntry } from "./OutputEntry";
+import { useAnswerScroll } from "./use-answer-scroll";
 
 interface OutputProps {
   items: OutputItem[];
   /** Whether the agent works on something that is not shown yet. */
   isWaiting: boolean;
+  isFinished: boolean;
+  /** Whether the output is on screen, and not the code editor. */
+  isShown: boolean;
   focused: boolean;
   onSelect: () => void;
 }
 
-/** The conversation. It follows new text at its end, unless the user has scrolled up. */
-export function Output({ items, isWaiting, focused, onSelect }: OutputProps) {
+/** The conversation. It follows new text at its end, unless the user has scrolled up, then shows the beginning of the answer. */
+export function Output({ items, isWaiting, isFinished, isShown, focused, onSelect }: OutputProps) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const bars = useScrollBoxBars(scrollRef);
+  useAnswerScroll({ scrollRef, items, isFinished, isShown });
 
   if (items.length === 0) {
     return (

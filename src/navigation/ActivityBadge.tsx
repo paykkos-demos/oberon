@@ -6,6 +6,7 @@ const LIGHT_WIDTH = 4;
 const SIGNS = {
   asking: { sign: "?", color: palette.highlight },
   failed: { sign: "!", color: palette.gitDeleted },
+  finished: { sign: "✓", color: palette.gitAdded },
 };
 
 export interface ActivityBadgeProps {
