@@ -6,7 +6,7 @@ its right. OpenTUI's tabs show text in a row, so these are built by hand.
 | File in `src/navigation/` | Role |
 |---|---|
 | `NavigationPanel.tsx` | The frame, the tabs and the content |
-| `NavigationTab.tsx`, `CountBadge.tsx` | One tab, and the number in its corner |
+| `NavigationTab.tsx`, `CountBadge.tsx`, `ActivityBadge.tsx` | One tab, and the signs in its corners |
 | `navigation-tabs.ts` | The tabs, their order and names |
 | `navigation-store.ts` | The active tab, and the last one |
 
@@ -36,6 +36,20 @@ The version control tab shows the number of changed files in its corner (`CountB
 "99+", and nothing for 0. New files count one by one, ignored ones do not. The number comes from
 `useGitStatus`, see [Version control](version-control.md#git-status).
 
+## Agent activity
+
+The agent tab shows in its lower right corner what the agent is doing (`ActivityBadge.tsx`), whichever tab is active:
+
+| Sign | Meaning |
+|---|---|
+| A blue light that runs back and forth | It works |
+| An orange `?` | It waits for a permission or an answer |
+| A red `!` | There is no connection to opencode, or the last message failed. It goes away with the next attempt |
+
+`agentActivity` in `src/agent/agent-activity.ts` works it out from the connection and the conversation. The light is
+`WorkingLight` in `src/shared/`, which is also above the button of the agent's input. Both read the same clock, so they are at the same place
+although their lengths differ.
+
 ## Tooltip
 
 `Tooltip` and `useTooltip` are in `src/shared/`, because the buttons of the search use them too.
@@ -55,5 +69,7 @@ would be drawn over it. Menus have a higher one.
 active tab and in the collapsed panel, with `visible` off, so each tab keeps its scroll position.
 The file tree still follows the active tab of the editor there. The keys of a tab only work while it
 is shown.
+
+The panel leaves one empty cell on all sides of every content (`CONTENT_MARGIN`), so the scrollbar does not touch the frame.
 
 `contents` needs a component for every tab.

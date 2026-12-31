@@ -6,6 +6,9 @@ import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { useAgentStore } from "../src/agent/agent-store";
+import { NO_CONVERSATION, useConversationStore, type Conversation } from "../src/agent/conversation-store";
+import type { OutputItem } from "../src/agent/output-items";
+import { startQuestion } from "../src/agent/question";
 import { CodeTreeView } from "../src/app/CodeTreeView";
 import { useFocusStore } from "../src/app/focus-store";
 import { useNavigationWidthStore } from "../src/app/navigation-width-store";
@@ -267,5 +270,42 @@ describe("NavigationPanel", () => {
     await settle();
     await clickTab(3);
     expect(useNavigationStore.getState().activeTab).toBe("agent");
+  });
+
+  it("shows on the agent tab what the agent is doing, also from other tabs", async () => {
+    /** The last cells of the tab's lowest row. */
+    const corner = () => [5, 6, 7, 8].map((x) => cellAt(x, tabRow(3) + 1));
+    const signs = () => corner().map(({ char }) => char).join("");
+    const question: OutputItem = { kind: "question", id: "q", sessionID: "s", question: startQuestion([]), status: "open" };
+    const failure: OutputItem = { kind: "note", id: "n", text: "No answer.", isError: true };
+    const show = async (conversation: Partial<Conversation>) => {
+      act(() => useConversationStore.setState({ ...NO_CONVERSATION, ...conversation }));
+      await settle();
+    };
+
+    expect(signs()).not.toMatch(/[■?!]/);
+    await show({ isRunning: true });
+    expect(signs()).toBe("■■■■");
+    const colors = () => corner().map(({ fg }) => fg).join();
+    const before = colors();
+    await settle();
+    expect(colors()).not.toBe(before);
+
+    await show({ isRunning: true, items: [question] });
+    expect(signs().slice(1)).toBe(" ? ");
+    expect(corner()[2].bg).toBe(palette.highlight);
+    // A failure that the agent tries to get over is none yet.
+    await show({ isRunning: true, items: [failure] });
+    expect(signs()).toBe("■■■■");
+    await show({ items: [failure] });
+    expect(signs().slice(1)).toBe(" ! ");
+    expect(corner()[2].bg).toBe(palette.gitDeleted);
+    await show({});
+    expect(signs()).not.toMatch(/[■?!]/);
+
+    act(() => useAgentStore.setState({ error: "opencode has stopped." }));
+    await settle();
+    expect(signs().slice(1)).toBe(" ! ");
+    act(() => useAgentStore.setState({ error: null }));
   });
 });

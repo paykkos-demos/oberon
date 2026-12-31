@@ -5,6 +5,7 @@ import { cellSize } from "../shared/cell-size";
 import { handPointer } from "../shared/mouse-pointer";
 import { useRepaintToken } from "../shared/repaint-store";
 import { tabColors } from "../shared/tab-colors";
+import { ActivityBadge, type ActivityBadgeProps } from "./ActivityBadge";
 import { CountBadge } from "./CountBadge";
 import type { NavigationTabInfo } from "./navigation-tabs";
 import { Tooltip } from "../shared/Tooltip";
@@ -18,10 +19,12 @@ interface NavigationTabProps {
   active: boolean;
   /** Shown in the corner, unless it is 0. */
   count: number;
+  /** Shown in the lower corner, unless it is null. */
+  activity: ActivityBadgeProps["activity"] | null;
   onPress: () => void;
 }
 
-export function NavigationTab({ tab, active, count, onPress }: NavigationTabProps) {
+export function NavigationTab({ tab, active, count, activity, onPress }: NavigationTabProps) {
   const [hovered, setHovered] = useState(false);
   const tooltip = useTooltip();
   const cell = cellSize(useRenderer());
@@ -63,6 +66,7 @@ export function NavigationTab({ tab, active, count, onPress }: NavigationTabProp
         flexShrink={0}
       />
       {count > 0 && <CountBadge count={count} />}
+      {activity && <ActivityBadge activity={activity} surface={background} />}
       {tooltip.visible && <Tooltip text={tab.label} top={-1} left={TAB_WIDTH - 1} />}
       {/* Takes the mouse for the whole tab, also where the tooltip covers it. */}
       <box position="absolute" top={0} left={0} width={TAB_WIDTH} height={TAB_HEIGHT} zIndex={2} />

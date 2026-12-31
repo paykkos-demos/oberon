@@ -46,6 +46,7 @@ config.keys = {
 if mac then
   table.insert(config.keys, { key = 'q', mods = 'CMD', action = act.QuitApplication })
   table.insert(config.keys, { key = 'w', mods = 'CMD', action = act.SendString '\x1b[119;9u' })
+  table.insert(config.keys, { key = 'o', mods = 'CMD', action = act.SendString '\x1b[111;9u' })
   table.insert(config.keys, { key = 'h', mods = 'CMD', action = act.HideApplication })
   table.insert(config.keys, { key = 'm', mods = 'CMD', action = act.Hide })
   table.insert(config.keys, { key = 'f', mods = 'CMD|CTRL', action = act.ToggleFullScreen })
@@ -53,6 +54,7 @@ end
 
 if mac then
   local modifiers = {
+    { name = 'SHIFT', press = '\x1b[57441;2u', release = '\x1b[57441;1:3u', held = false },
     { name = 'CTRL', press = '\x1b[57442;5u', release = '\x1b[57442;1:3u', held = false },
     { name = 'SUPER', press = '\x1b[57444;9u', release = '\x1b[57444;1:3u', held = false },
   }

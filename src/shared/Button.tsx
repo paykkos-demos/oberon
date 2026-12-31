@@ -5,20 +5,23 @@ import { palette } from "./theme";
 export interface ButtonProps {
   label: string;
   onActivate: () => void;
+  /** Shows the orange frame. */
   focused?: boolean;
   disabled?: boolean;
+  /** The background behind the button, if it is not that of a panel. */
+  surface?: string;
 }
 
-export function Button({ label, onActivate, focused = false, disabled = false }: ButtonProps) {
+export function Button({ label, onActivate, focused = false, disabled = false, surface = palette.panel }: ButtonProps) {
   const [isPointedAt, setPointedAt] = useState(false);
   const hovered = isPointedAt && !disabled;
 
-  const borderColor = focused ? palette.highlight : palette.borderDim;
+  const borderColor = focused && !disabled ? palette.highlight : palette.borderDim;
   const backgroundColor = hovered
     ? palette.surfaceHover
     : focused
       ? palette.surfaceFocus
-      : palette.panel;
+      : surface;
   const fg = disabled ? palette.muted : focused || hovered ? palette.text : palette.textDim;
 
   return (

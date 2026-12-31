@@ -7,14 +7,19 @@ import { Button } from "../shared/Button";
 import { textPointer } from "../shared/mouse-pointer";
 import { ScrollArea } from "../shared/ScrollArea";
 import { palette } from "../shared/theme";
+import { WorkingLight } from "../shared/WorkingLight";
+import { useShiftHeld } from "./use-shift-held";
 
 const PLACEHOLDER = 'Ask anything… "What is the tech stack of this project?"';
 
 const QUESTION_PLACEHOLDER = "Type your answer…";
 
+/** Both labels have four letters. */
+const BUTTON_WIDTH = 12;
+
 const KEYS: KeyBinding[] = [
-  { name: "return", action: "submit" },
-  { name: "return", shift: true, action: "newline" },
+  { name: "return", action: "newline" },
+  { name: "return", shift: true, action: "submit" },
   { name: "return", meta: true, action: "newline" },
   { name: "linefeed", action: "newline" },
 ];
@@ -23,6 +28,8 @@ interface PromptInputProps {
   focused: boolean;
   isConnected: boolean;
   isRunning: boolean;
+  /** Whether the agent is busy, and does not wait for the user. */
+  isWorking: boolean;
   /** Whether the text answers a question of the agent. */
   isAsked: boolean;
   /** Returns whether the text was used. If not, it stays. */
@@ -33,8 +40,10 @@ interface PromptInputProps {
 
 /** Plain text of any length and the button that sends it. Long lines wrap, so it only scrolls up and down. */
 export function PromptInput(props: PromptInputProps) {
-  const { focused, isConnected, isRunning, isAsked, onSubmit, onStop, onSelect } = props;
+  const { focused, isConnected, isRunning, isWorking, isAsked, onSubmit, onStop, onSelect } = props;
   const [isEmpty, setEmpty] = useState(true);
+  // Shift+Enter presses the button, so Shift shows which one that is.
+  const isShiftHeld = useShiftHeld(focused);
   const textareaRef = useRef<IndependentScrollEditor | null>(null);
   const verticalBarRef = useRef<ScrollBarRenderable | null>(null);
   const horizontalBarRef = useRef<ScrollBarRenderable | null>(null);
@@ -46,6 +55,9 @@ export function PromptInput(props: PromptInputProps) {
     const textarea = textareaRef.current;
     if (textarea && onSubmit(textarea.plainText)) textarea.clear();
   };
+  const isStop = isRunning && !isAsked;
+  /** What the button does, also with Shift+Enter. */
+  const press = isStop ? onStop : submit;
 
   return (
     <box flexDirection="row" flexGrow={1} minHeight={0}>
@@ -67,7 +79,7 @@ export function PromptInput(props: PromptInputProps) {
             backgroundColor={surface}
             focusedBackgroundColor={surface}
             keyBindings={KEYS}
-            onSubmit={submit}
+            onSubmit={press}
             onContentChange={() => setEmpty(textareaRef.current?.plainText.trim() === "")}
             placeholder={isAsked ? QUESTION_PLACEHOLDER : PLACEHOLDER}
             placeholderColor={palette.muted}
@@ -78,11 +90,14 @@ export function PromptInput(props: PromptInputProps) {
         </box>
       </ScrollArea>
       <box flexShrink={0} justifyContent="flex-end" paddingX={1}>
-        {isRunning && !isAsked ? (
-          <Button label="Stop" onActivate={onStop} />
-        ) : (
-          <Button label="Send" disabled={!isConnected || isEmpty} onActivate={submit} />
-        )}
+        {isWorking && <WorkingLight count={BUTTON_WIDTH} surface={surface} />}
+        <Button
+          label={isStop ? "Stop" : "Send"}
+          surface={surface}
+          focused={isShiftHeld}
+          disabled={!isStop && (!isConnected || isEmpty)}
+          onActivate={press}
+        />
       </box>
     </box>
   );

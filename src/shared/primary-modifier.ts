@@ -7,6 +7,14 @@ const altIsCommand = process.env.TERM_PROGRAM === "iTerm.app" || process.env.LC_
 /** The main modifier key: Cmd on macOS, Ctrl everywhere else. */
 export const primaryName = (isMac = isMacOS) => (isMac ? "Cmd" : "Ctrl");
 
+/**
+ * The modifier to name for keys like Cmd+O. Most terminals on macOS keep those to themselves, such as iTerm2, but Ctrl
+ * works everywhere. The bundled terminal, WezTerm, passes them on.
+ */
+export function primaryKeyName(isMac = isMacOS, terminal = process.env.TERM_PROGRAM): string {
+  return isMac && terminal === "WezTerm" ? "Cmd" : "Ctrl";
+}
+
 let isCommandHeld = false;
 
 /** Mouse events have no field for Cmd, so `useCommandKey` takes it from the keyboard. */

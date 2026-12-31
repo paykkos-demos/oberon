@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { menuItemForKey } from "../src/menus/menu-shortcuts";
 import { clickRow, keepVisible, NO_SELECTION, rowFromCursor, selectOnly, type ListSelection } from "../src/shared/list-selection";
-import { isPrimaryClick, isPrimaryKey, isQuitKey, primaryName } from "../src/shared/primary-modifier";
+import { isPrimaryClick, isPrimaryKey, isQuitKey, primaryKeyName, primaryName } from "../src/shared/primary-modifier";
 
 const order = ["a", "b", "c", "d", "e", "f"];
 
@@ -67,6 +67,12 @@ describe("primary modifier", () => {
     expect(isQuitKey({ ...key, super: true }, false)).toBe(false);
     expect(isPrimaryKey({ ...key, super: true }, true)).toBe(true);
     expect(isPrimaryKey({ ...key, super: true }, false)).toBe(false);
+  });
+
+  it("names Cmd for other keys only in the bundled terminal, because others keep them", () => {
+    expect(primaryKeyName(true, "WezTerm")).toBe("Cmd");
+    expect(primaryKeyName(true, "iTerm.app")).toBe("Ctrl");
+    expect(primaryKeyName(false, "WezTerm")).toBe("Ctrl");
   });
 
   it("opens a folder with O, on macOS also with Ctrl", () => {

@@ -1,17 +1,21 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import fs from "node:fs";
 import { act } from "react";
+import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { disconnectAgent, useAgentStore } from "../src/agent/agent-store";
+import { TYPING_PAUSE_MS } from "../src/agent/use-shift-held";
 import { NO_CONVERSATION, useConversationStore } from "../src/agent/conversation-store";
 import { askBeforeChanges } from "../src/agent/session-permissions";
+import { lampShades } from "../src/shared/WorkingLight";
 import { App } from "../src/app/App";
 import { useFocusStore } from "../src/app/focus-store";
 import { useViewStore } from "../src/app/view-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { useMenuBarStore } from "../src/menus/menu-bar-store";
 import { useNavigationStore } from "../src/navigation/navigation-store";
+import { palette } from "../src/shared/theme";
 import { useOverlayStore } from "../src/shared/overlay-store";
 import { fakeOpencode } from "./utils/fake-opencode";
 import { createTempProject } from "./utils/temp-project";
@@ -51,7 +55,7 @@ describe("conversation with the agent", () => {
   };
   const say = async (text: string) => {
     await type(text);
-    setup.mockInput.pressEnter();
+    setup.mockInput.pressEnter({ shift: true });
     await settle();
   };
   const isRunning = () => useConversationStore.getState().isRunning;
@@ -87,7 +91,7 @@ describe("conversation with the agent", () => {
     useFocusStore.setState({ focused: "navigation" });
   });
 
-  it("sends with Enter and with the button, to the chosen model in one session", async () => {
+  it("sends with Shift+Enter and with the button, to the chosen model in one session", async () => {
     await say("hello");
     await waitFor(() => output().includes("You said **hello**."));
     expect(output()).toEqual(["hello", "▸ Thoughts", "You said **hello**."]);
@@ -111,11 +115,11 @@ describe("conversation with the agent", () => {
     expect(output()).toContain("The user said something.");
   });
 
-  it("makes a new line with Shift+Enter, and sends no empty text", async () => {
+  it("makes a new line with Enter, and sends no empty text", async () => {
     await say("  ");
     expect(output()).toEqual(["no output yet"]);
     await type("one");
-    setup.mockInput.pressEnter({ shift: true });
+    setup.mockInput.pressEnter();
     await type("two");
     expect(input()).toMatch(/one.*\n.*two/);
     expect(useConversationStore.getState().items).toEqual([]);
@@ -125,12 +129,98 @@ describe("conversation with the agent", () => {
     await say("wait");
     await waitFor(() => output().includes("Once upon"));
     expect(input()).toContain("Stop");
-    await say("next");
+    // The light runs while the agent works.
+    const light = () =>
+      setup.captureSpans().lines[inputTop() + 1].spans.filter(({ text }) => text.includes("■")).map(({ text, fg }) => text + rgbToHex(fg)).join();
+    const before = light();
+    expect(before).toContain("■");
+    await settle(150);
+    expect(light()).not.toBe(before);
+    await type("next");
     expect(input()).toContain("next");
-    await click("Stop");
+    setup.mockInput.pressEnter({ shift: true });
     await waitFor(() => !isRunning());
     expect(output()).toEqual(["wait", "Once upon", "Stopped."]);
+    expect(input()).not.toContain("■");
     expect(input()).toMatch(/next[^]*Send/);
+  });
+
+  it("shows with Shift which button Shift+Enter presses, but not while typing", async () => {
+    const SHIFT_DOWN = "\x1b[57441;2u";
+    const SHIFT_UP = "\x1b[57441;1:3u";
+    const send = async (bytes: string) => {
+      setup.renderer.stdin.emit("data", Buffer.from(bytes));
+      await settle();
+    };
+    /** Whether the frame of the button is orange. */
+    const isOrange = () =>
+      setup.captureSpans().lines[inputTop() + 2].spans.some(({ text, fg }) => text.includes("╭") && rgbToHex(fg) === palette.highlight);
+
+    await send(SHIFT_DOWN);
+    // There is nothing to send yet.
+    expect(isOrange()).toBe(false);
+    await send(SHIFT_UP);
+    await type("wait");
+    await send(SHIFT_DOWN);
+    expect(isOrange()).toBe(false);
+    await send(SHIFT_UP);
+    await settle(TYPING_PAUSE_MS);
+    await send(SHIFT_DOWN);
+    expect(isOrange()).toBe(true);
+    await send(SHIFT_UP);
+    expect(isOrange()).toBe(false);
+    // A capital letter is typed, and ends it.
+    await send(`${SHIFT_DOWN}\x1b[97:65;2;65u`);
+    expect(isOrange()).toBe(false);
+    expect(input()).toContain("waitA");
+    await click("no output yet");
+    await send(SHIFT_DOWN);
+    expect(isOrange()).toBe(false);
+  });
+
+  it("leaves the keyboard mode that can lose characters typed with Option before they arrive", async () => {
+    const modes: number[] = [];
+    const { renderer } = setup;
+    const enable = renderer.enableKittyKeyboard.bind(renderer);
+    renderer.enableKittyKeyboard = (flags = 0) => {
+      modes.push(flags);
+      enable(flags);
+    };
+    const send = async (bytes: string) => {
+      renderer.stdin.emit("data", Buffer.from(bytes));
+      await settle(TYPING_PAUSE_MS + 60);
+    };
+    await send("a");
+    const strict = modes.at(-1);
+    await send("\x1b[57443;3u");
+    const normal = modes.at(-1);
+    expect(normal).not.toBe(strict);
+    // Option may still be held after the character.
+    await send("@");
+    expect(modes.at(-1)).toBe(normal);
+    await send("b");
+    expect(modes.at(-1)).toBe(strict);
+    expect(input()).toContain("a@b");
+    await click("no output yet");
+    expect(modes.at(-1)).toBe(normal);
+  });
+
+  it("moves lights of any length from one end to the other and back in step, with a fading tail", () => {
+    for (const count of [4, 12]) {
+      /** Where the brightest lamp is, from 0 to 1. */
+      const place = (lap: number) => {
+        const shades = lampShades(lap, count);
+        return shades.indexOf(Math.max(...shades)) / (count - 1);
+      };
+      expect([0, 0.5, 1, 7.5].map(place)).toEqual([0, 1, 0, 1]);
+      for (const lap of [0.1, 0.2, 0.3, 0.4]) {
+        // Never further behind than one lamp.
+        expect(Math.abs(place(lap + 0.001) - 2 * lap)).toBeLessThan(1 / (count - 1));
+        expect(Math.abs(place(1 - lap + 0.001) - 2 * lap)).toBeLessThan(1 / (count - 1));
+      }
+    }
+    const [a, b, c, d] = lampShades(0.5, 4);
+    expect(d === 1 && d > c && c > b && b >= a).toBe(true);
   });
 
   it("shows why the agent failed", async () => {
@@ -152,7 +242,7 @@ describe("conversation with the agent", () => {
     await type("typed");
     await setup.mockInput.pasteBracketedText("pasted");
     setup.mockInput.pressEscape();
-    setup.mockInput.pressEnter();
+    setup.mockInput.pressEnter({ shift: true });
     await click("Allow");
     await settle(150);
     expect(isOpen()).toBe(true);
@@ -173,7 +263,7 @@ describe("conversation with the agent", () => {
 
   it("closes an open menu when a modal comes up", async () => {
     await type("edit");
-    setup.mockInput.pressEnter();
+    setup.mockInput.pressEnter({ shift: true });
     act(() => useMenuBarStore.getState().openMenu());
     expect(useMenuBarStore.getState().open).toBe(true);
     await waitFor(() => setup.captureCharFrame().includes(" permission "));
@@ -211,6 +301,7 @@ describe("conversation with the agent", () => {
     await say("ask");
     await waitFor(() => output().includes("Which color?"));
     expect(input()).toContain("Type your answer");
+    expect(input()).not.toContain("■");
     await click("Red");
     expect(output()).toContain("Which color? Red");
     // The click went to the output, so the input needs the focus again.

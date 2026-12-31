@@ -1,5 +1,8 @@
 import { useMemo } from "react";
 import { useTerminalDimensions } from "@opentui/react";
+import { agentActivity } from "../agent/agent-activity";
+import { useAgentStore } from "../agent/agent-store";
+import { useConversationStore } from "../agent/conversation-store";
 import { ModelMenu } from "../agent/ModelMenu";
 import { useEditorStore } from "../editor/editor-store";
 import { FileTree } from "../file-tree/FileTree";
@@ -42,6 +45,10 @@ export function CodeTreeView() {
   const contentWidth = Math.max(0, width - navigationWidth - DIVIDER_SIZE);
   const isAgent = isAgentMode(navigation);
 
+  const connection = useAgentStore();
+  // Only the result counts, so new text of the agent does not render this view.
+  const activity = useConversationStore((conversation) => agentActivity(conversation, connection));
+
   const git = useGitStatus(tree.root);
   const changeGroups = useChangeGroupsStore();
   const changeSelection = useChangeSelectionStore();
@@ -67,6 +74,7 @@ export function CodeTreeView() {
           onToggle={navigation.toggle}
           onSelect={() => setFocus("navigation")}
           changeCount={git.fileCount}
+          agentActivity={activity}
           contents={{
             files: (
               <FileTree
