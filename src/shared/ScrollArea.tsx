@@ -1,6 +1,5 @@
 import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import type { ScrollBarRenderable } from "@opentui/core";
-import { CONTENT_MARGIN } from "./layout";
 import { setPointer } from "./mouse-pointer";
 import { partAt } from "./scroll-bar-element";
 import { useBarOptions } from "./use-bar-options";
@@ -16,10 +15,7 @@ interface ScrollAreaProps {
   children: ReactNode;
 }
 
-/**
- * Scrolling content with a bar on its right and one below it. The owner tells the bars their sizes with `syncBar`.
- * The bar below lies in the bottom margin of the panel, so a panel that scrolls sideways needs `CONTENT_MARGIN` there.
- */
+/** Scrolling content with a bar on its right and one below it. The owner tells the bars their sizes with `syncBar`. */
 export function ScrollArea({
   verticalBarRef,
   horizontalBarRef,
@@ -41,6 +37,20 @@ export function ScrollArea({
     }
   }, [verticalBarRef, horizontalBarRef]);
 
+  // Before each layout, so that the vertical bar always ends with the content, above the horizontal bar.
+  useLayoutEffect(() => {
+    const vertical = verticalBarRef.current;
+    if (!vertical) return;
+    let isShortened = false;
+    vertical.onLifecyclePass = () => {
+      const isVisible = horizontalBarRef.current?.visible ?? false;
+      // Only on a change: every write asks for another frame, so the renderer would never rest.
+      if (isVisible === isShortened) return;
+      isShortened = isVisible;
+      vertical.marginBottom = isShortened ? 1 : 0;
+    };
+  }, [verticalBarRef, horizontalBarRef]);
+
   return (
     <box flexDirection="row" flexGrow={1} minHeight={0}>
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
@@ -52,8 +62,6 @@ export function ScrollArea({
           orientation="horizontal"
           showArrows
           height={1}
-          // Moves it into the margin, so that it takes no row from the content or the vertical bar.
-          marginBottom={-CONTENT_MARGIN}
           flexShrink={0}
           onChange={onScrollHorizontal}
           {...options.horizontal}
