@@ -1,3 +1,4 @@
+import { Backdrop } from "../shared/Backdrop";
 import { useOverlay } from "../shared/overlay-store";
 import { palette } from "../shared/theme";
 import { menuWidth, type MenuEntry } from "./menu-width";
@@ -26,7 +27,7 @@ export function MenuList<Item extends MenuEntry>({
 
   return (
     <>
-      <box position="absolute" top={0} left={0} width="100%" height="100%" zIndex={999} onMouseUp={onClose} />
+      <Backdrop onClick={onClose} />
       <box
         ref={overlayRef}
         position="absolute"

@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
-import { usePaste, useTerminalDimensions } from "@opentui/react";
+import { usePaste } from "@opentui/react";
+import { useAppArea } from "./app-area";
 import { Button, type ButtonProps } from "./Button";
 import { useModalStore } from "./modal-store";
 import { useOverlay } from "./overlay-store";
@@ -18,7 +19,7 @@ interface ModalProps {
 /** A question that has to be answered before anything else. A click outside or a key does not close it. */
 export function Modal({ label, text, buttons }: ModalProps) {
   const overlayRef = useOverlay();
-  const { width } = useTerminalDimensions();
+  const { width } = useAppArea();
 
   useLayoutEffect(() => {
     useModalStore.setState(({ count }) => ({ count: count + 1 }));
@@ -27,7 +28,7 @@ export function Modal({ label, text, buttons }: ModalProps) {
   usePaste((event) => event.preventDefault());
 
   return (
-    // Covers the whole window, so that nothing behind it can be clicked. It is above the menus.
+    // Covers the whole app, so that nothing behind it can be clicked. It is above the menus.
     <box
       position="absolute"
       top={0}

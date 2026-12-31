@@ -86,6 +86,17 @@ which then receives the keys.
 Menus are not panels. They sit on a full-screen layer that catches clicks outside the
 menu, so opening or closing one does not change focus.
 
+## The margin around the app
+
+`App` leaves one empty row and column on all sides of everything (`APP_MARGIN` in `src/shared/app-area.ts`).
+
+- Use `useAppArea` for the size of the app, not `useTerminalDimensions`, which includes the margin.
+- Mouse events and `screenX`/`screenY` count from the corner of the window. Subtract `margin` from them before placing something
+  inside the app, as the menus and the bar between the panels do.
+- `useAppArea` gets the margin from a React context. Without `App` around it, as in most tests, a view has no margin.
+- `Backdrop` is the layer below a menu that takes the clicks beside it. It covers the margin too.
+- Tests that mount `App` use `createAppRenderer` of `test/utils/app-renderer.ts`, whose positions start inside the margin.
+
 ## Panel sizes
 
 `PanelDivider` (`src/shared/PanelDivider.tsx`) is the bar between two panels, one cell thick. The vertical one is
@@ -93,7 +104,7 @@ between the navigation panel and the right side, the horizontal one between the 
 has no split view, so it is built by hand. At rest it has the color of the background. Under
 the pointer and during a drag it takes `surfaceHover` and shows `↔` or `↕`.
 
-- The navigation panel starts at column 0, so the pointer's column during a drag is its new width.
+- The navigation panel starts at the left edge of the app, so the pointer's column inside the margin is its new width during a drag.
   `CodeTreeView` stores it in the navigation width store. OpenTUI keeps sending the drag to the bar
   when the pointer is elsewhere.
 - `fitNavigationWidth` in `src/shared/layout.ts` keeps both panels at a minimum width. It also runs

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { useTerminalDimensions } from "@opentui/react";
 import { agentActivity } from "../agent/agent-activity";
 import { useAgentStore } from "../agent/agent-store";
 import { useConversationStore } from "../agent/conversation-store";
@@ -12,6 +11,7 @@ import { useTreeStore } from "../file-tree/tree-store";
 import { ContextMenu } from "../menus/ContextMenu";
 import { isAgentMode, useNavigationStore } from "../navigation/navigation-store";
 import { COLLAPSED_WIDTH, NavigationPanel } from "../navigation/NavigationPanel";
+import { useAppArea } from "../shared/app-area";
 import { PanelDivider } from "../shared/PanelDivider";
 import { palette } from "../shared/theme";
 import { useChangeGroupsStore } from "../version-control/change-groups-store";
@@ -41,7 +41,7 @@ export function CodeTreeView() {
   const treeSelection = useSelectionStore();
   const editor = useEditorStore();
   const { navigationWidth: wantedWidth, setNavigationWidth } = useNavigationWidthStore();
-  const { width } = useTerminalDimensions();
+  const { margin, width } = useAppArea();
   const isCollapsed = navigation.activeTab === null;
   const navigationWidth = isCollapsed ? COLLAPSED_WIDTH : fitNavigationWidth(wantedWidth, width);
   const contentWidth = Math.max(0, width - navigationWidth - DIVIDER_SIZE);
@@ -121,7 +121,7 @@ export function CodeTreeView() {
         {isCollapsed ? (
           <box width={DIVIDER_SIZE} flexShrink={0} />
         ) : (
-          <PanelDivider orientation="vertical" onDrag={(x) => setNavigationWidth(fitNavigationWidth(x, width))} />
+          <PanelDivider orientation="vertical" onDrag={(x) => setNavigationWidth(fitNavigationWidth(x - margin, width))} />
         )}
         {/* Both stay mounted, so each keeps its text, caret and scroll position. */}
         <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={!isAgent}>

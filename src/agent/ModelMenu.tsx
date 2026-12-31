@@ -1,8 +1,10 @@
 import { useRef } from "react";
 import type { ScrollBoxRenderable } from "@opentui/core";
-import { useAnimationTick, useTerminalDimensions } from "@opentui/react";
+import { useAnimationTick } from "@opentui/react";
 import { menuWidth } from "../menus/menu-width";
 import { MenuRow } from "../menus/MenuRow";
+import { useAppArea } from "../shared/app-area";
+import { Backdrop } from "../shared/Backdrop";
 import { useOverlay } from "../shared/overlay-store";
 import { ScrollArea } from "../shared/ScrollArea";
 import { palette } from "../shared/theme";
@@ -25,14 +27,14 @@ function OpenModelMenu() {
     label: name,
     keys: provider,
   }));
-  const terminal = useTerminalDimensions();
+  const area = useAppArea();
   const overlayRef = useOverlay();
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const bars = useScrollBoxBars(scrollRef);
   const { start, end } = useVisibleRows(scrollRef, items.length);
 
-  const height = Math.min(items.length, MAX_ROWS, Math.max(1, terminal.height - 1 - BORDER)) + BORDER;
-  const width = Math.min(terminal.width, Math.max(anchor.width, menuWidth(items) + SCROLLBAR_WIDTH));
+  const height = Math.min(items.length, MAX_ROWS, Math.max(1, area.height - 1 - BORDER)) + BORDER;
+  const width = Math.min(area.width, Math.max(anchor.width, menuWidth(items) + SCROLLBAR_WIDTH));
 
   // Not in an effect: a list that just opened has no size yet and would stay at its top.
   const shownIndexRef = useRef(-1);
@@ -45,13 +47,13 @@ function OpenModelMenu() {
 
   return (
     <>
-      <box position="absolute" top={0} left={0} width="100%" height="100%" zIndex={999} onMouseUp={closeMenu} />
+      <Backdrop onClick={closeMenu} />
       <box
         ref={overlayRef}
         position="absolute"
-        // The main view starts one row below the top of the window, so this is the row below the field.
-        top={Math.max(0, Math.min(anchor.y, terminal.height - 1 - height))}
-        left={Math.max(0, Math.min(anchor.x, terminal.width - width))}
+        // The main view starts one row below the top of the app, so this is the row below the field.
+        top={Math.max(0, Math.min(anchor.y - area.margin, area.height - 1 - height))}
+        left={Math.max(0, Math.min(anchor.x - area.margin, area.width - width))}
         width={width}
         height={height}
         zIndex={1000}

@@ -86,7 +86,9 @@ describe("StatusBar", () => {
     const commands = fakeCommands(["git"], "echo 'xcrun: error: broken' >&2; exit 1");
     try {
       const isShown = () => setup.captureCharFrame().includes("xcrun: error: broken");
-      await waitFor(() => lastRow().includes("git error"));
+      const isInBar = () => /~?\S* git error *$/m.test(setup.captureCharFrame());
+      await waitFor(isInBar);
+      expect(isInBar()).toBe(true);
       expect(isShown()).toBe(false);
       await waitFor(isShown);
       const row = lines().findIndex((line) => line.includes("OK"));
@@ -97,7 +99,7 @@ describe("StatusBar", () => {
       await Bun.sleep(GIT_ERROR_DELAY_MS + 300);
       await setup.flush();
       expect(isShown()).toBe(false);
-      expect(lastRow()).toContain("git error");
+      expect(isInBar()).toBe(true);
     } finally {
       commands.restore();
     }

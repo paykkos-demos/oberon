@@ -1,4 +1,4 @@
-import { useTerminalDimensions } from "@opentui/react";
+import { useAppArea } from "../shared/app-area";
 import { palette } from "../shared/theme";
 import { Button } from "../shared/Button";
 import { PANEL_GAP, PANEL_PADDING_X, PANEL_PADDING_Y, welcomeLayout } from "./welcome-layout";
@@ -9,7 +9,7 @@ export interface WelcomeViewProps {
 }
 
 export function WelcomeView({ onContinue }: WelcomeViewProps) {
-  const terminal = useTerminalDimensions();
+  const terminal = useAppArea();
   const { scene, isFramed } = welcomeLayout(terminal.width, terminal.height);
 
   return (

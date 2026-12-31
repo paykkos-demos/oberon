@@ -4,7 +4,7 @@ import path from "node:path";
 import { act } from "react";
 import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
-import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import type { TestRendererSetup } from "@opentui/core/testing";
 import { NO_CONNECTION, useAgentStore } from "../src/agent/agent-store";
 import { NO_CONVERSATION, useConversationStore } from "../src/agent/conversation-store";
 import { DEFAULT_INPUT_HEIGHT, useInputHeightStore } from "../src/agent/input-height-store";
@@ -19,6 +19,7 @@ import { useNavigationStore } from "../src/navigation/navigation-store";
 import { DEFAULT_NAVIGATION_WIDTH } from "../src/shared/layout";
 import { palette } from "../src/shared/theme";
 import { useOverlayStore } from "../src/shared/overlay-store";
+import { createAppRenderer } from "./utils/app-renderer";
 import { createTempProject } from "./utils/temp-project";
 
 const models = (count: number) =>
@@ -78,7 +79,7 @@ describe("agent mode", () => {
         return Promise.resolve();
       },
     });
-    setup = await createTestRenderer({ width: 120, height: 32, kittyKeyboard: true });
+    setup = await createAppRenderer({ width: 120, height: 32, kittyKeyboard: true });
     root = createRoot(setup.renderer);
     act(() => root.render(<App onExit={() => {}} />));
     await settle();

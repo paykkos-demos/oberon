@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { act } from "react";
 import { rgbToHex } from "@opentui/core";
 import { createRoot } from "@opentui/react";
-import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import type { TestRendererSetup } from "@opentui/core/testing";
 import { disconnectAgent, useAgentStore } from "../src/agent/agent-store";
 import { TYPING_PAUSE_MS } from "../src/agent/use-shift-held";
 import { NO_CONVERSATION, useConversationStore } from "../src/agent/conversation-store";
@@ -18,6 +18,7 @@ import { useNavigationStore } from "../src/navigation/navigation-store";
 import { palette } from "../src/shared/theme";
 import { useOverlayStore } from "../src/shared/overlay-store";
 import { fakeOpencode } from "./utils/fake-opencode";
+import { createAppRenderer } from "./utils/app-renderer";
 import { createTempProject } from "./utils/temp-project";
 
 describe("conversation with the agent", () => {
@@ -70,7 +71,7 @@ describe("conversation with the agent", () => {
     useViewStore.setState({ view: "code-tree" });
     useFocusStore.setState({ focused: "agent-input" });
     useNavigationStore.setState({ activeTab: "agent", lastTab: "agent" });
-    setup = await createTestRenderer({ width: 120, height: 36, kittyKeyboard: true });
+    setup = await createAppRenderer({ width: 120, height: 36, kittyKeyboard: true });
     root = createRoot(setup.renderer);
     act(() => root.render(<App onExit={() => {}} />));
     await waitFor(() => useAgentStore.getState().status === "connected");
