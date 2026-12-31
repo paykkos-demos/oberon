@@ -85,6 +85,11 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       width={width}
       flexGrow={1}
       flexShrink={1}
+      // OpenTUI stops a box from shrinking when its width changes. Without these two, it would then be as tall as its text.
+      flexBasis={0}
+      minHeight={0}
+      // Many rows of tabs can be taller than a low window.
+      overflow="hidden"
       onMouseDown={onSelect}
       onMouseUp={onSelect}
       onMouseScroll={onSelect}

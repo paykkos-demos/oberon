@@ -97,6 +97,17 @@ menu, so opening or closing one does not change focus.
 - `Backdrop` is the layer below a menu that takes the clicks beside it. It covers the margin too.
 - Tests that mount `App` use `createAppRenderer` of `test/utils/app-renderer.ts`, whose positions start inside the margin.
 
+## Panel heights
+
+The text of a panel must never decide its height, or the panel grows over the status bar. This is easy to miss, because
+**OpenTUI sets `flexShrink` to 0 when a new number is set as the `width` or `height` of a box**. The layout looks right until the
+first resize.
+
+- Every box between the main view and a scrolling text needs `flexGrow={1}`, `flexBasis={0}` and `minHeight={0}`, so that it
+  never has to shrink.
+- A panel whose height changes and that has to shrink in a low window gets the height as its `flexBasis`, as in `AgentPanel`.
+- `test/layout-height.test.tsx` checks all panels.
+
 ## Panel sizes
 
 `PanelDivider` (`src/shared/PanelDivider.tsx`) is the bar between two panels, one cell thick. The vertical one is
@@ -243,12 +254,12 @@ Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP
 ## Scrollbars
 
 Every scrolling panel puts its content into `ScrollArea` (`src/shared/ScrollArea.tsx`), so all
-scrollbars look and work the same. It places OpenTUI's `ScrollBarRenderable` on the right and below,
-with one empty cell at both ends of each bar.
+scrollbars look and work the same. It places OpenTUI's `ScrollBarRenderable` on the right and below.
+Each bar fills its whole side. If both are visible, their arrows meet in the lower right corner.
 
 | File in `src/shared/` | Role |
 |---|---|
-| `ScrollArea.tsx` | The layout and the empty cells |
+| `ScrollArea.tsx` | The layout |
 | `use-bar-options.ts` | Colors, hover and focus |
 | `scroll-bar-element.ts` | Size, hit test and the slim horizontal track |
 | `scroll-bar.ts` | Colors of the parts, and the size of the thumb |
