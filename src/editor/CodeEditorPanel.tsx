@@ -96,7 +96,8 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       titleAlignment="center"
       backgroundColor={surface}
       flexDirection="column"
-      padding={CONTENT_MARGIN}
+      paddingX={CONTENT_MARGIN}
+      paddingBottom={CONTENT_MARGIN}
       width={width}
       flexGrow={1}
       flexShrink={1}

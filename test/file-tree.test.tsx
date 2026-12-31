@@ -8,6 +8,7 @@ import { rgbToHex } from "@opentui/core";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { FileTree } from "../src/file-tree/FileTree";
+import { CONTENT_MARGIN } from "../src/shared/layout";
 import { palette } from "../src/shared/theme";
 
 describe("FileTree", () => {
@@ -50,7 +51,7 @@ describe("FileTree", () => {
     const noop = () => {};
     act(() => {
       root!.render(
-        <box border width={36} height="100%" backgroundColor={focused ? palette.surfaceFocus : palette.panel}>
+        <box border width={36} height="100%" paddingBottom={CONTENT_MARGIN} backgroundColor={focused ? palette.surfaceFocus : palette.panel}>
           <FileTree
             entries={entries}
             openPaths={new Set()}
@@ -106,7 +107,7 @@ describe("FileTree", () => {
     expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
   });
 
-  it("lets each scrollbar reach both ends of the panel, and both meet in the corner", async () => {
+  it("lets each scrollbar reach both ends of the panel, and only the horizontal one touches the frame below", async () => {
     await render(true, LONG_NAME);
     const rows = cells().map((row) => row.map(({ char }) => char));
     const { x, top, bottom } = bar();
@@ -114,8 +115,9 @@ describe("FileTree", () => {
     const [left, right] = [rows[y].indexOf("◀"), rows[y].indexOf("▶")];
     // The frame around the tree is in row 0, its left side in column 0.
     expect([top, left]).toEqual([1, 1]);
-    expect([rows[top - 1][x], rows[bottom + 1][x]]).toEqual(["─", "─"]);
-    expect([bottom, right + 1]).toEqual([y, x]);
+    expect([rows[top - 1][x], rows[y + 1][right]]).toEqual(["─", "─"]);
+    expect([bottom + 1, right + 1]).toEqual([y, x]);
+    expect(rows[y][x]).toBe(" ");
   });
 
   it("highlights the scrollbar part under the pointer, focused or not", async () => {
@@ -172,6 +174,20 @@ describe("FileTree", () => {
     it("shows no bar when every name fits", async () => {
       await render(true);
       expect(rowOf("◀")).toBe(-1);
+    });
+
+    it("lies in the bottom margin, which stays empty without it", async () => {
+      await render(true);
+      const last = bar().bottom;
+      expect(text(last + 1)).toMatch(/^│ +│/);
+      await render(true, LONG_NAME);
+      expect(horizontalBar().y).toBe(last + 1);
+      expect(bar().bottom).toBe(last);
+      expect(text(last + 2)).toMatch(/^└─+┘/);
+      // The rows keep their number.
+      expect(text(last)).toContain(`file${last - 1}.txt`);
+      await render(true);
+      expect(bar().bottom).toBe(last);
     });
 
     it("cuts no name short and reaches its end", async () => {

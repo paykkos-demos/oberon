@@ -19,8 +19,8 @@ import { useChangeSelectionStore } from "../src/version-control/change-selection
 import { NO_SELECTION } from "../src/shared/list-selection";
 import { createTempProject } from "./utils/temp-project";
 
-/** The 24 rows of the window without the status bar, the frame and the margins. */
-const VISIBLE_ROWS = 19;
+/** The 24 rows of the window without the status bar, the frame and the bottom margin. */
+const VISIBLE_ROWS = 20;
 
 describe("ChangesView", () => {
   let project: string;

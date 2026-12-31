@@ -271,7 +271,12 @@ Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP
 
 Every scrolling panel puts its content into `ScrollArea` (`src/shared/ScrollArea.tsx`), so all
 scrollbars look and work the same. It places OpenTUI's `ScrollBarRenderable` on the right and below.
-Each bar fills its whole side. If both are visible, their arrows meet in the lower right corner.
+Each bar fills its whole side of the content. If both are visible, the corner between them stays empty.
+
+A visible horizontal bar has no gap below it: it lies in the bottom margin of the panel (`CONTENT_MARGIN`), directly on
+the frame. A negative bottom margin of the bar puts it there. The content and the vertical bar therefore
+keep their height when it comes or goes. A panel that scrolls sideways must therefore leave `CONTENT_MARGIN` below its
+`ScrollArea`. The margin stays empty below the vertical bar, and everywhere without a horizontal one.
 
 | File in `src/shared/` | Role |
 |---|---|

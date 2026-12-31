@@ -108,6 +108,14 @@ describe("NavigationPanel", () => {
     }
   });
 
+  it("starts the content of both panels right below the frame", async () => {
+    act(() => useEditorStore.getState().open(inProject("README.md")));
+    await settle();
+    const first = lines()[1];
+    expect(first.slice(9, DEFAULT_NAVIGATION_WIDTH)).toContain("▾");
+    expect(first.slice(DEFAULT_NAVIGATION_WIDTH)).toContain("README.md");
+  });
+
   it("colors the tabs like the tabs of the editor, and the column down to the end", async () => {
     act(() => useFocusStore.setState({ focused: "navigation" }));
     await settle();
