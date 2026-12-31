@@ -64,6 +64,8 @@ export function tokenStyleName(token: Token): TokenStyleName {
       return "operator";
     case "punctuation":
       return "punctuation";
+    case "component":
+      return "type";
     case "constant":
     case "variable":
     case "tag":

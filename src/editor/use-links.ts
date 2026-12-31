@@ -26,7 +26,7 @@ export function useLinks({ textareaRef, syntaxStyle, filetype, onOpenLink }: Lin
     hoveredRef.current = link;
     isActiveRef.current = link !== null && primary;
     textarea.selectionLocked = isActiveRef.current;
-    showLink(textarea, link, syntaxStyle.getStyleId(primary ? "markup.link.active" : "markup.link.hover"));
+    showLink(textarea, link ? [link] : [], syntaxStyle.getStyleId(primary ? "markup.link.active" : "markup.link.hover"));
     const isSameLink = link?.line === previous?.line && link?.start === previous?.start;
     if (!isSameLink) reportModifiers(link !== null);
   };

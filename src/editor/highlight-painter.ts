@@ -9,9 +9,12 @@ export interface PaintedSpan {
   end: number;
   styleId: number;
   priority?: number;
+  hlRef: number;
 }
 
 const LINK_PRIORITY = 1;
+/** Marks what is painted here, so that a repaint leaves hovered links and tag names alone. */
+const PAINTED_REF = 3;
 
 export type PaintedLine = PaintedSpan[];
 
@@ -25,7 +28,7 @@ export function paintHighlights(
   const lines = source.split("\n");
   const painted: PaintedLine[] = lines.map(() => []);
 
-  textarea.clearAllHighlights();
+  textarea.removeHighlightsByRef(PAINTED_REF);
 
   for (const { line: lineNumber, tokens } of tokenizeSource(highlighter, source, filetype)) {
     const lineIndex = lineNumber - 1;
@@ -37,7 +40,7 @@ export function paintHighlights(
       if (styleId === null) continue;
       const start = textarea.editBuffer.measureText(line.slice(0, token.offset));
       const end = start + textarea.editBuffer.measureText(token.content);
-      const span = { start, end, styleId };
+      const span = { start, end, styleId, hlRef: PAINTED_REF };
       textarea.addHighlight(lineIndex, span);
       painted[lineIndex]?.push(span);
     }
@@ -47,7 +50,7 @@ export function paintHighlights(
   if (linkStyleId !== null) {
     lines.forEach((line, lineIndex) => {
       for (const { start, end } of linksInLine(textarea, line, lineIndex)) {
-        const span = { start, end, styleId: linkStyleId, priority: LINK_PRIORITY };
+        const span = { start, end, styleId: linkStyleId, priority: LINK_PRIORITY, hlRef: PAINTED_REF };
         textarea.addHighlight(lineIndex, span);
         painted[lineIndex]?.push(span);
       }

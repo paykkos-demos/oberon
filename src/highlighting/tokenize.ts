@@ -1,4 +1,6 @@
 import { findLanguage, type Highlighter, type Token, type TokenLine } from "ts-syntax-highlighter";
+import { languageNamed, tagSyntax } from "./languages";
+import { tokenizeMarkup } from "./tokenize-markup";
 import { tokenizeScript } from "./tokenize-script";
 
 const FENCE_SCOPES = ["text.html.markdown", "markup.fenced_code.block.markdown"];
@@ -10,7 +12,8 @@ const BLOCK_START = /^\s*(?:$|#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||=+\s*$|(?:[-*_]\s*
 export function tokenizeSource(highlighter: Highlighter, source: string, language: string): TokenLine[] {
   const id = findLanguage(language)?.id;
   if (id === "markdown") return tokenizeMarkdown(highlighter, source);
-  if (id === "typescript" || id === "javascript") return tokenizeScript(highlighter, source, id);
+  if (id === "typescript" || id === "javascript") return tokenizeScript(highlighter, source, language);
+  if (id && tagSyntax(language) === "markup") return tokenizeMarkup(highlighter, source, id, tokenizeSource);
   return highlighter.highlightSync(source, language).tokens;
 }
 
@@ -26,8 +29,8 @@ function tokenizeMarkdown(highlighter: Highlighter, source: string): TokenLine[]
     if (fence) {
       const end = fenceEnd(lines, i, fence[1]);
       const body = lines.slice(i + 1, end);
-      const inner = findLanguage(fence[2].toLowerCase());
-      const code = inner ? tokenizeSource(highlighter, body.join("\n"), inner.id) : null;
+      const inner = languageNamed(fence[2].toLowerCase());
+      const code = inner ? tokenizeSource(highlighter, body.join("\n"), inner) : null;
       for (let n = i; n <= Math.min(end, lines.length - 1); n++) {
         const isBody = n > i && n < end;
         tokens[n] =

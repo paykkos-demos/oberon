@@ -45,7 +45,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
 | `test/status-bar.test.tsx` | The branch below the panels |
 | `test/file-tree.test.tsx` | Scrollbars, hover, sideways scrolling |
-| `test/tokenize.test.ts` | Markdown handling, and that tokens cover every line exactly |
+| `test/tokenize.test.ts` | Markdown, JSX, HTML and XML, and that tokens cover every line exactly |
+| `test/tag-names.test.tsx` | Which tags belong together, and highlighting them in the editor |
 | `test/token-style.test.ts` | Token to style mapping |
 | `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
 | `test/panel-divider.test.tsx` | Hovering and dragging the bar between the panels, minimum widths |

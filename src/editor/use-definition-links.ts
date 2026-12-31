@@ -1,12 +1,13 @@
 import { useRef, type RefObject } from "react";
 import type { MouseEvent, SyntaxStyle } from "@opentui/core";
+import { rangesInTags } from "../highlighting/find-tags";
 import { languageId } from "../language/code-files";
 import type { Definition, TextPosition } from "../language/find-definition";
 import { isPrimaryClick } from "../shared/primary-modifier";
 import { useLatest } from "../shared/use-latest";
 import { showLink } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
-import { columnOf, textPositionAt } from "./text-positions";
+import { offsetOf, spanOf, textPositionAt } from "./text-positions";
 import { useLinkKeys } from "./use-link-keys";
 import { useModifierReports } from "./use-modifier-reports";
 
@@ -14,6 +15,7 @@ interface DefinitionLinksOptions {
   textareaRef: RefObject<IndependentScrollEditor | null>;
   syntaxStyle: SyntaxStyle;
   path: string | null;
+  filetype: string;
   findDefinition: (path: string, position: TextPosition) => Promise<Definition | null>;
   onOpenDefinition: (path: string, position: TextPosition) => void;
 }
@@ -23,7 +25,7 @@ function covers({ origin }: Definition, { line, character }: TextPosition): bool
 }
 
 export function useDefinitionLinks(options: DefinitionLinksOptions) {
-  const { textareaRef, syntaxStyle, path, findDefinition, onOpenDefinition } = options;
+  const { textareaRef, syntaxStyle, path, filetype, findDefinition, onOpenDefinition } = options;
   const reportModifiers = useModifierReports();
   const pathRef = useLatest(path);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -39,7 +41,7 @@ export function useDefinitionLinks(options: DefinitionLinksOptions) {
     const textarea = textareaRef.current;
     if (!textarea) return;
     textarea.selectionLocked = false;
-    if (shownRef.current) showLink(textarea, null, null);
+    if (shownRef.current) showLink(textarea, [], null);
     shownRef.current = null;
   };
 
@@ -67,10 +69,13 @@ export function useDefinitionLinks(options: DefinitionLinksOptions) {
     const definition = await findDefinition(path, position);
     if (!definition || lookup !== lookupRef.current || pathRef.current !== path) return;
     const { start, end } = definition.origin;
-    const text = textarea.plainText.split("\n")[start.line] ?? "";
-    const columns = { start: columnOf(textarea, text, start.character), end: columnOf(textarea, text, end.character) };
+    const text = textarea.plainText;
+    const name = { start: offsetOf(text, start), end: offsetOf(text, end) };
+    // The name in the other tag of an element looks the same.
+    const inTags = rangesInTags(text, filetype, name.start, name.end);
+    const spans = (inTags ?? [name]).map((range) => spanOf(textarea, text, range.start, range.end));
     shownRef.current = definition;
-    showLink(textarea, { line: start.line, ...columns }, syntaxStyle.getStyleId("markup.link.active"));
+    showLink(textarea, spans, syntaxStyle.getStyleId(inTags ? "tag.definition" : "markup.link.active"));
   };
 
   const open = async (x: number, y: number) => {

@@ -103,6 +103,8 @@ export const syntaxStyles: Record<string, StyleDefinitionInput> = {
 
   tag: { fg: token.tag },
   "tag.builtin": { fg: token.tag },
+  "tag.hover": { fg: palette.highlight, bg: palette.surfaceHover },
+  "tag.definition": { fg: palette.highlight, bg: palette.surfaceHover, underline: true },
   "tag.delimiter": { fg: token.punctuation },
 
   comment: { fg: token.comment, italic: true },
