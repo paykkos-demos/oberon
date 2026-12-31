@@ -6,7 +6,7 @@
 src/index.tsx                renderer, signals, shutdown
 └── app/App.tsx              active view, menu entries
     ├── menus/MenuBar        only on the code-tree view
-    ├── welcome/WelcomeView  WelcomeScene, Button
+    ├── app/WelcomeArea ── welcome/WelcomeView ── WelcomeScene, FolderRow, Button    chooses the folder
     └── app/CodeTreeView     connects the stores to the panels
         ├── navigation/NavigationPanel ── NavigationTab
         │   ├── file-tree/FileTree ── TreeRow
@@ -37,7 +37,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/search/` | The file search: its form, the search itself and the results |
 | `src/shared/` | Colors, the button, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
 | `src/version-control/` | The git status, and the list of changed files |
-| `src/welcome/` | The welcome screen and its live-drawn scene |
+| `src/welcome/` | The [welcome screen](welcome-screen.md), its live-drawn scene and the recent folders |
 
 File names say what is inside: `PascalCase.tsx` is a component, `use-*.ts` a hook,
 `*-store.ts` a Zustand store, and any other name a set of plain functions.
@@ -58,7 +58,7 @@ Hover, drags and timers stay local to the component.
 | `agent/prompt-store.ts` | The text in the agent's input, its undo history, and a text that undo or redo brought back |
 | `agent/input-height-store.ts` | The height of the agent's input that the user chose |
 | `agent/model-menu-store.ts` | Whether the list of models is open, where, and its highlighted entry |
-| `file-tree/tree-store.ts` | The root folder, visible entries and open folders |
+| `file-tree/tree-store.ts` | The root folder, visible entries and open folders. Empty until a folder is opened |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
@@ -90,6 +90,7 @@ menu, so opening or closing one does not change focus.
 ## The margin around the app
 
 `App` leaves one empty row and column on all sides of everything (`APP_MARGIN` in `src/shared/app-area.ts`).
+Only the scene of the welcome screen covers it too.
 
 - Use `useAppArea` for the size of the app, not `useTerminalDimensions`, which includes the margin.
 - Mouse events and `screenX`/`screenY` count from the corner of the window. Subtract `margin` from them before placing something
@@ -173,7 +174,7 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
   store for as long as it is mounted. New overlays only have to do the same.
 - `useDimming` (`src/app/use-dimming.ts`) runs a color filter over each finished frame and leaves out
   the cells of the overlays. No component has to know about it.
-- The filter does not reach images. `iconPng` draws darker icons instead, and `useRepaintToken` renders
+- The filter does not reach images. `iconPng` draws darker icons instead, `WelcomeScene` darker frames, and `useRepaintToken` renders
   their components again.
 - The same step hides the caret. The terminal draws it above everything, so it would shine through a menu.
 - A translucent box over the app does not work: it erases the images below it.
@@ -183,8 +184,8 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
 Two `useKeyboard` handlers see each key:
 
 1. `useAppKeys` (`src/app/use-app-keys.ts`) handles the keys of the menu bar's
-   entries (`menuItemForKey`), then its open menu, where Left and Right go to the menu beside it, then Enter and Space on the
-   welcome screen.
+   entries (`menuItemForKey`), then its open menu, where Left and Right go to the menu beside it. The
+   [welcome screen](welcome-screen.md#choosing-a-folder) has a handler of its own in `WelcomeArea`.
 2. `useCodeTreeKeys` (`src/app/use-code-tree-keys.ts`) ignores keys while a menu of the menu bar
    is open, then handles the context menu or the list of models. If the navigation panel has focus, it then calls
    `handleTreeKey`, `handleSearchKey` or `handleChangeKey`, depending on the tab. Other keys go to the

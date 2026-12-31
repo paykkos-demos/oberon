@@ -7,6 +7,7 @@
 
 - `docs/architecture.md` — the component tree, the stores, focus, keyboard, resize
   and shutdown.
+- `docs/welcome-screen.md` — the first screen, choosing a folder, the recent folders and the `.oberon` folder.
 - `docs/code-editor.md` — tabs, caret-independent scrolling, the scrollbars and the
   line-number gutter.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
@@ -39,6 +40,9 @@ feature under `src/`: `agent`, `app`, `editor`, `file-tree`, `highlighting`, `ic
 - Import from the file that defines a name. Do not add files that only re-export.
 
 ## Rules
+
+### Folders
+- Nothing reads or watches a folder, or starts a program in it, before the user has chosen it. See `docs/welcome-screen.md`.
 
 ### State
 - State shared by components, or that must outlive one, lives in a Zustand store, one

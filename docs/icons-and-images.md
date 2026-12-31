@@ -51,8 +51,7 @@ The welcome screen draws its picture live, 30 times per second. There is no vide
 | File in `src/welcome/` | Job |
 |---|---|
 | `WelcomeScene.tsx` | Runs the animation and gives each frame to an `<image>` |
-| `welcome-layout.ts` | Fits the panel into the window |
-| `scene-size.ts` | Picks the size of the frames |
+| `scene-size.ts` | Picks the size of the frames, and that of the scene in them |
 | `layers.ts` | Loads the pictures of the stars, Uranus and Oberon at that size |
 | `scene.ts` | Moves the pictures and draws them over each other |
 | `crt-screen.ts` | Calculates the curved glass, color fringes and dark edges once per size |
@@ -62,13 +61,15 @@ The welcome screen draws its picture live, 30 times per second. There is no vide
   lengths, so the scene does not visibly repeat.
 - `Layer` pixels have their colors already multiplied by the alpha. Otherwise the edges
   of the planet and the moon get a dark or bright rim when they are scaled.
-- A frame has a whole number of real pixels for each of its own, about 192 rows in total.
+- A frame has a whole number of real pixels for each of its own, about 64,000 in total
+  (`PIXELS`). More would make it slower: each frame goes to the terminal in full.
   Uneven scaling would make the scanlines look striped.
 - Black becomes `palette.background`, so the edges blend into the screen.
 - Frames go through OpenTUI's `NativeImagePool`, which reuses its memory. Without a free
   slot, the frame is skipped.
-- `welcomeLayout` first makes room for the button, then for the frame around it. The scene gets the
-  rest, up to 64 × 24 cells, and always keeps that shape. Below 3 rows it is left out.
+- The scene fills the whole window, also the margin around the app. It is made for 4:3 and never stretched: `coverSize` makes
+  it just large enough, and what stands out is cut off evenly on both sides.
+- OpenTUI cuts a hole into the image for the [panel](welcome-screen.md) in front of it. This needs a box with a solid background.
 - A resize that changes the pixel size loads the pictures again, which takes about 13 ms. The animation continues
   where it was.
 

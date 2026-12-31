@@ -9,14 +9,22 @@ export interface TerminalSize {
   resolution: SceneSize | null;
 }
 
-const ROWS_OF_PIXELS = 192;
-const FALLBACK = { width: 256, height: ROWS_OF_PIXELS };
+/** About how many pixels a frame has. More of them take longer to draw and to send to the terminal. */
+const PIXELS = 320 * 200;
+/** The size of a cell if the terminal does not tell it. */
+const CELL: SceneSize = { width: 8, height: 16 };
+/** The shape the scene was made for. */
+const SHAPE = 4 / 3;
 
-export function sceneSize(columns: number, rows: number, terminal: TerminalSize): SceneSize {
-  const { resolution } = terminal;
-  if (!resolution || resolution.width === 0 || resolution.height === 0) return FALLBACK;
-  const width = (resolution.width / terminal.width) * columns;
-  const height = (resolution.height / terminal.height) * rows;
-  const divisor = Math.max(1, Math.round(height / ROWS_OF_PIXELS));
-  return { width: Math.round(width / divisor), height: Math.round(height / divisor) };
+/** The size of the frames for the whole window. */
+export function sceneSize({ width: columns, height: rows, resolution }: TerminalSize): SceneSize {
+  const isKnown = resolution && resolution.width > 0 && resolution.height > 0;
+  const { width, height } = isKnown ? resolution : { width: columns * CELL.width, height: rows * CELL.height };
+  const divisor = Math.max(1, Math.round(Math.sqrt((width * height) / PIXELS)));
+  return { width: Math.max(1, Math.round(width / divisor)), height: Math.max(1, Math.round(height / divisor)) };
+}
+
+/** The scene in its own shape, just large enough to fill a frame. What stands out is cut off. */
+export function coverSize({ width, height }: SceneSize): SceneSize {
+  return { width: Math.max(width, height * SHAPE), height: Math.max(height, width / SHAPE) };
 }

@@ -1,6 +1,6 @@
-import os from "node:os";
 import { iconPng } from "../icons";
 import { useRepaintToken } from "../shared/repaint-store";
+import { shortPath } from "../shared/short-path";
 import { palette } from "../shared/theme";
 import { noBranchText } from "../version-control/git-status";
 
@@ -15,11 +15,6 @@ interface StatusBarProps {
   error: string | null;
   /** False until git has answered, which leaves the bar empty. */
   isRead: boolean;
-}
-
-/** The path with `~` for the home folder. */
-export function shortPath(folder: string, home = os.homedir()): string {
-  return folder === home || folder.startsWith(`${home}/`) ? `~${folder.slice(home.length)}` : folder;
 }
 
 export function StatusBar({ branch, folder, error, isRead }: StatusBarProps) {

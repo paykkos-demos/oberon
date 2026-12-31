@@ -63,10 +63,11 @@ export const useTreeStore = create<TreeState>((set) => {
     return contents.get(dir)?.some((entry) => entry.path === file) ? folders : null;
   };
 
-  loadAndWatchOpenFolders();
-
   return {
-    ...snapshot(),
+    // Nothing is read before the user has chosen a folder, not even the current one.
+    root,
+    entries: [],
+    openPaths: new Set(openPaths),
     toggle: (dir) => {
       peekFolders.delete(dir);
       if (openPaths.has(dir)) {

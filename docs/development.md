@@ -60,7 +60,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
-| `test/welcome.test.tsx` | That the welcome screen keeps moving, fits every window and blends into the background |
+| `test/welcome-folders.test.tsx`, `test/recent-folders.test.ts` | Choosing a folder on the welcome screen, and saving the recent folders |
+| `test/welcome.test.tsx` | That the scene keeps moving, fills every window and blends into the background |
 | `test/welcome-scene.test.ts` | Drawing the layers, the CRT effect, the size of the frames |
 | `test/system-commands.test.ts` | Starting the folder dialog and opening links |
 | `test/bundle.test.ts` | Where the apps find their terminal, and its settings |

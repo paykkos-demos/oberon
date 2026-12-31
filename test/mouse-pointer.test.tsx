@@ -148,8 +148,12 @@ describe("mouse pointer", () => {
     expect(await over({ x: text.x + 1, y: text.y })).toBe("text");
   });
 
-  it("is a hand on the welcome screen's button", async () => {
+  it("is a hand on the welcome screen's folders, and on its button once it works", async () => {
     act(() => useViewStore.setState({ view: "welcome" }));
+    await settle();
+    expect(await over(find("Continue"))).toBe("default");
+    expect(await over(find("Current folder"))).toBe("pointer");
+    act(() => setup.mockInput.pressArrow("down"));
     await settle();
     expect(await over(find("Continue"))).toBe("pointer");
     expect(await over({ x: 0, y: 0 })).toBe("default");

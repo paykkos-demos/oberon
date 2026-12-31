@@ -20,8 +20,8 @@ and the title around it.
 ## Reading folders
 
 The first row is the root folder itself, and everything else is below it. It starts open and can
-be closed like any folder: `openPaths` contains it. The root is the folder Oberon was started in,
-until `openFolder` replaces it and clears everything read so far.
+be closed like any folder: `openPaths` contains it. The tree is empty until
+`openFolder` sets the root, see [Welcome screen](welcome-screen.md). It clears everything read so far.
 
 - A folder is read when it is opened, not before. Folders sort first, then names
   without regard to case. An unreadable folder appears empty.

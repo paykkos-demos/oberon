@@ -4,7 +4,8 @@ import { ImageRenderable, parseColor, type Renderable } from "@opentui/core";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { palette } from "../src/shared/theme";
-import { WelcomeView } from "../src/welcome/WelcomeView";
+import { App } from "../src/app/App";
+import { useViewStore } from "../src/app/view-store";
 
 function findImage(node: Renderable): ImageRenderable | undefined {
   if (node instanceof ImageRenderable) return node;
@@ -46,7 +47,8 @@ describe("Welcome screen", () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     setup = await createTestRenderer({ width: 90, height: 40 });
     root = createRoot(setup.renderer);
-    act(() => root.render(<WelcomeView onContinue={() => {}} />));
+    useViewStore.setState({ view: "welcome" });
+    act(() => root.render(<App onExit={() => {}} />));
     setup.renderer.start();
     image = findImage(setup.renderer.root)!;
     await until(() => image.source !== undefined);
@@ -64,24 +66,15 @@ describe("Welcome screen", () => {
     await until(() => image.source !== second);
   });
 
-  it("shrinks with the window, keeps its shape, and always shows the whole button", async () => {
-    for (const [width, height] of [[90, 40], [90, 32], [90, 31], [90, 22], [50, 40], [30, 40], [90, 12], [90, 8], [90, 7], [30, 5], [16, 3]]) {
+  it("fills the whole window behind the panel, at every size", async () => {
+    for (const [width, height] of [[90, 40], [200, 30], [40, 60], [46, 7]]) {
       await resize(width, height);
+      expect([image.x, image.y, image.width, image.height]).toEqual([0, 0, width, height]);
       const lines = (await capture(setup.captureCharFrame)).split("\n");
-      const y = lines.findIndex((line) => line.includes("│   Continue   │"));
-      expect(y).toBeGreaterThan(0);
-      const x = lines[y].indexOf("│   Continue   │");
-      expect(lines[y - 1].slice(x, x + 16)).toBe(`╭${"─".repeat(14)}╮`);
-      expect(lines[y + 1].slice(x, x + 16)).toBe(`╰${"─".repeat(14)}╯`);
-      if (height >= 7 && width >= 24) {
-        expect(lines[y + 2].slice(x, x + 16).trim()).toBe("");
-        expect(lines[y + 3]).toMatch(/╰─{22,}╯/);
-        expect(lines.join("")).toContain(" oberon ");
-      }
-      const scene = findImage(setup.renderer.root);
-      if (!scene) continue;
-      expect(scene.y + scene.height).toBeLessThan(y - 1);
-      expect(Math.abs(scene.width - (scene.height * 64) / 24)).toBeLessThanOrEqual(0.5);
+      const row = lines.find((line) => line.includes("Current folder"))!;
+      expect(row.trim().length).toBeLessThanOrEqual(width);
+      // The scene is drawn with block characters here, so the panel has to replace them.
+      expect(lines.join("")).toContain("│   Continue   │");
     }
   });
 

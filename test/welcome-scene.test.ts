@@ -4,7 +4,7 @@ import { palette } from "../src/shared/theme";
 import { Crt } from "../src/welcome/crt";
 import { loadSceneLayers, type Layer } from "../src/welcome/layers";
 import { createPicture, drawLayer, drawScene } from "../src/welcome/scene";
-import { sceneSize } from "../src/welcome/scene-size";
+import { coverSize, sceneSize } from "../src/welcome/scene-size";
 
 const WIDTH = 64;
 const HEIGHT = 48;
@@ -34,16 +34,29 @@ describe("drawLayer", () => {
 
 describe("drawScene", () => {
   it("fills the whole picture at every moment and keeps moving", () => {
-    const layers = loadSceneLayers(WIDTH, HEIGHT);
-    let previous: Float32Array | undefined;
-    for (let seconds = 0; seconds < 240; seconds += 7) {
-      const picture = createPicture(WIDTH, HEIGHT);
-      picture.pixels.fill(-1000);
-      drawScene(picture, layers, seconds);
-      expect(Math.min(...picture.pixels)).toBeGreaterThanOrEqual(0);
-      expect(picture.pixels).not.toEqual(previous);
-      previous = picture.pixels;
+    for (const [width, height] of [[WIDTH, HEIGHT], [120, 30], [30, 90]]) {
+      const layers = loadSceneLayers({ width, height });
+      let previous: Float32Array | undefined;
+      for (let seconds = 0; seconds < 240; seconds += 7) {
+        const picture = createPicture(width, height);
+        picture.pixels.fill(-1000);
+        drawScene(picture, layers, seconds);
+        expect(Math.min(...picture.pixels)).toBeGreaterThanOrEqual(0);
+        expect(picture.pixels).not.toEqual(previous);
+        previous = picture.pixels;
+      }
     }
+  });
+
+  it("cuts the scene off instead of stretching it", () => {
+    const [full, wide] = [{ width: 64, height: 48 }, { width: 64, height: 20 }].map((size) => {
+      const picture = createPicture(size.width, size.height);
+      drawScene(picture, loadSceneLayers(size), 3);
+      return picture.pixels;
+    });
+    const rows = (48 - 20) / 2;
+    const middle = full.subarray(rows * 64 * 3, (rows + 20) * 64 * 3);
+    middle.forEach((value, i) => expect(wide[i]).toBeCloseTo(value, 2));
   });
 });
 
@@ -65,6 +78,10 @@ describe("Crt", () => {
     crt.show(picture, 2, output);
     expect(pixelAt(output, WIDTH / 2, 4)[0]).toBeGreaterThan(100);
     pixelAt(output, 0, 0).forEach((value, i) => expect(Math.abs(value - background[i])).toBeLessThanOrEqual(3));
+
+    const bright = pixelAt(output, WIDTH / 2, 4)[0];
+    crt.show(picture, 2, output, 0.5);
+    expect(pixelAt(output, WIDTH / 2, 4)[0]).toBeLessThan(bright * 0.65);
   });
 });
 
@@ -75,12 +92,17 @@ describe("sceneSize", () => {
     resolution: { width: 100 * cellWidth, height: 40 * cellHeight },
   });
 
-  it("divides the real pixels by a whole number", () => {
-    expect(sceneSize(64, 24, terminal(7, 16))).toEqual({ width: 224, height: 192 });
-    expect(sceneSize(64, 24, terminal(16, 34))).toEqual({ width: 256, height: 204 });
+  it("divides the real pixels of the window by a whole number", () => {
+    expect(sceneSize(terminal(7, 16))).toEqual({ width: 233, height: 213 });
+    expect(sceneSize(terminal(16, 34))).toEqual({ width: 267, height: 227 });
   });
 
   it("has a size when the terminal does not tell its pixels", () => {
-    expect(sceneSize(64, 24, { width: 100, height: 40, resolution: null })).toEqual({ width: 256, height: 192 });
+    expect(sceneSize({ width: 100, height: 40, resolution: null })).toEqual({ width: 267, height: 213 });
+  });
+
+  it("covers every window in the shape of the scene", () => {
+    expect(coverSize({ width: 400, height: 200 })).toEqual({ width: 400, height: 300 });
+    expect(coverSize({ width: 200, height: 300 })).toEqual({ width: 400, height: 300 });
   });
 });

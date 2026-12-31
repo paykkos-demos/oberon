@@ -1,4 +1,5 @@
 import type { Layer, SceneLayers } from "./layers";
+import { coverSize } from "./scene-size";
 
 export interface Picture {
   width: number;
@@ -47,25 +48,28 @@ function wave(seconds: number, period: number, start = 0): number {
 }
 
 export function drawScene(target: Picture, layers: SceneLayers, seconds: number): void {
-  const { width, height } = target;
+  // The scene keeps its shape, and its middle stays in the middle of the frame.
+  const { width, height } = coverSize(target);
+  const middleX = target.width / 2;
+  const middleY = target.height / 2;
   const swayX = wave(seconds, 41) * height;
   const swayY = wave(seconds, 29, 0.2) * height;
   const { stars, uranus, moon } = layers;
 
-  drawLayer(target, stars, (width - stars.width) / 2 + swayX * 0.03, (height - stars.height) / 2 + swayY * 0.02);
+  drawLayer(target, stars, middleX - stars.width / 2 + swayX * 0.03, middleY - stars.height / 2 + swayY * 0.02);
   drawLayer(
     target,
     uranus,
-    width * 0.3 - uranus.width / 2 + swayX * 0.06,
-    height * 0.47 - uranus.height / 2 + swayY * 0.035,
+    middleX - width * 0.2 - uranus.width / 2 + swayX * 0.06,
+    middleY - height * 0.03 - uranus.height / 2 + swayY * 0.035,
   );
 
   const scale = 0.86 + 0.12 * wave(seconds, 53, 0.1);
   drawLayer(
     target,
     moon,
-    width * 0.66 - (moon.width * scale) / 2 + swayX * 0.12,
-    height * 0.58 - (moon.height * scale) / 2 + swayY * 0.09,
+    middleX + width * 0.16 - (moon.width * scale) / 2 + swayX * 0.12,
+    middleY + height * 0.08 - (moon.height * scale) / 2 + swayY * 0.09,
     scale,
   );
 }

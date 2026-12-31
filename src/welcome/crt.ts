@@ -33,7 +33,7 @@ export class Crt {
     this.glow = new Float32Array(width * height * 3);
   }
 
-  show(picture: Picture, seconds: number, output: Uint8Array): void {
+  show(picture: Picture, seconds: number, output: Uint8Array, brightness = 1): void {
     const { width, height, glow, noise, black } = this;
     const { sources, light } = this.map;
     const open = Math.min(1, seconds / SWITCH_ON_SECONDS) ** 3;
@@ -50,14 +50,14 @@ export class Crt {
       for (let x = 0; x < width; x++) {
         const pixel = y * width + x;
         const from = (stretched * width + x) * 3;
-        const brightness = visible ? light[pixel] * rowLight : 0;
+        const lightHere = visible ? light[pixel] * rowLight : 0;
         const speck = noise[grain++ & (NOISE_LENGTH - 1)];
         for (let c = 0; c < 3; c++) {
           const at = pixel * 3 + c;
           const lit = visible ? picture.pixels[sources[from + c] + shift] || 0 : 0;
           glow[at] = Math.max(lit, lit * (1 - AFTERGLOW) + glow[at] * AFTERGLOW);
-          const value = Math.min(255, Math.max(0, (glow[at] + speck + 2) * brightness));
-          output[pixel * 4 + c] = black[c] + (value * (255 - black[c])) / 255;
+          const value = Math.min(255, Math.max(0, (glow[at] + speck + 2) * lightHere));
+          output[pixel * 4 + c] = (black[c] + (value * (255 - black[c])) / 255) * brightness;
         }
         output[pixel * 4 + 3] = 255;
       }
