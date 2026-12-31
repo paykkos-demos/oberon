@@ -73,7 +73,8 @@ export function NavigationPanel({
           flexShrink={1}
           flexBasis={0}
           minWidth={0}
-          padding={CONTENT_MARGIN}
+          paddingX={CONTENT_MARGIN}
+          paddingBottom={CONTENT_MARGIN}
           visible={id === activeTab}
         >
           {contents[id]}

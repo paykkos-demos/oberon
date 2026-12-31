@@ -1,5 +1,6 @@
 import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import type { ScrollBarRenderable } from "@opentui/core";
+import { CONTENT_MARGIN } from "./layout";
 import { setPointer } from "./mouse-pointer";
 import { partAt } from "./scroll-bar-element";
 import { useBarOptions } from "./use-bar-options";
@@ -15,7 +16,10 @@ interface ScrollAreaProps {
   children: ReactNode;
 }
 
-/** Scrolling content with a bar on its right and one below it. The owner tells the bars their sizes with `syncBar`. */
+/**
+ * Scrolling content with a bar on its right and one below it. The owner tells the bars their sizes with `syncBar`.
+ * The bar below lies in the bottom margin of the panel, so a panel that scrolls sideways needs `CONTENT_MARGIN` there.
+ */
 export function ScrollArea({
   verticalBarRef,
   horizontalBarRef,
@@ -48,6 +52,8 @@ export function ScrollArea({
           orientation="horizontal"
           showArrows
           height={1}
+          // Moves it into the margin, so that it takes no row from the content or the vertical bar.
+          marginBottom={-CONTENT_MARGIN}
           flexShrink={0}
           onChange={onScrollHorizontal}
           {...options.horizontal}
