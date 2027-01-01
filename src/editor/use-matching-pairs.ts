@@ -4,25 +4,29 @@ import { findTags } from "../highlighting/find-tags";
 import type { TagName } from "../highlighting/tags";
 import { useLatest } from "../shared/use-latest";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
+import { bracketFinder, bracketPairAtCaret, tagPairAt, type PairPart } from "./matching-pairs";
 import { caretPosition, offsetOf, spanOf, textPositionAt } from "./text-positions";
+import type { PaintedBrackets } from "./use-highlighting";
 
-const TAG_NAME_REF = 2;
+const PAIR_REF = 2;
 /** Above the syntax colors and below links, so a name with a definition is still underlined. */
-const TAG_NAME_PRIORITY = 1;
+const PAIR_PRIORITY = 1;
 
-interface TagNamesOptions {
+interface MatchingPairsOptions {
   textareaRef: RefObject<IndependentScrollEditor | null>;
   syntaxStyle: SyntaxStyle;
   path: string | null;
   filetype: string;
   focused: boolean;
+  painted: PaintedBrackets | null;
 }
 
-/** Highlights the tag name under the pointer and the one at the caret, each together with its partner. */
-export function useTagNames({ textareaRef, syntaxStyle, path, filetype, focused }: TagNamesOptions) {
-  const latest = useLatest({ filetype, focused });
+/** Highlights the tag name or bracket under the pointer and the one at the caret, each together with its partner. */
+export function useMatchingPairs(options: MatchingPairsOptions) {
+  const { textareaRef, syntaxStyle, path, filetype, focused, painted } = options;
+  const latest = useLatest(options);
   const hoveredRef = useRef<number | null>(null);
-  const shownRef = useRef<TagName[]>([]);
+  const shownRef = useRef<{ text: string; parts: PairPart[] }>({ text: "", parts: [] });
   const foundRef = useRef<{ text: string; filetype: string; tags: TagName[] } | null>(null);
   const isEmpty = path === null;
 
@@ -30,32 +34,32 @@ export function useTagNames({ textareaRef, syntaxStyle, path, filetype, focused 
     const textarea = textareaRef.current;
     if (!textarea) return;
     const text = textarea.plainText;
-    const { filetype: language, focused: hasCaret } = latest.current;
+    const { path: currentPath, filetype: language, focused: hasCaret, painted: brackets } = latest.current;
     if (foundRef.current?.text !== text || foundRef.current.filetype !== language) {
       foundRef.current = { text, filetype: language, tags: findTags(text, language) };
     }
     const { tags } = foundRef.current;
+    const findBracket = bracketFinder(brackets, text, currentPath);
+    const pairs: PairPart[] = [];
     const hovered = hoveredRef.current;
-    const caret = hasCaret && tags.length > 0 ? offsetOf(text, caretPosition(textarea, text)) : null;
-    const names = new Set<TagName>();
-    for (const tag of tags) {
-      const isHovered = hovered !== null && hovered >= tag.start && hovered < tag.end;
-      // The caret is between two characters, so it also touches the name at its end.
-      const isAtCaret = caret !== null && caret >= tag.start && caret <= tag.end;
-      if (!isHovered && !isAtCaret) continue;
-      names.add(tag);
-      if (tag.partner) names.add(tag.partner);
+    if (hovered !== null) pairs.push(...tagPairAt(tags, hovered, false), ...findBracket(hovered));
+    if (hasCaret && (tags.length > 0 || brackets)) {
+      const caret = offsetOf(text, caretPosition(textarea, text));
+      // The caret is between two characters, so it also touches what ends there.
+      pairs.push(...tagPairAt(tags, caret, true), ...bracketPairAtCaret(findBracket, caret));
     }
 
-    const next = [...names];
-    if (next.length === shownRef.current.length && next.every((tag, i) => tag === shownRef.current[i])) return;
-    shownRef.current = next;
-    textarea.removeHighlightsByRef(TAG_NAME_REF);
+    const next = [...new Map(pairs.map((part) => [part.start, part])).values()];
+    const shown = shownRef.current;
+    const isShown = next.length === shown.parts.length && next.every(({ start }, i) => start === shown.parts[i].start);
+    if (isShown && (next.length === 0 || text === shown.text)) return;
+    shownRef.current = { text, parts: next };
+    textarea.removeHighlightsByRef(PAIR_REF);
     const styleId = syntaxStyle.getStyleId("tag.hover");
     for (const { start, end } of next) {
       if (styleId === null) break;
       const { line, ...columns } = spanOf(textarea, text, start, end);
-      textarea.addHighlight(line, { ...columns, styleId, priority: TAG_NAME_PRIORITY, hlRef: TAG_NAME_REF });
+      textarea.addHighlight(line, { ...columns, styleId, priority: PAIR_PRIORITY, hlRef: PAIR_REF });
     }
     textarea.requestRender();
   }, [textareaRef, syntaxStyle, latest]);
@@ -75,8 +79,8 @@ export function useTagNames({ textareaRef, syntaxStyle, path, filetype, focused 
     };
   }, [isEmpty, show, textareaRef]);
 
-  // Another tab has another text, and without focus there is no caret.
-  useEffect(show, [show, path, filetype, focused]);
+  // Another tab has another text, and without focus there is no caret. The brackets are known once the text is painted.
+  useEffect(show, [show, path, filetype, focused, painted]);
 
   return (event: MouseEvent) => {
     const textarea = textareaRef.current;

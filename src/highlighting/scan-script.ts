@@ -1,5 +1,5 @@
 import { addText, type Part } from "./parts";
-import { endOfComment, endOfLiteral, startsTag } from "./script-syntax";
+import { endOfComment, endOfLiteral, startsTag, strayIn } from "./script-syntax";
 import { endOfQuoted, isComponent, pairTags, type TagName } from "./tags";
 
 /** Where the scanner is. Each frame lies inside the one before it. */
@@ -15,9 +15,10 @@ const ATTRIBUTE = /[^\s=<>{}"'/]+/y;
 
 /** Finds the template literals and JSX tags of a script. What is between the parts is code. */
 export class ScriptScanner {
-  /** The type `stray` is a quote that opens nothing, or a backtick that starts no template. */
+  /** The type `stray` is a character that the library would take for the start of a string or comment. */
   readonly parts: Part[] = [];
   readonly tags: TagName[] = [];
+  readonly regexps: Array<{ start: number; end: number }> = [];
   private index = 0;
   private codeEnd = 0;
   private readonly frames: Frame[] = [{ mode: "code", braces: 0 }];
@@ -56,8 +57,10 @@ export class ScriptScanner {
     const commentEnd = endOfComment(source, index);
     const end = commentEnd === -1 ? endOfLiteral(source, index, before) : commentEnd;
     if (end !== -1) {
-      for (let at = source.indexOf("`", index); at !== -1 && at < end; at = source.indexOf("`", at + 1)) {
-        this.parts.push({ start: at, end: at + 1, type: "stray" });
+      const isRegexp = commentEnd === -1 && char === "/";
+      if (isRegexp) this.regexps.push({ start: index, end });
+      for (const at of strayIn(source.slice(index, end), isRegexp)) {
+        this.parts.push({ start: index + at, end: index + at + 1, type: "stray" });
       }
       this.index = end;
       if (commentEnd === -1) this.codeEnd = end;

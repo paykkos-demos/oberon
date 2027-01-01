@@ -1,5 +1,8 @@
 import type { Token } from "ts-syntax-highlighter";
 
+/** Marks the tokens of a regular expression. It does not change their color. */
+export const REGEXP_SCOPE = "string.regexp";
+
 export type TokenStyleName =
   | "keyword"
   | "string"

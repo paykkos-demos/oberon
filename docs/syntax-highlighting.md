@@ -34,12 +34,12 @@ scanners in this folder find these parts themselves:
 | `scan-script.ts`, `script-syntax.ts` | JSX tags and template literals in JavaScript and TypeScript |
 | `scan-markup.ts`, `embedded-language.ts` | HTML, XML (also SVG) and Vue, and the language of a `<script>` or `<style>` |
 | `parts.ts` | Joins the scanners' parts with the library's tokens, and cuts them into lines |
-| `tags.ts`, `find-tags.ts` | The tag names and which ones belong together, for the [editor](code-editor.md#tag-names) |
+| `tags.ts`, `find-tags.ts` | The tag names and which ones belong together, for the [editor](code-editor.md#tag-names-and-brackets) |
 
 **Scripts.** `ScriptScanner` keeps a stack of where it is: code, a template, a tag, or the children of an element. Everything but
 code is replaced with spaces for the library (`blank`), so offsets stay correct. Then its parts are put over the library's
-tokens. Quotes without a partner and backticks in strings, comments and regular expressions are blanked too, or the library would
-treat the lines after them as a string.
+tokens. Quotes without a partner, backticks in strings and comments, and quotes and comment signs in regular expressions are blanked
+too, or the library would treat what follows as a string or comment.
 
 It does not parse the code. The text before a `/` or `<` decides whether a regular expression or a tag can start there. `startsTag`
 also tells tags from type parameters such as `<T,>` and `<T extends X>`. In plain TypeScript, `<` never starts a tag.
@@ -50,6 +50,19 @@ Names of components (`<Foo>`, `<Foo.Bar>`) have the color of types. A closing ta
 name, so a missing tag, as in `<li>` lists or while typing, does not spoil the rest.
 
 Svelte and Astro files are not supported.
+
+## Brackets
+
+`findBrackets` in `find-brackets.ts` pairs `()`, `[]` and `{}` for the [editor](code-editor.md#tag-names-and-brackets). It works on the
+tokens of any language.
+
+- Brackets in a string, comment, regular expression or inline code only pair with others in the same one. Comments in a row count as one.
+  The library has no token for regular expressions, so `tokenizeScript` marks theirs with `REGEXP_SCOPE`.
+- The code in the `${ }` of a template literal is on its own, and the text around it goes on behind it.
+- A `)` or `]` does not look for its partner outside of the surrounding `{ }`. So a stray one, as in a shell `case`, or a missing one while
+  typing, does not spoil the rest.
+
+Where the library takes something for a string that is none, such as the text after an apostrophe in YAML, the brackets follow its mistake.
 
 ## Markdown
 

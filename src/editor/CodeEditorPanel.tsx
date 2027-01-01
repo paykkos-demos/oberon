@@ -13,9 +13,9 @@ import { useDefinitionLinks } from "./use-definition-links";
 import { useEditHistory } from "../shared/use-edit-history";
 import { useHighlighting } from "./use-highlighting";
 import { useLinks } from "./use-links";
+import { useMatchingPairs } from "./use-matching-pairs";
 import { useReveal } from "./use-reveal";
 import { useTabContent } from "./use-tab-content";
-import { useTagNames } from "./use-tag-names";
 import { useViewportSync } from "./use-viewport-sync";
 
 const BORDER_WIDTH = 2;
@@ -39,7 +39,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     verticalBarRef,
     horizontalBarRef,
   );
-  const { syntaxStyle, paintFromCache } = useHighlighting({
+  const { syntaxStyle, painted, paintFromCache } = useHighlighting({
     textareaRef,
     loadedPathRef,
     filetype,
@@ -80,11 +80,11 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     findDefinition: props.findDefinition,
     onOpenDefinition: props.onOpenDefinition,
   });
-  const onTagMouse = useTagNames({ textareaRef, syntaxStyle, path: activePath, filetype, focused });
+  const onPairMouse = useMatchingPairs({ textareaRef, syntaxStyle, path: activePath, filetype, focused, painted });
   const onTextMouse = (event: MouseEvent) => {
     onLinkMouse(event);
     onDefinitionMouse(event);
-    onTagMouse(event);
+    onPairMouse(event);
   };
 
   return (
