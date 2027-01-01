@@ -3,6 +3,7 @@ import type { ScrollBarRenderable } from "@opentui/core";
 import { setPointer } from "./mouse-pointer";
 import { partAt } from "./scroll-bar-element";
 import { useBarOptions } from "./use-bar-options";
+import { useLatest } from "./use-latest";
 
 interface ScrollAreaProps {
   verticalBarRef: RefObject<ScrollBarRenderable | null>;
@@ -27,6 +28,9 @@ export function ScrollArea({
   children,
 }: ScrollAreaProps) {
   const options = useBarOptions({ verticalBarRef, horizontalBarRef, focused, surface, onSelect });
+
+  // OpenTUI's bars keep the first function they get, and ignore a new one.
+  const latest = useLatest({ onScrollVertical, onScrollHorizontal });
 
   // A new bar is visible until it gets its first size. Without this, both would flash up.
   useLayoutEffect(() => {
@@ -63,7 +67,7 @@ export function ScrollArea({
           showArrows
           height={1}
           flexShrink={0}
-          onChange={onScrollHorizontal}
+          onChange={(position: number) => latest.current.onScrollHorizontal(position)}
           {...options.horizontal}
         />
       </box>
@@ -73,7 +77,7 @@ export function ScrollArea({
         showArrows
         width={1}
         flexShrink={0}
-        onChange={onScrollVertical}
+        onChange={(position: number) => latest.current.onScrollVertical(position)}
         {...options.vertical}
       />
     </box>

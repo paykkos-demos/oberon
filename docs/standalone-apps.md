@@ -46,7 +46,7 @@ whose license requires it, and so do WezTerm, its fonts and TypeScript. In `Ober
 `scripts/unused-parts.ts` lists what the build leaves out:
 
 - `trim` in `scripts/build.ts` removes Bun's command line, and `unusedBunFeatures` names
-  more parts of Bun to remove. Using one of them, for example `Bun.Image` or `WebAssembly`,
+  more parts of Bun to remove. Using one of them, for example `Bun.serve` or `WebAssembly`,
   works from source and in the tests, but throws `ERR_FEATURE_REMOVED` in the apps. Take the
   feature off the list before using it.
 - `withoutTreeSitter` replaces OpenTUI's syntax parsers with empty files, because Oberon

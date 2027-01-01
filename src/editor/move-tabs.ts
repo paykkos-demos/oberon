@@ -1,7 +1,9 @@
 import path from "node:path";
 import { languageOfFile } from "../highlighting/languages";
 import { isInside, movedPath } from "../shared/moved-path";
+import { isPixelFile } from "../pictures/picture-files";
 import { useEditorStore } from "./editor-store";
+import { isUnsaved, readTab } from "./editor-tab";
 
 /** The tab that would share its path with a renamed file, such as one whose file was deleted. */
 export function tabInTheWay(from: string, to: string): string | null {
@@ -25,6 +27,8 @@ export function moveTabs(from: string, to: string): void {
     tabs: state.tabs.map((tab) => {
       if (!isInside(tab.path, from)) return tab;
       const file = move(tab.path);
+      // A new ending can turn a text into a picture, or the other way round. Then the file has to be read again.
+      if (isPixelFile(file) !== isPixelFile(tab.path) && !isUnsaved(tab)) return readTab(file);
       const name = path.basename(file);
       return { ...tab, path: file, name, filetype: languageOfFile(name) };
     }),

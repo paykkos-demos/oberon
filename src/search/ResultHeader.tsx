@@ -1,5 +1,5 @@
 import { palette } from "../shared/theme";
-import { IconButton } from "./IconButton";
+import { IconButton } from "../shared/IconButton";
 
 export interface ResultHeaderProps {
   /** The number of results, or what is wrong with the query. */

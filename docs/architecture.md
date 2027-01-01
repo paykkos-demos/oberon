@@ -16,7 +16,7 @@ src/index.tsx                renderer, signals, shutdown
         │   ├── version-control/ChangesView ── GroupRow, FileRow
         │   └── app/AgentTab ── agent/ConnectionView ── ModelField
         ├── shared/PanelDivider  the draggable bar between the panels
-        ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
+        ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor, TabPicture ── pictures/PictureView
         ├── app/AgentArea ── agent/AgenticView ── Output, PanelDivider, PromptInput    instead of the editor in agent mode
         ├── app/StatusBar        the row below the panels
         └── agent/ModelMenu
@@ -35,6 +35,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/icons/` | File and tab icons as PNG |
 | `src/language/` | The TypeScript language server and finding definitions |
 | `src/menus/` | Menu bar with the File and Edit menus, context menu, folder picker |
+| `src/pictures/` | [Pictures](pictures.md) in the tabs of the code editor |
 | `src/search/` | The file search: its form, the search itself and the results |
 | `src/shared/` | Colors, the button, the text field, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
 | `src/version-control/` | The git status, and the list of changed files |
@@ -67,7 +68,7 @@ Hover, drags and timers stay local to the component.
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
-| `editor/editor-store.ts` | Open tabs with their text, the text on disk and the undo history, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
+| `editor/editor-store.ts` | Open tabs with their text, the text on disk, the undo history and the zoom of a picture, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
 | `editor/unsaved-store.ts` | The files with unsaved changes that the user is asked about, and what comes after the answer |
 | `editor/conflict-store.ts` | The files that another program has changed, before they are saved over |
 | `shared/modal-store.ts` | How many modals are open, and the text field of the open one |
@@ -184,7 +185,7 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
   store for as long as it is mounted. New overlays only have to do the same.
 - `useDimming` (`src/app/use-dimming.ts`) runs a color filter over each finished frame and leaves out
   the cells of the overlays. No component has to know about it.
-- The filter does not reach images. `iconPng` draws darker icons instead, `WelcomeScene` darker frames, and `useRepaintToken` renders
+- The filter does not reach images. `iconPng` draws darker icons instead, `WelcomeScene` darker frames, `PictureImage` a darker picture, and `useRepaintToken` renders
   their components again.
 - The same step hides the caret, unless it is in the overlay that was opened last, such as the text field of a modal. The terminal
   draws it above everything, so it would shine through a menu.
@@ -327,6 +328,8 @@ scroll positions and text survive. Only the icons need help: 100 ms after the la
 resize, `useRepaintAfterResize` bumps the repaint counter. See
 [Icons and images](icons-and-images.md#redrawing-after-a-resize).
 
+`usePixelSize` bumps the counter too, when the terminal reports another size of a cell in pixels. See [Pictures](pictures.md#size-and-scrolling).
+
 ## Shutdown
 
 Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT` and `SIGTERM` all call `requestExit`, which asks first if there are
@@ -357,6 +360,8 @@ the layout of the same frame. It does so only when the horizontal bar comes or g
 | `scroll-bar-element.ts` | Size, hit test and the slim horizontal track |
 | `scroll-bar.ts` | Colors of the parts, and the size of the thumb |
 | `use-scroll-box-bars.ts` | Connects the bars to a `<scrollbox>` |
+
+The bars of OpenTUI keep the first `onChange` they get, so `ScrollArea` always calls the newest function of the panel.
 
 The panel tells the bars their size and position with `syncBar`, and scrolls its content when they
 report a change. Until the first `syncBar`, the bars are hidden.

@@ -21,6 +21,10 @@ export const palette = {
   gitDeleted: "#f7768e",
 
   iconOutline: "#ffffff",
+
+  /** The squares behind transparent pictures. Black and white both stand out from them. */
+  checkerLight: "#8b8fa3",
+  checkerDark: "#747890",
 } as const;
 
 /** How bright the app stays behind an open menu or tooltip. */

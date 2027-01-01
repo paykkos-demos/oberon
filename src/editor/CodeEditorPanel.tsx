@@ -8,7 +8,9 @@ import { isUnsaved } from "./editor-tab";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
+import { showsPicture } from "../pictures/picture-files";
 import { TabBar } from "./TabBar";
+import { TabPicture } from "./TabPicture";
 import { useDefinitionLinks } from "./use-definition-links";
 import { useEditHistory } from "../shared/use-edit-history";
 import { useFolding } from "./use-folding";
@@ -27,6 +29,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
   const content = activeTab?.content ?? "";
   const filetype = activeTab?.filetype ?? "text";
   const isEmpty = activePath === null;
+  const isPicture = activeTab !== undefined && showsPicture(activeTab);
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const textColor = focused ? palette.text : palette.textDim;
 
@@ -82,7 +85,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     findDefinition: props.findDefinition,
     onOpenDefinition: props.onOpenDefinition,
   });
-  const onPairMouse = useMatchingPairs({ textareaRef, syntaxStyle, path: activePath, filetype, focused, painted });
+  const onPairMouse = useMatchingPairs({ textareaRef, syntaxStyle, path: activePath, filetype, focused: focused && !isPicture, painted });
   const folding = useFolding({
     textareaRef,
     loadedPathRef,
@@ -132,47 +135,51 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
         onKeep={props.onKeep}
         onClose={props.onClose}
       />
+      {activeTab && <TabPicture tab={activeTab} focused={focused} onPicture={props.onPicture} onSelect={onSelect} />}
       {isEmpty ? (
         <box flexDirection="column" alignItems="center" justifyContent="center" flexGrow={1} minHeight={0}>
           <text fg={palette.muted}>no file open</text>
         </box>
       ) : (
-        <ScrollArea
-          verticalBarRef={verticalBarRef}
-          horizontalBarRef={horizontalBarRef}
-          focused={focused}
-          surface={surface}
-          onSelect={onSelect}
-          onScrollVertical={scrollVertical}
-          onScrollHorizontal={scrollHorizontal}
-        >
-          <LineNumbers
-            lines={visibleLines}
-            marks={folding.marks}
+        // Behind a picture, the text stays mounted, so the other tabs keep their carets and scroll positions.
+        <box visible={!isPicture} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+          <ScrollArea
+            verticalBarRef={verticalBarRef}
+            horizontalBarRef={horizontalBarRef}
             focused={focused}
             surface={surface}
-            onToggleFold={folding.toggle}
-          />
-          <box ref={folding.pointer} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
-            <independent-scroll-editor
-              id={EDITOR_TEXT_ID}
-              ref={textareaRef}
-              onMouse={onTextMouse}
+            onSelect={onSelect}
+            onScrollVertical={scrollVertical}
+            onScrollHorizontal={scrollHorizontal}
+          >
+            <LineNumbers
+              lines={visibleLines}
+              marks={folding.marks}
               focused={focused}
-              initialValue={content}
-              syntaxStyle={syntaxStyle}
-              textColor={textColor}
-              focusedTextColor={textColor}
-              backgroundColor={surface}
-              focusedBackgroundColor={surface}
-              wrapMode="none"
-              flexGrow={1}
-              flexShrink={1}
-              flexBasis={0}
-              minHeight={0}
+              surface={surface}
+              onToggleFold={folding.toggle}
             />
-          </box>
-        </ScrollArea>
+            <box ref={folding.pointer} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+              <independent-scroll-editor
+                id={EDITOR_TEXT_ID}
+                ref={textareaRef}
+                onMouse={onTextMouse}
+                focused={focused && !isPicture}
+                initialValue={content}
+                syntaxStyle={syntaxStyle}
+                textColor={textColor}
+                focusedTextColor={textColor}
+                backgroundColor={surface}
+                focusedBackgroundColor={surface}
+                wrapMode="none"
+                flexGrow={1}
+                flexShrink={1}
+                flexBasis={0}
+                minHeight={0}
+              />
+            </box>
+          </ScrollArea>
+        </box>
       )}
     </box>
   );
