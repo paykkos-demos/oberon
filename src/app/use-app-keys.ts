@@ -4,7 +4,7 @@ import { useContextMenuStore } from "../menus/context-menu-store";
 import { MENUS, useMenuBarStore, type MenuItemId } from "../menus/menu-bar-store";
 import { handleMenuKey } from "../menus/menu-keys";
 import { menuItemForKey } from "../menus/menu-shortcuts";
-import { isModalOpen } from "../shared/modal-store";
+import { isModalOpen, modalFieldId } from "../shared/modal-store";
 import { useCommandKey } from "../shared/use-command-key";
 import { useViewStore } from "./view-store";
 
@@ -15,7 +15,10 @@ export function useAppKeys(onMenuItem: (id: MenuItemId) => boolean): void {
     const menu = useMenuBarStore.getState();
     const shortcut = menuItemForKey(key);
     // The welcome screen has no menus, but quitting works everywhere.
-    const isBlocked = isModalOpen() || useContextMenuStore.getState().open || useModelMenuStore.getState().open;
+    const isMenuOpen = useContextMenuStore.getState().open || useModelMenuStore.getState().open;
+    // The text field of a modal keeps the keys that change its text.
+    const isForField = modalFieldId() !== null && shortcut !== "open-folder";
+    const isBlocked = isMenuOpen || (isModalOpen() && !isForField);
     if (shortcut === "exit" || (shortcut && view === "code-tree" && !isBlocked)) {
       // Such as Ctrl+A, which selects all rows while the file tree has the focus.
       if (onMenuItem(shortcut)) {
@@ -26,7 +29,7 @@ export function useAppKeys(onMenuItem: (id: MenuItemId) => boolean): void {
     }
 
     if (isModalOpen()) {
-      key.preventDefault();
+      if (modalFieldId() === null || shortcut) key.preventDefault();
       return;
     }
 

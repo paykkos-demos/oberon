@@ -12,13 +12,15 @@ import { useFocusStore } from "./focus-store";
 
 export function useCodeTreeKeys(changeOrder: readonly string[]): void {
   useKeyboard((key) => {
-    if (isModalOpen() || useMenuBarStore.getState().open) {
-      key.preventDefault();
-      return;
-    }
     const openMenu = [useContextMenuStore.getState(), useModelMenuStore.getState()].find((menu) => menu.open);
     if (openMenu) {
       handleMenuKey(key, openMenu);
+      return;
+    }
+    // `useAppKeys` decides about the keys of a modal.
+    if (isModalOpen()) return;
+    if (useMenuBarStore.getState().open) {
+      key.preventDefault();
       return;
     }
     if (useFocusStore.getState().focused !== "navigation") return;

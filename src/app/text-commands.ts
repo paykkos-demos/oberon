@@ -4,6 +4,7 @@ import { EDITOR_TEXT_ID } from "../editor/editor-panel-props";
 import { useNavigationStore } from "../navigation/navigation-store";
 import { searchFieldId, useSearchStore } from "../search/search-store";
 import type { TextCommand } from "../shared/clipboard-keys";
+import { isModalOpen, modalFieldId } from "../shared/modal-store";
 import { writeClipboard } from "../shared/clipboard";
 import { isHistoryElement, type HistoryElement } from "../shared/report-edit";
 import { copyFrom, cutFrom, pasteInto, selectAllOf } from "../shared/text-clipboard";
@@ -13,7 +14,8 @@ import { useFocusStore } from "./focus-store";
 function focusedText(renderer: CliRenderer): HistoryElement | null {
   const { focused } = useFocusStore.getState();
   let id: string | null = null;
-  if (focused === "editor") id = EDITOR_TEXT_ID;
+  if (isModalOpen()) id = modalFieldId();
+  else if (focused === "editor") id = EDITOR_TEXT_ID;
   else if (focused === "agent-input") id = AGENT_INPUT_ID;
   else if (focused === "navigation" && useNavigationStore.getState().activeTab === "search") {
     id = searchFieldId(useSearchStore.getState().activeField);

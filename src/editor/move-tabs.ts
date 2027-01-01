@@ -1,0 +1,33 @@
+import path from "node:path";
+import { languageOfFile } from "../highlighting/languages";
+import { isInside, movedPath } from "../shared/moved-path";
+import { useEditorStore } from "./editor-store";
+
+/** The tab that would share its path with a renamed file, such as one whose file was deleted. */
+export function tabInTheWay(from: string, to: string): string | null {
+  const { tabs } = useEditorStore.getState();
+  return tabs.find((tab) => isInside(tab.path, to) && !isInside(tab.path, from))?.name ?? null;
+}
+
+/** Gives the tabs of a renamed file, or of the files in a renamed folder, their new path. Everything else in them stays. */
+export function moveTabs(from: string, to: string): void {
+  const move = (file: string) => movedPath(file, from, to);
+  const moveKeys = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).map(([file, value]) => [move(file), value]));
+  const moveIn = <T extends { path: string }>(value: T | null) => value && { ...value, path: move(value.path) };
+
+  useEditorStore.setState((state) => ({
+    tabs: state.tabs.map((tab) => {
+      if (!isInside(tab.path, from)) return tab;
+      const file = move(tab.path);
+      const name = path.basename(file);
+      return { ...tab, path: file, name, filetype: languageOfFile(name) };
+    }),
+    activePath: state.activePath && move(state.activePath),
+    peekPath: state.peekPath && move(state.peekPath),
+    scrollOffsets: moveKeys(state.scrollOffsets),
+    carets: moveKeys(state.carets),
+    reveal: moveIn(state.reveal),
+    restored: moveIn(state.restored),
+  }));
+}

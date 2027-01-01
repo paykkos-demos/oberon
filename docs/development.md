@@ -42,6 +42,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/session-permissions.test.ts` | What the agent has to ask for |
 | `test/agent-mode.test.tsx` | The agent tab, choosing a model, the output and the input |
 | `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
+| `test/rename.test.tsx`, `test/rename-on-disk.test.ts` | The rename modal, tabs and folders that follow, allowed names, and that nothing is replaced |
 | `test/list-selection.test.ts` | The selection rules, and Cmd or Ctrl per platform |
 | `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
@@ -81,7 +82,7 @@ not show how a real terminal draws images, so check image changes by hand.
 | To | Change |
 |---|---|
 | Add an entry to the File or Edit menu | `MENUS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, its key in `src/menus/menu-shortcuts.ts`, `handleMenuItem` in `src/app/App.tsx` |
-| Give a context menu entry an effect | `activate` in `src/menus/context-menu-store.ts`, which only closes the menu of files and folders today |
+| Give a context menu entry an effect | `run` in `openRowContextMenu` in `src/file-tree/row-mouse.ts`. Without it, the entry only closes the menu |
 | Add an entry for texts to the Edit and context menus | `TEXT_MENU_ITEMS` in `src/menus/text-menu-items.ts`, its key in `src/shared/clipboard-keys.ts`, `runOn` in `src/app/text-commands.ts` |
 | Add a tree key | `src/file-tree/tree-keys.ts` |
 | Change what a click on a row does | `src/file-tree/row-mouse.ts` |

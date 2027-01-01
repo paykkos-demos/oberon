@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { ScrollOffset } from "./editor-store";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import type { CaretPosition } from "../shared/undo-history";
@@ -8,6 +8,7 @@ interface TabContentOptions {
   textareaRef: RefObject<IndependentScrollEditor | null>;
   loadedPathRef: RefObject<string | null>;
   activePath: string | null;
+  activeId: number | undefined;
   content: string;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
@@ -17,8 +18,9 @@ interface TabContentOptions {
 }
 
 export function useTabContent(options: TabContentOptions): void {
-  const { textareaRef, loadedPathRef, activePath, content } = options;
+  const { textareaRef, loadedPathRef, activePath, activeId, content } = options;
   const latest = useLatest(options);
+  const loadedIdRef = useRef<number | undefined>(undefined);
 
   const savePosition = useCallback(() => {
     const path = loadedPathRef.current;
@@ -32,7 +34,15 @@ export function useTabContent(options: TabContentOptions): void {
 
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (!textarea || activePath === loadedPathRef.current) return;
+    if (!textarea) return;
+    const isSameTab = activeId !== undefined && activeId === loadedIdRef.current;
+    loadedIdRef.current = activeId;
+    if (activePath === loadedPathRef.current) return;
+    if (isSameTab) {
+      // Only the file was renamed, so the text, the caret and the view are already right.
+      loadedPathRef.current = activePath;
+      return;
+    }
 
     savePosition();
     textarea.releaseViewport();
@@ -46,7 +56,7 @@ export function useTabContent(options: TabContentOptions): void {
     const scroll = scrollOffsets[activePath];
     if (scroll) textarea.restoreScroll(scroll.x, scroll.y);
     paintFromCache(activePath, content);
-  }, [activePath, content, latest, loadedPathRef, savePosition, textareaRef]);
+  }, [activeId, activePath, content, latest, loadedPathRef, savePosition, textareaRef]);
 
   useEffect(() => savePosition, [savePosition]);
 }

@@ -1,8 +1,8 @@
 import { IconButton } from "./IconButton";
 import type { EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
 import type { SearchOptions } from "./search-options";
-import type { SearchFieldId } from "./search-store";
-import { SearchField } from "./SearchField";
+import { searchFieldId, type SearchFieldId } from "./search-store";
+import { TextField } from "../shared/TextField";
 
 export interface SearchFormProps {
   options: SearchOptions;
@@ -23,7 +23,8 @@ export function SearchForm(props: SearchFormProps) {
   const { matchCase, matchWord, useRegExp } = options;
 
   const fieldProps = (id: SearchFieldId) => ({
-    id,
+    id: searchFieldId(id),
+    name: id,
     value: options[id],
     focused: focused && activeField === id,
     restored: props.restored,
@@ -36,7 +37,7 @@ export function SearchForm(props: SearchFormProps) {
   return (
     // Its tooltips reach over everything below.
     <box flexDirection="column" flexShrink={0} paddingX={1} zIndex={2}>
-      <SearchField label="Search" {...fieldProps("query")}>
+      <TextField label="Search" {...fieldProps("query")}>
         <IconButton
           icon="Aa"
           label="Match case"
@@ -56,7 +57,7 @@ export function SearchForm(props: SearchFormProps) {
           active={useRegExp}
           onPress={() => onOptions({ useRegExp: !useRegExp })}
         />
-      </SearchField>
+      </TextField>
       {/* Each row is above the ones after it, because its tooltips reach over them. */}
       <box flexDirection="row" flexShrink={0} justifyContent="center" zIndex={1}>
         <IconButton
@@ -69,8 +70,8 @@ export function SearchForm(props: SearchFormProps) {
       </box>
       {areDetailsOpen && (
         <box flexDirection="column" flexShrink={0} paddingBottom={1}>
-          <SearchField label="Files to include" {...fieldProps("include")} />
-          <SearchField label="Files to exclude" {...fieldProps("exclude")} />
+          <TextField label="Files to include" {...fieldProps("include")} />
+          <TextField label="Files to exclude" {...fieldProps("exclude")} />
         </box>
       )}
     </box>

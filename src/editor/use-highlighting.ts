@@ -81,6 +81,9 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty 
     };
   }, [isEmpty, paint, schedulePaint, cancelPaint, syntaxStyle, textareaRef]);
 
+  // A renamed file can have another language, without any change of its text.
+  useEffect(schedulePaint, [filetype, schedulePaint]);
+
   useEffect(() => () => syntaxStyle.destroy(), [syntaxStyle]);
 
   const paintFromCache = useCallback((path: string, content: string) => {

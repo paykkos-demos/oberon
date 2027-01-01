@@ -1,6 +1,6 @@
 import { InputRenderable, type KeyEvent, type PasteEvent } from "@opentui/core";
 import { extend } from "@opentui/react";
-import { reportEdit, type HistoryElement } from "../shared/report-edit";
+import { reportEdit, type HistoryElement } from "./report-edit";
 
 /** OpenTUI's text field for one line, with its undo history in a store. */
 export class HistoryInput extends InputRenderable implements HistoryElement {
