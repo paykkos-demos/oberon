@@ -268,6 +268,17 @@ Each tab has its own history, which lasts until you close the tab. Typing is und
 Both are also in the **Edit** menu. They work the same in
 the search fields and in the agent's input, where the history ends when you send the text.
 
+### Indent
+
+- **Tab** indents at the caret. With several lines selected, it indents all of them, and they stay selected.
+- **Shift+Tab** moves the line of the caret, or all selected lines, back.
+- **Enter** keeps the indentation in the new line. Behind an opening bracket or tag, the new line goes one step further in, and a closing one right
+  behind the caret moves to a line of its own.
+- A closing bracket or tag that you type at the start of a line moves back to where its block starts.
+
+Oberon uses the indentation of the file, which is tabs or a number of spaces. In files without any, it is four spaces.
+While the list of [suggestions](#suggestions) is open, Tab inserts an entry instead, and Shift+Tab does nothing. Close the list with Escape to indent.
+
 ### Cut, copy and paste
 
 | | macOS | Linux, Windows |

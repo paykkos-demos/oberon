@@ -154,6 +154,17 @@ describe("Undo and redo", () => {
     expect(contentOf(emoji)).toBe(original);
   });
 
+  it("takes back an indentation of several lines in one step", async () => {
+    await open(lines);
+    const before = contentOf(lines);
+    await send("\x1b[1;2B", "\x1b[1;2B", "\t");
+    expect(contentOf(lines)).toBe("  function f() {\n    let a;\n    return a;\n}\n");
+    await send(UNDO);
+    expect(contentOf(lines)).toBe(before);
+    await send(REDO, "\x1b[Z");
+    expect(contentOf(lines)).not.toBe(before);
+  });
+
   it("undoes a paste of several lines", async () => {
     const original = contentOf(b)!;
     await setup.mockInput.pasteBracketedText("one\ntwo\n");

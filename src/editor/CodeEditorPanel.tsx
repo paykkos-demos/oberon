@@ -16,6 +16,7 @@ import { useDefinitionLinks } from "./use-definition-links";
 import { useEditHistory } from "../shared/use-edit-history";
 import { useFolding } from "./use-folding";
 import { useHighlighting } from "./use-highlighting";
+import { useIndentation } from "./use-indentation";
 import { useLinks } from "./use-links";
 import { useMatchingPairs } from "./use-matching-pairs";
 import { useReveal } from "./use-reveal";
@@ -71,6 +72,8 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     isActive: focused && !isPicture && !props.isCovered,
     findSuggestions: props.findSuggestions,
   });
+  // A space from Tab must not open the list, or else the next Tab would accept an entry.
+  useIndentation({ textareaRef, tab: activeTab, onIndented: suggestions.close });
   useEditHistory({
     textareaRef,
     loadedPathRef,

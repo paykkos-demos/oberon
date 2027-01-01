@@ -10,10 +10,12 @@ export class IndependentScrollEditor extends FoldingEditor {
   onKeyBefore: ((key: KeyEvent) => boolean) | null = null;
   /** Called after a key that the text has used. */
   onKeyAfter: (() => void) | null = null;
+  /** Gets the keys that `onKeyBefore` has left, in the same way. Without it, Tab does nothing. */
+  onIndentKey: ((key: KeyEvent) => boolean) | null = null;
   private readonly _sidewaysDrag = new SidewaysDrag();
 
   handleKeyPress(key: KeyEvent): boolean {
-    if (this.onKeyBefore?.(key)) return true;
+    if (this.onKeyBefore?.(key) || this.onIndentKey?.(key)) return true;
     const handled = super.handleKeyPress(key);
     if (handled) this.onKeyAfter?.();
     return handled;
