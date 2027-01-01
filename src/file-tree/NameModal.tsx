@@ -2,25 +2,13 @@ import path from "node:path";
 import { Modal } from "../shared/Modal";
 import { TextField } from "../shared/TextField";
 import { palette } from "../shared/theme";
+import { DetailRow } from "./DetailRow";
 import type { NameState } from "./name-store";
 
 const LABEL_WIDTH = 8;
 
 /** A path as the modals show it, starting at the open folder. */
 export const pathInRoot = (root: string, file: string) => `.${path.sep}${path.relative(root, file)}`;
-
-function Detail({ label, text }: { label: string; text: string }) {
-  return (
-    <box flexDirection="row" flexShrink={0}>
-      <text fg={palette.textDim} width={LABEL_WIDTH} flexShrink={0} selectable={false}>
-        {label}
-      </text>
-      <text fg={palette.text} wrapMode="char" flexGrow={1} flexShrink={1} flexBasis={0} selectable={false}>
-        {text}
-      </text>
-    </box>
-  );
-}
 
 interface NameModalProps {
   label: string;
@@ -42,7 +30,7 @@ export function NameModal({ label, details, fieldId, fieldLabel, state, problem,
     <Modal label={label} fieldId={fieldId} buttons={[confirm, { label: "Abort", onActivate: state.close }]}>
       <box flexDirection="column" flexShrink={1} minHeight={0} overflow="hidden">
         {details.map(([name, text]) => (
-          <Detail key={name} label={name} text={text} />
+          <DetailRow key={name} label={name} text={text} labelWidth={LABEL_WIDTH} />
         ))}
       </box>
       <box flexDirection="column" flexShrink={0}>

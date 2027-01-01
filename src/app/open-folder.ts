@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { useEditorStore } from "../editor/editor-store";
 import { useDeleteStore } from "../file-tree/delete-store";
+import { useInfoStore } from "../file-tree/info-store";
 import { useNewItemStore } from "../file-tree/new-item-store";
 import { useRenameStore } from "../file-tree/rename-store";
 import { useTreeStore } from "../file-tree/tree-store";
@@ -37,6 +38,7 @@ export function openFolder(folder: string): void {
   useRenameStore.getState().close();
   useNewItemStore.getState().close();
   useDeleteStore.getState().close();
+  useInfoStore.getState().close();
   useTreeStore.getState().openFolder(folder);
   addRecentFolder(folder);
   useViewStore.getState().navigate("code-tree");

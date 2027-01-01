@@ -16,12 +16,14 @@ interface ModalProps {
   children?: ReactNode;
   /** The id of the text element in `children`, if there is one. It gets the keys. */
   fieldId?: string;
+  /** Leaves out the empty row at the top, for a content that has one itself. */
+  startsAtTop?: boolean;
   /** The only way to close the modal. */
   buttons: ButtonProps[];
 }
 
 /** A question that has to be answered before anything else. A click outside or a key does not close it. */
-export function Modal({ label, text, children, fieldId, buttons }: ModalProps) {
+export function Modal({ label, text, children, fieldId, startsAtTop = false, buttons }: ModalProps) {
   const overlayRef = useOverlay();
   const { width } = useAppArea();
 
@@ -58,7 +60,7 @@ export function Modal({ label, text, children, fieldId, buttons }: ModalProps) {
         width={Math.min(MAX_WIDTH, width - 2 * MARGIN)}
         maxHeight="100%"
         paddingX={2}
-        paddingTop={1}
+        paddingTop={startsAtTop ? 0 : 1}
         gap={1}
       >
         {text !== undefined && (

@@ -13,9 +13,18 @@ const NAMES: Partial<Record<string, string>> = {
   ),
 };
 
+/** What people call the languages that the library does not know. */
+const UNKNOWN_NAMES: Partial<Record<string, string>> = { svelte: "Svelte", astro: "Astro" };
+
 /** The language with this name, or null. */
 export function languageNamed(name: string): string | null {
   return NAMES[name.toLowerCase()] ?? findLanguage(name)?.id ?? null;
+}
+
+/** What people call the language of a file, or null. */
+export function languageName(fileName: string): string | null {
+  const known = findLanguageForFilename(fileName)?.name;
+  return known ?? UNKNOWN_NAMES[fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase()] ?? null;
 }
 
 export function languageOfFile(fileName: string): string {

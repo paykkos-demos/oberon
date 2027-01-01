@@ -215,6 +215,22 @@ Right-click a file or folder and choose **Rename**. A window shows the item and 
 - Only one item can be renamed at a time, and not the open folder itself.
 - Places that mention the old name, such as imports, are not changed.
 
+### Info
+
+Right-click a file or folder and choose **Info**. A window shows its icon, name and type, and:
+
+- **Location**: the folder it is in.
+- **Size**: for a folder, the sum of everything in it, also of hidden files. Large folders take a moment, and the numbers grow meanwhile.
+- **Contains**: how many files and folders are in a folder, at any depth.
+- **Dimensions**: the width and height of a picture.
+- **Points to**: the target of a link.
+- **Changed**, **Created** and **Permissions**. Windows only tells whether a file is read-only.
+
+Click **▸ Contributors** to see who committed to the file, or to anything in the folder, according to git: the number of commits and the date of the
+last one. The people with the most commits come first. Click it again to hide the list.
+
+**Info** is not offered while several items are selected. The window shows the item as it was when you opened it. **Close** closes it.
+
 Files with git changes have a color and the same letter as in [Version control](#version-control), and folders with such files a color and a •.
 That is about what is saved on the disk. Changes that you have not saved yet only show as ● on the tab.
 
@@ -430,7 +446,7 @@ themselves, so the menu shows Ctrl+O there.
 - AVIF pictures do not work on Linux. On Windows, they need the AV1 Video Extension from the Microsoft Store.
 - An open tab does not pick up changes made to its file by another program or the agent. Close and open it again to see them.
 - A file that cannot be read opens as an empty tab, which cannot be saved.
-- The entries of the file tree's context menu except New, Rename and Delete (Open, Move) only close the menu.
+- The entries of the file tree's context menu except New, Rename, Delete and Info (Open, Move) only close the menu.
 - While the tree has focus, a key used in the File or Edit menu also reaches the tree: Enter
   opens the item under the cursor, and Escape clears the selection.
 - The tree has no key for scrolling sideways.

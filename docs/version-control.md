@@ -7,6 +7,7 @@ selected, but there are no actions yet.
 |---|---|
 | `use-git-status.ts` | Reads the status again and again |
 | `git-status.ts`, `parse-status.ts` | Runs `git status`, and reads its output |
+| `read-contributors.ts` | Who committed to a file or folder, for the [info modal](file-tree.md#info) |
 | `use-git-errors.ts` | Shows a modal when git fails |
 | `watch-folder.ts` | Reports changes on disk |
 | `change-groups-store.ts` | Which groups are collapsed |

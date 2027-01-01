@@ -69,7 +69,7 @@ describe("editor store", () => {
 describe("menu stores", () => {
   for (const [name, useStore, open, count] of [
     ["menu bar", useMenuBarStore, () => useMenuBarStore.getState().openMenu(), 4],
-    ["context menu", useContextMenuStore, () => useContextMenuStore.getState().openMenu(["a"], { x: 1, y: 2 }), 5],
+    ["context menu", useContextMenuStore, () => useContextMenuStore.getState().openMenu(["a"], { x: 1, y: 2 }), 6],
   ] as const) {
     it(`wraps the ${name}'s highlight and resets it on close`, () => {
       open();

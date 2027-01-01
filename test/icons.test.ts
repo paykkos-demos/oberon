@@ -40,6 +40,14 @@ describe("icons", () => {
     expect(names.filter((name) => iconSourceForFile(name) === undefined)).toEqual([]);
   });
 
+  it("gives the picture the asked shape, whatever shape the SVG has", async () => {
+    for (const name of ["a.ts", "a.lock", "a.vue", "other"]) {
+      const image = await NativeImage.load(iconPng(iconNameForFile(name), 60, { aspect: 1.2 })!);
+      expect([name, image.width, image.height]).toEqual([name, 72, 60]);
+      image.dispose();
+    }
+  });
+
   it("draws a white line around file icons, but not around folders", async () => {
     /** The number of light pixels in an icon on black. The line is smoothed, so few are fully white. */
     const lightPixels = async (png: Uint8Array) => {

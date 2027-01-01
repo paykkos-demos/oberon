@@ -5,20 +5,20 @@ import { palette } from "./theme";
 import { NO_BARS, useScrollBoxBars } from "./use-scroll-box-bars";
 import { useVisibleRows } from "./use-visible-rows";
 
-const MAX_ROWS = 12;
+const DEFAULT_MAX_ROWS = 12;
 /** With a horizontal bar, one row and that bar. */
 const MIN_HEIGHT = 2;
 
 const ignoreSelect = () => {};
 
-/** A flat list of paths that scrolls in both directions. It only takes the height it needs. */
-export function PathList({ rows, width }: { rows: readonly string[]; width: number }) {
+/** A flat list of paths, or other lines of text, that scrolls in both directions. It only takes the height it needs. */
+export function PathList({ rows, width, maxRows = DEFAULT_MAX_ROWS }: { rows: readonly string[]; width: number; maxRows?: number }) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const bars = useScrollBoxBars(scrollRef);
   const { start, end } = useVisibleRows(scrollRef, rows.length);
 
   return (
-    <box height={Math.min(rows.length, MAX_ROWS) + 1} minHeight={MIN_HEIGHT} flexShrink={1}>
+    <box height={Math.min(rows.length, maxRows) + 1} minHeight={MIN_HEIGHT} flexShrink={1}>
       <ScrollArea {...bars} focused surface={palette.panel} onSelect={ignoreSelect}>
         <scrollbox
           ref={scrollRef}

@@ -65,6 +65,7 @@ Hover, drags and timers stay local to the component.
 | `file-tree/rename-store.ts` | The item to rename, the new name with its undo history, and why the last try failed |
 | `file-tree/new-item-store.ts` | The same for a new file or folder, and the folder it will be in |
 | `file-tree/delete-store.ts` | The items to delete, the list of everything in them, and why the last try failed |
+| `file-tree/info-store.ts` | The item whose details are shown, the details, and the sum of a folder so far |
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |

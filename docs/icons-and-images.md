@@ -34,8 +34,11 @@ are single-colored: `rasterize.ts` replaces the colors of the SVG with the one i
 - `own-icons.ts` holds the icons that `seti-ui` does not have, as SVG text. They need no file in
   the standalone apps. `iconPng` looks there first.
 
+`iconSourceForInfo` draws the large icon in the [info modal](file-tree.md#info), with the colors of the tree. The icon is as large as on a tab
+(`TAB_HEIGHT`) in a [higher picture](file-tree.md#info), and the folder has the same scale as on its tab. The file icons fill about as much of their canvas as the other tab icons, so they need no scale.
+
 Icons are drawn darker while a menu or tooltip is open, see
-[Dimming](architecture.md#dimming-behind-overlays).
+[Dimming](architecture.md#dimming-behind-overlays). An icon inside an overlay passes `brightness: 1` to stay bright.
 
 ### Redrawing after a resize
 

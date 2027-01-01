@@ -21,6 +21,11 @@ and the title around it.
 | `DeleteModal.tsx`, `delete-store.ts` | The modal that asks before deleting, and what would be deleted. Its list is `PathList` in `src/shared/` |
 | `list-contents.ts` | Lists items and everything in them |
 | `trash.ts` | The trash of each system |
+| `InfoModal.tsx`, `InfoHeader.tsx`, `info-store.ts` | The modal with the details of an item, its icon and name, and what is known so far |
+| `ContributorsSection.tsx` | The people who committed to the item, in the same modal |
+| `file-info.ts`, `file-type.ts` | Reads the details, and names the type |
+| `folder-size.ts`, `use-picture-size.ts` | What takes longer: adding up a folder, and the dimensions of a picture |
+| `info-details.ts`, `DetailRow.tsx` | The texts of the details, and one row of them. The modals for names use the row too |
 | `NameModal.tsx`, `name-store.ts` | What the modals and stores for names have in common |
 | `item-name.ts` | Which names are allowed |
 | `rename-on-disk.ts`, `create-on-disk.ts` | The rename itself, and creating a file or folder |
@@ -117,6 +122,31 @@ menu offers it for one or more rows, but not if the root is one of them.
 
 `src/index.tsx` sets the trash of the system with `setTrash`. Before that, and in tests, there is none, so **tests never put anything
 into the trash of the user**.
+
+## Info
+
+Info in the context menu shows the details of a single item, also of the root. `show` in the info store reads them once, so the modal does
+not follow later changes on the disk.
+
+- The modal never waits. `folderSize` reports its sum while it still counts, and closing the modal stops it. The dimensions of a picture
+  come later too.
+- Like the list for [deleting](#deleting), the sum is about the disk, not the tree: it has hidden files such as `.git`, and does not follow links.
+  It adds up the lengths of the files, which is not the space they take on the disk. What cannot be read is counted in a row of its own.
+- A link is described itself, with what it points to.
+- Only regular files are opened to read their dimensions. A pipe would wait forever.
+- Windows has no permissions like `rwxr-xr-x`. Node only reports whether a file is read-only there, so the modal says just that. Not tried on a real system yet.
+- `languageName` in `src/highlighting/` names the type of a file with code. Other files are named after their ending.
+
+The icon is the one of the row, as large as the [tab icons](icons-and-images.md#tab-icons). Pictures and texts start at whole rows, so a picture with
+an odd height can never be centered beside two rows of text. Therefore `InfoHeader` draws the icon into a picture of four rows, with an empty row
+above and below it. That row takes the place of the modal's own empty row at the top (`startsAtTop`).
+
+**Contributors** is folded whenever the modal opens, and git only runs once it is unfolded.
+
+- `readContributors` in `src/version-control/` counts the commits of one `git log`, without merges. For a file it uses `--follow`, so commits from before
+  a rename count. git cannot do that for folders. Folding the section or closing the modal ends git.
+- People are told apart by their name, because many have several addresses. A `.mailmap` file is used. Co-authors, who are only named in the text of a commit, are not counted.
+- In a low window, the list gets shorter before the details do.
 
 ## Following the active tab
 
