@@ -2,16 +2,19 @@ import { CodeEditorPanel } from "../editor/CodeEditorPanel";
 import { useEditorStore } from "../editor/editor-store";
 import { useTreeStore } from "../file-tree/tree-store";
 import { findDefinition } from "../language/find-definition";
+import type { ChangeKind } from "../version-control/parse-status";
+import { closeTab } from "./leave-files";
 import { openUrl } from "./open-url";
 
 interface EditorAreaProps {
   width: number;
   focused: boolean;
+  changeOf: (path: string) => ChangeKind | undefined;
   onSelect: () => void;
 }
 
 /** Connects the code editor to its store and the language server. */
-export function EditorArea({ width, focused, onSelect }: EditorAreaProps) {
+export function EditorArea({ width, focused, changeOf, onSelect }: EditorAreaProps) {
   const editor = useEditorStore();
   const root = useTreeStore((state) => state.root);
 
@@ -22,11 +25,12 @@ export function EditorArea({ width, focused, onSelect }: EditorAreaProps) {
       tabs={editor.tabs}
       activePath={editor.activePath}
       peekPath={editor.peekPath}
+      changeOf={changeOf}
       scrollOffsets={editor.scrollOffsets}
       carets={editor.carets}
       onActivate={editor.activate}
       onKeep={editor.keep}
-      onClose={editor.close}
+      onClose={closeTab}
       onContent={(content, carets) => {
         if (editor.activePath !== null) editor.setContent(editor.activePath, content, carets);
       }}

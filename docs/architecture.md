@@ -7,7 +7,7 @@ src/index.tsx                renderer, signals, shutdown
 └── app/App.tsx              active view, menu entries
     ├── menus/MenuBar        only on the code-tree view
     ├── app/WelcomeArea ── welcome/WelcomeView ── WelcomeScene, FolderRow, Button    chooses the folder
-    ├── app/Modals           the open modal, such as file-tree/RenameModal
+    ├── app/Modals           the open modal, such as file-tree/RenameModal or app/UnsavedModal
     ├── menus/ContextMenu    above the modals, for their text fields
     └── app/CodeTreeView     connects the stores to the panels
         ├── navigation/NavigationPanel ── NavigationTab
@@ -67,7 +67,9 @@ Hover, drags and timers stay local to the component.
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
-| `editor/editor-store.ts` | Open tabs with their text and undo history, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
+| `editor/editor-store.ts` | Open tabs with their text, the text on disk and the undo history, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
+| `editor/unsaved-store.ts` | The files with unsaved changes that the user is asked about, and what comes after the answer |
+| `editor/conflict-store.ts` | The files that another program has changed, before they are saved over |
 | `shared/modal-store.ts` | How many modals are open, and the text field of the open one |
 | `shared/error-store.ts` | The error shown in a modal |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
@@ -169,6 +171,7 @@ rest is dimmed, but only its buttons close it. A disabled button does nothing.
 - A modal with a text field passes its `id` as `fieldId`. That field then gets the keys and pasted text, also undo and the clipboard, and
   has the context menu of texts. Enter and Escape still do not close the modal.
 - `Modals` in `src/app/` decides which one is shown, never more than one. It closes open menus, because a modal can come up at any time.
+- The question about [unsaved changes](code-editor.md#leaving-unsaved-files) goes before all others, because quitting works while another modal is open.
 - For an error that the user should know about, call `showError` of `src/shared/error-store.ts`. The modal has only an OK button.
 
 ## Dimming behind overlays
@@ -249,6 +252,20 @@ These are the defaults of VS Code. `src/shared/undo-keys.ts` holds them.
 - The keys and the menu entries do the same. `stepHistory` in `src/app/undo.ts` chooses the text: the field of an open modal, the agent's input in agent mode,
   a search field while it gets the keys, and otherwise the active tab, also while the file tree has the focus.
 
+### Save keys
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Save | Cmd+S | Ctrl+S | Ctrl+S |
+| Save All | Option+Cmd+S | | Ctrl+K S |
+
+These are the defaults of VS Code, which has no key for Save All on Linux. `src/shared/save-keys.ts` holds them. On macOS, the keys with Ctrl work
+too, for the same reason as [undo](#undo-and-redo-keys).
+
+- They work wherever the focus is, and save the active tab also while agent mode hides it. An open menu or modal blocks them.
+- Ctrl+S once stopped the output of terminals. OpenTUI turns that off, so the key arrives.
+- `createSaveAllChord` handles the two keys of Windows. After Ctrl+K, the next key does nothing else.
+
 ### Clipboard keys
 
 | | macOS | Linux | Windows |
@@ -311,10 +328,16 @@ resize, `useRepaintAfterResize` bumps the repaint counter. See
 
 ## Shutdown
 
-Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT`, `SIGTERM` and `SIGHUP` all call `shutdown` in
-`src/index.tsx`. It unmounts React, destroys the renderer and waits for
+Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT` and `SIGTERM` all call `requestExit`, which asks first if there are
+[unsaved files](code-editor.md#leaving-unsaved-files). Cmd+Q does too, if the terminal passes it on, as the bundled one does. Then
+`shutdown` in `src/index.tsx` runs. It unmounts React, destroys the renderer and waits for
 `renderer.closed`, so the terminal is restored. Ctrl+C is not a quit key
 (`exitOnCtrlC: false`).
+
+- `SIGHUP` calls `shutdown` at once. It means that the window or tab of the terminal was closed, so nobody can answer a question and
+  **unsaved changes are lost**.
+- By default, OpenTUI ends the renderer at all these signals itself. `exitSignals` leaves out `SIGINT` and `SIGTERM`, so that the question
+  can still be drawn.
 
 ## Scrollbars
 

@@ -7,6 +7,7 @@ import type { TreeReveal } from "./selection-store";
 import { TreeRow } from "./TreeRow";
 import { useRevealRow } from "./use-reveal-row";
 import { useRowClicks, type RowActions } from "./use-row-clicks";
+import type { ChangeOf } from "../version-control/change-of-file";
 import { NO_BARS, useScrollBoxBars } from "../shared/use-scroll-box-bars";
 
 export interface FileTreeProps extends RowActions {
@@ -15,6 +16,8 @@ export interface FileTreeProps extends RowActions {
   selectedPaths: ReadonlySet<string>;
   cursorPath: string | null;
   revealed: TreeReveal | null;
+  /** What git says about a file or folder. */
+  changeOf: ChangeOf;
   focused: boolean;
   onSelect: () => void;
 }
@@ -25,6 +28,7 @@ export function FileTree({
   selectedPaths,
   cursorPath,
   revealed,
+  changeOf,
   focused,
   onSelect,
   ...actions
@@ -59,6 +63,7 @@ export function FileTree({
             <TreeRow
               key={entry.path}
               entry={entry}
+              change={changeOf(entry.path, entry.isDirectory)}
               background={surface}
               selected={selectedPaths.has(entry.path)}
               cursor={cursorPath === entry.path}

@@ -1,6 +1,7 @@
 import type { Definition, TextPosition } from "../language/find-definition";
 import type { Reveal, ScrollOffset } from "./editor-store";
 import type { EditorTab } from "./editor-tab";
+import type { ChangeKind } from "../version-control/parse-status";
 import type { CaretPosition, EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
 
 /** The id of the text element. */
@@ -12,6 +13,8 @@ export interface CodeEditorPanelProps {
   tabs: EditorTab[];
   activePath: string | null;
   peekPath: string | null;
+  /** What git says about a file. */
+  changeOf: (path: string) => ChangeKind | undefined;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
   onActivate: (path: string) => void;

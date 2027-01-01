@@ -5,6 +5,7 @@ import { DOUBLE_CLICK_MS } from "../shared/double-click";
 import { handPointer } from "../shared/mouse-pointer";
 import { useRepaintToken } from "../shared/repaint-store";
 import { tabColors } from "../shared/tab-colors";
+import { CHANGE_LOOKS } from "../version-control/change-looks";
 import { shortTabName, type TabBarTab } from "./tab-rows";
 
 const ICON_WIDTH = 2;
@@ -30,6 +31,7 @@ export function Tab({
   onClose,
 }: TabProps) {
   const [hovered, setHovered] = useState(false);
+  const [isCloseHovered, setCloseHovered] = useState(false);
 
   const lastClickRef = useRef(0);
 
@@ -43,6 +45,9 @@ export function Tab({
   };
 
   const colors = tabColors(active, hovered);
+  const look = tab.change && CHANGE_LOOKS[tab.change];
+  // As in VS Code, the dot only makes room for the × under the pointer.
+  const showsDot = tab.isUnsaved && !isCloseHovered;
   const source = iconSourceForFile(tab.path, 32, colors.background);
 
   return (
@@ -69,23 +74,34 @@ export function Tab({
         flexShrink={0}
       />
       <text
-        fg={colors.foreground}
+        fg={look?.color ?? colors.foreground}
         wrapMode="none"
         flexShrink={0}
-        attributes={(active ? TextAttributes.BOLD : 0) | (peek ? TextAttributes.ITALIC : 0)}
+        attributes={
+          (active ? TextAttributes.BOLD : 0) |
+          (peek ? TextAttributes.ITALIC : 0) |
+          (tab.change === "deleted" ? TextAttributes.STRIKETHROUGH : 0)
+        }
       >
         {shortTabName(tab.name)}
       </text>
+      {look && (
+        <text fg={look.color} flexShrink={0}>
+          {look.letter}
+        </text>
+      )}
       <text
         fg={colors.foreground}
         flexShrink={0}
+        onMouseOver={() => setCloseHovered(true)}
+        onMouseOut={() => setCloseHovered(false)}
         onMouseUp={(e) => {
           if (!hovered) return;
           onClose(tab.path);
           e.stopPropagation();
         }}
       >
-        {hovered ? "×" : " "}
+        {showsDot ? "●" : hovered ? "×" : " "}
       </text>
     </box>
   );

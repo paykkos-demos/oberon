@@ -12,13 +12,15 @@ selected, but there are no actions yet.
 | `change-groups-store.ts` | Which groups are collapsed |
 | `change-selection.ts` | The selected files, and what a click or key does to them |
 | `change-rows.ts` | Builds the flat list of rows |
+| `change-looks.ts` | The letter and color of each kind of change |
+| `change-of-file.ts` | Finds the change of a file, or the most important one in a folder, for the [tabs of the code editor](code-editor.md#marks-on-a-tab) and the [file tree](file-tree.md#git-changes) |
 | `ChangesView.tsx`, `GroupRow.tsx`, `FileRow.tsx` | The view and its two kinds of rows |
 
 ## Git status
 
 `useGitStatus` gives `CodeTreeView` the branch and the changed files. The branch goes to the
 [status bar](architecture.md#status-bar), the number of files to the
-[tab](navigation-panel.md#counts), and the files to `ChangesView`.
+[tab](navigation-panel.md#counts), and the files to `ChangesView`, the file tree and the tabs of the code editor.
 
 - `readGitStatus` gets everything from one `git status`. With `-z`, git gives paths as they are, also
   with spaces and accents. Without a branch, the short id of the commit takes its place. If the open

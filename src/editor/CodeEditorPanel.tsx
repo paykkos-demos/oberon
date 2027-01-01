@@ -5,6 +5,7 @@ import { CONTENT_MARGIN } from "../shared/layout";
 import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import { EDITOR_TEXT_ID, type CodeEditorPanelProps } from "./editor-panel-props";
+import { isUnsaved } from "./editor-tab";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
@@ -113,7 +114,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       <TabBar
         width={width - BORDER_WIDTH - 2 * CONTENT_MARGIN}
         focused={focused}
-        tabs={tabs}
+        tabs={tabs.map((tab) => ({ path: tab.path, name: tab.name, isUnsaved: isUnsaved(tab), change: props.changeOf(tab.path) }))}
         activePath={activePath}
         peekPath={props.peekPath}
         onActivate={props.onActivate}

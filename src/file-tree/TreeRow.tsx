@@ -4,13 +4,18 @@ import { handPointer } from "../shared/mouse-pointer";
 import { isPrimaryClick } from "../shared/primary-modifier";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
+import { CHANGE_LOOKS } from "../version-control/change-looks";
+import type { ChangeKind } from "../version-control/parse-status";
 import type { TreeEntry } from "./read-directory";
 import { GAP, ICON_WIDTH, INDENT, INDICATOR_WIDTH } from "./row-layout";
 
 const ICON_HEIGHT = 1;
+/** Stands for changes in a folder. Smaller than the dot for unsaved changes on a tab. */
+const FOLDER_MARK = "•";
 
 interface TreeRowProps {
   entry: TreeEntry;
+  change: ChangeKind | undefined;
   background: string;
   selected: boolean;
   cursor: boolean;
@@ -22,6 +27,7 @@ interface TreeRowProps {
 
 export function TreeRow({
   entry,
+  change,
   background,
   selected,
   cursor,
@@ -34,11 +40,10 @@ export function TreeRow({
 
   const surface = selected ? palette.surfaceHover : background;
 
-  const nameColor = cursor
-    ? palette.accent
-    : entry.ignored
-      ? palette.muted
-      : palette.text;
+  const look = change && CHANGE_LOOKS[change];
+  // The background already marks a selected row, such as that of the active tab, so its name can keep the color of git.
+  const nameColor =
+    cursor && !(look && selected) ? palette.accent : (look?.color ?? (entry.ignored ? palette.muted : palette.text));
   const indicatorColor = cursor ? palette.accent : palette.text;
 
   const source = entry.isDirectory
@@ -80,12 +85,17 @@ export function TreeRow({
       <text
         fg={nameColor}
         minWidth={Bun.stringWidth(entry.name)}
-        flexGrow={1}
+        flexGrow={look ? 0 : 1}
         flexShrink={0}
         wrapMode="none"
       >
         {entry.name}
       </text>
+      {look && (
+        <text fg={look.color} flexShrink={0} selectable={false}>
+          {entry.isDirectory ? FOLDER_MARK : look.letter}
+        </text>
+      )}
     </box>
   );
 }

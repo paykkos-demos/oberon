@@ -58,6 +58,7 @@ describe("FileTree", () => {
             cursorPath={cursorPath}
             onEmptyClick={() => {}}
             revealed={null}
+            changeOf={() => undefined}
             focused={focused}
             onToggle={noop}
             onOpen={noop}

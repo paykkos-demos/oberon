@@ -1,12 +1,13 @@
 import { create } from "zustand";
 import { primaryKeyName, primaryName } from "../shared/primary-modifier";
 import type { TextCommand } from "../shared/clipboard-keys";
+import { saveAllKeyName } from "../shared/save-keys";
 import { redoKeyName } from "../shared/undo-keys";
 import { clampHighlight, wrapHighlight } from "./highlight";
 import type { MenuEntry } from "./menu-width";
 import { TEXT_MENU_ITEMS } from "./text-menu-items";
 
-export type MenuItemId = "open-folder" | "exit" | "undo" | "redo" | TextCommand;
+export type MenuItemId = "open-folder" | "save" | "save-all" | "exit" | "undo" | "redo" | TextCommand;
 
 export interface MenuItem extends MenuEntry {
   id: MenuItemId;
@@ -16,6 +17,8 @@ export interface MenuItem extends MenuEntry {
 export const MENUS = {
   File: [
     { id: "open-folder", label: "Open Folder", keys: `${primaryKeyName()}+O` },
+    { id: "save", label: "Save", keys: `${primaryKeyName()}+S` },
+    { id: "save-all", label: "Save All", keys: saveAllKeyName() },
     { id: "exit", label: "Exit", keys: `${primaryName()}+W` },
   ],
   Edit: [

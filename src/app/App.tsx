@@ -6,8 +6,10 @@ import { isTextCommand } from "../menus/text-menu-items";
 import { APP_MARGIN, AppMargin } from "../shared/app-area";
 import { palette } from "../shared/theme";
 import { CodeTreeView } from "./CodeTreeView";
+import { requestExit } from "./leave-files";
 import { Modals } from "./Modals";
 import { openFolderFromPicker } from "./open-folder";
+import { saveActiveTab, saveAllTabs } from "./save-files";
 import { runTextCommand } from "./text-commands";
 import { stepHistory } from "./undo";
 import { useAppKeys } from "./use-app-keys";
@@ -29,7 +31,9 @@ export function App({ onExit }: AppProps) {
   const handleMenuItem = (id: MenuItemId): boolean => {
     if (isTextCommand(id)) return runTextCommand(renderer, id);
     if (id === "open-folder") void openFolderFromPicker();
-    else if (id === "exit") onExit();
+    else if (id === "save") saveActiveTab();
+    else if (id === "save-all") saveAllTabs();
+    else if (id === "exit") requestExit(onExit);
     else stepHistory(id);
     return true;
   };

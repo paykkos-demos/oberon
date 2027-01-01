@@ -69,7 +69,7 @@ export function Modal({ label, text, children, fieldId, buttons }: ModalProps) {
           </box>
         )}
         {children}
-        <box flexDirection="row" flexShrink={0} justifyContent="flex-end" gap={1}>
+        <box flexDirection="row" flexShrink={0} flexWrap="wrap" justifyContent="flex-end" gap={1}>
           {buttons.map((button) => (
             <Button key={button.label} {...button} />
           ))}

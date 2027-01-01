@@ -1,6 +1,7 @@
 import type { KeyEvent } from "@opentui/core";
 import { textCommandForKey } from "../shared/clipboard-keys";
 import { isPrimaryKey, isQuitKey } from "../shared/primary-modifier";
+import { saveCommandForKey } from "../shared/save-keys";
 import { undoStepForKey } from "../shared/undo-keys";
 import type { MenuItemId } from "./menu-bar-store";
 
@@ -11,5 +12,5 @@ export function menuItemForKey(
 ): MenuItemId | null {
   if (isQuitKey(key, isMac)) return "exit";
   if (key.name === "o" && !key.shift && isPrimaryKey(key, isMac)) return "open-folder";
-  return undoStepForKey(key, isMac) ?? textCommandForKey(key, isMac);
+  return saveCommandForKey(key, isMac) ?? undoStepForKey(key, isMac) ?? textCommandForKey(key, isMac);
 }

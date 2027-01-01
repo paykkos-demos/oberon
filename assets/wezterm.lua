@@ -44,9 +44,11 @@ config.keys = {
   { key = '0', mods = primary, action = act.ResetFontSize },
 }
 if mac then
-  table.insert(config.keys, { key = 'q', mods = 'CMD', action = act.QuitApplication })
+  table.insert(config.keys, { key = 'q', mods = 'CMD', action = act.SendString '\x1b[113;9u' })
   table.insert(config.keys, { key = 'w', mods = 'CMD', action = act.SendString '\x1b[119;9u' })
   table.insert(config.keys, { key = 'o', mods = 'CMD', action = act.SendString '\x1b[111;9u' })
+  table.insert(config.keys, { key = 's', mods = 'CMD', action = act.SendString '\x1b[115;9u' })
+  table.insert(config.keys, { key = 'phys:S', mods = 'CMD|OPT', action = act.SendString '\x1b[115;11u' })
   table.insert(config.keys, { key = 'x', mods = 'CMD', action = act.SendString '\x1b[120;9u' })
   table.insert(config.keys, { key = 'c', mods = 'CMD', action = act.SendString '\x1b[99;9u' })
   table.insert(config.keys, { key = 'a', mods = 'CMD', action = act.SendString '\x1b[97;9u' })
