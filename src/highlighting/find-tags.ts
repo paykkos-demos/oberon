@@ -1,15 +1,18 @@
 import { tagSyntax } from "./languages";
 import { scanMarkup } from "./scan-markup";
 import { ScriptScanner } from "./scan-script";
+import { TemplateScanner } from "./scan-template";
 import type { TagName } from "./tags";
 
 /** The names of all tags in the source, in order. */
 export function findTags(source: string, language: string): TagName[] {
   switch (tagSyntax(language)) {
     case "script":
-      return new ScriptScanner(source, true).tags;
+      return new ScriptScanner(source, true).scan().tags;
     case "markup":
       return scanMarkup(source, language).tags;
+    case "template":
+      return new TemplateScanner(source, language === "mdx").scan().tags;
     case null:
       return [];
   }

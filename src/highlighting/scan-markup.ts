@@ -1,123 +1,82 @@
 import { embeddedLanguage } from "./embedded-language";
-import { addText, type Part } from "./parts";
-import { endOfQuoted, isComponent, pairTags, type TagName } from "./tags";
+import type { Markup } from "./markup";
+import { addText } from "./parts";
+import { AttributeScanner } from "./scan-attributes";
+import { endOfRaw, isComponent, isVoid, pairTags, type TagName } from "./tags";
 
 const COMMENT = /<!--[\s\S]*?(?:-->|$(?![\s\S]))/y;
 const CDATA = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$(?![\s\S]))/y;
 const TAG_START = /(<\/?|<\?|<!)([A-Za-z_][\w.:-]*)/y;
-const TAG_END = /[/?]?>/y;
-const ATTRIBUTE = /[^\s=<>"']+?(?=[\s=<>"']|[/?]>|$(?![\s\S]))/y;
-const UNQUOTED = /[^\s"'<>]+/y;
-const EXPRESSION = /\{\{([\s\S]*?)\}\}/y;
-const VOID = /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i;
 /** Elements whose content has no tags. */
 const RAW = /^(?:script|style|textarea|title)$/i;
+const RAW_IN_COMPONENTS = /^(?:script|style)$/;
 
-export interface Markup {
-  parts: Part[];
-  tags: TagName[];
-  /** Code in another language, such as that of a `<script>`. */
-  embedded: Array<{ start: number; end: number; language: string }>;
-}
+class MarkupScanner extends AttributeScanner {
+  private readonly open: TagName[] = [];
 
-/** Finds the tags of HTML, XML or Vue. */
-export function scanMarkup(source: string, language: string): Markup {
-  const parts: Part[] = [];
-  const tags: TagName[] = [];
-  const embedded: Markup["embedded"] = [];
-  const open: TagName[] = [];
-  const isXml = language === "xml";
-  const isVue = language === "vue";
-  const keyOf = (name: string) => (language === "html" ? name.toLowerCase() : name);
-  let index = 0;
+  scan(): this {
+    while (this.index < this.source.length) this.readContent();
+    return this;
+  }
 
-  const match = (pattern: RegExp) => {
-    pattern.lastIndex = index;
-    return pattern.exec(source);
-  };
-  const add = (type: string, end: number) => {
-    if (end > index) parts.push({ start: index, end, type });
-    index = end;
-  };
-
-  /** Reads up to the end of the tag, which it returns. It is empty if the next tag starts before. */
-  const readAttributes = (): string => {
-    let isValue = false;
-    while (index < source.length) {
-      const char = source[index];
-      const end = match(TAG_END)?.[0];
-      if (char === "<") return "";
-      if (end) {
-        add("punctuation", index + end.length);
-        return end;
-      }
-      if (/\s/.test(char)) {
-        index++;
-        continue;
-      }
-      if (char === '"' || char === "'") add("string", endOfQuoted(source, index));
-      else if (char === "=") add("operator", index + 1);
-      else if (isValue) add("string", index + (match(UNQUOTED)?.[0].length ?? 1));
-      else add("attribute", index + (match(ATTRIBUTE)?.[0].length ?? 1));
-      isValue = char === "=";
-    }
-    return "";
-  };
+  private readContent(): void {
+    const { source, index } = this;
+    const special = this.match(COMMENT) ?? this.match(CDATA);
+    if (special) return this.add(special[0].startsWith("<!--") ? "comment" : "string", index + special[0].length);
+    const tag = this.match(TAG_START);
+    if (tag) return this.readTag(tag[1], tag[2]);
+    if (this.readExpression()) return;
+    let end = index + 1;
+    while (end < source.length && source[end] !== "<" && !this.startsExpression(end)) end++;
+    addText(this.parts, source, index, end);
+    this.index = end;
+  }
 
   /** Skips the content of an element that has no tags inside. */
-  const readRaw = (name: string, tagText: string) => {
-    const end = source.slice(index).search(new RegExp(`</${name}(?![\\w-])`, "i"));
-    const bodyEnd = end === -1 ? source.length : index + end;
-    const inner = embeddedLanguage(name, tagText);
-    if (inner) embedded.push({ start: index, end: bodyEnd, language: inner });
-    else addText(parts, source, index, bodyEnd);
-    index = bodyEnd;
-  };
+  private readRaw(name: string, tagText: string): void {
+    const end = endOfRaw(this.source, this.index, name);
+    const language = embeddedLanguage(name, tagText);
+    if (language) this.embedded.push({ start: this.index, end, language, element: name });
+    else addText(this.parts, this.source, this.index, end);
+    this.index = end;
+  }
 
-  const close = (tag: TagName) => {
-    const at = open.findLastIndex(({ name }) => keyOf(name) === keyOf(tag.name));
+  private close(tag: TagName): void {
+    const keyOf = ({ name }: TagName) => (this.language === "html" ? name.toLowerCase() : name);
+    const at = this.open.findLastIndex((each) => keyOf(each) === keyOf(tag));
     if (at === -1) return;
-    pairTags(open[at], tag);
+    pairTags(this.open[at], tag);
     // Elements such as `<li>` may have no closing tag.
-    open.length = at;
-  };
+    this.open.length = at;
+  }
 
-  const readTag = (start: string, name: string) => {
-    const from = index;
-    add("punctuation", index + start.length);
+  private readTag(start: string, name: string): void {
+    const from = this.index;
+    this.add("punctuation", from + start.length);
     if (start === "<!" || start === "<?") {
-      add("keyword", index + name.length);
-      readAttributes();
+      this.add("keyword", this.index + name.length);
+      this.readAttributes();
       return;
     }
-    const tag: TagName = { name, start: index, end: index + name.length, partner: null };
-    tags.push(tag);
-    add(!isXml && isComponent(name) && isVue ? "component" : "tag", tag.end);
-    const end = readAttributes();
-    if (start === "</") close(tag);
-    else if (end !== "/>" && (isXml || !VOID.test(name))) {
-      open.push(tag);
-      if (!isXml && RAW.test(name) && end === ">") readRaw(name, source.slice(from, index));
-    }
-  };
-
-  while (index < source.length) {
-    const special = match(COMMENT) ?? match(CDATA);
-    const tag = special ? null : match(TAG_START);
-    const expression = isVue && !special && !tag ? match(EXPRESSION) : null;
-    if (special) add(special[0].startsWith("<!--") ? "comment" : "string", index + special[0].length);
-    else if (tag) readTag(tag[1], tag[2]);
-    else if (expression) {
-      add("operator", index + 2);
-      embedded.push({ start: index, end: index + expression[1].length, language: "typescript" });
-      index += expression[1].length;
-      add("operator", index + 2);
-    } else {
-      let end = index + 1;
-      while (end < source.length && source[end] !== "<" && !(isVue && source.startsWith("{{", end))) end++;
-      addText(parts, source, index, end);
-      index = end;
-    }
+    const isInComponentFile = this.isVue || this.isSvelte;
+    const tag: TagName = { name, start: this.index, end: this.index + name.length, partner: null };
+    this.tags.push(tag);
+    this.events.push({ type: start === "</" ? "close" : "open", tag });
+    this.add(isInComponentFile && isComponent(name) ? "component" : "tag", tag.end);
+    const end = this.readAttributes();
+    if (start === "</") return this.close(tag);
+    this.events.push({ type: "children", tag });
+    if (end === "/>" || (!this.isXml && isVoid(name))) return;
+    this.open.push(tag);
+    const tagText = this.source.slice(from, this.index);
+    // Vue's templates can be in another language, such as Pug.
+    const isOtherTemplate = this.isVue && name === "template" && /\slang\s*=\s*["']?(?!html)\w/.test(tagText);
+    const isRaw = (isInComponentFile ? RAW_IN_COMPONENTS : RAW).test(name) || isOtherTemplate;
+    if (!this.isXml && isRaw && end === ">") this.readRaw(name, tagText);
   }
-  return { parts, tags, embedded };
+}
+
+/** Finds the tags of HTML, XML, Vue or Svelte, and the code inside. */
+export function scanMarkup(source: string, language: string): Markup {
+  return new MarkupScanner(source, language).scan();
 }

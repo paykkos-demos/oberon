@@ -1,13 +1,14 @@
 import { useRef, type RefObject } from "react";
 import type { MouseEvent, SyntaxStyle } from "@opentui/core";
 import { rangesInTags } from "../highlighting/find-tags";
-import { languageId } from "../language/code-files";
+import { hasDefinitions } from "../language/component-files";
 import type { Definition, TextPosition } from "../language/find-definition";
+import { offsetOf } from "../language/text-offsets";
 import { isPrimaryClick } from "../shared/primary-modifier";
 import { useLatest } from "../shared/use-latest";
 import { showLink } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
-import { offsetOf, spanOf, textPositionAt } from "./text-positions";
+import { spanOf, textPositionAt } from "./text-positions";
 import { useLinkKeys } from "./use-link-keys";
 import { useModifierReports } from "./use-modifier-reports";
 
@@ -90,7 +91,7 @@ export function useDefinitionLinks(options: DefinitionLinksOptions) {
   };
 
   const onMouse = (event: MouseEvent) => {
-    if (path === null || languageId(path) === undefined || event.type === "out" || event.type === "scroll") {
+    if (path === null || !hasDefinitions(path) || event.type === "out" || event.type === "scroll") {
       leave();
       return;
     }

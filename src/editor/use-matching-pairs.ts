@@ -5,7 +5,8 @@ import type { TagName } from "../highlighting/tags";
 import { useLatest } from "../shared/use-latest";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { bracketFinder, bracketPairAtCaret, tagPairAt, type PairPart } from "./matching-pairs";
-import { caretPosition, offsetOf, spanOf, textPositionAt } from "./text-positions";
+import { offsetOf } from "../language/text-offsets";
+import { caretPosition, spanOf, textPositionAt } from "./text-positions";
 import type { PaintedText } from "./use-highlighting";
 
 const PAIR_REF = 2;

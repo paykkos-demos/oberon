@@ -336,10 +336,12 @@ once the pointer moves. Ctrl+click works on macOS too. For that, enable in iTerm
 
 ### Go to definition
 
-In TypeScript and JavaScript files, including JSX, hold Ctrl, or Cmd on macOS, and point at a function,
+In TypeScript and JavaScript files, including JSX, and in Vue, Svelte, Astro and MDX files, hold Ctrl, or Cmd on macOS, and point at a function,
 component, type, variable or import. If Oberon knows where it is defined, it is underlined.
 A click then opens that file in a peek tab, or switches to its tab, and puts the caret on the
 definition. The first time takes a moment.
+
+This also works in the templates of components, and on the name of a component, which opens its file.
 
 For packages, this is usually the file that describes their types (`.d.ts`).
 

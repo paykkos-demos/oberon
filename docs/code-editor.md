@@ -266,7 +266,7 @@ A repaint runs 150 ms after the last edit and covers the whole text. See
 "Ctrl" here also means Cmd on macOS, see [Cmd and Ctrl](architecture.md#cmd-and-ctrl).
 
 `findLinks` in `src/highlighting/find-links.ts` finds the addresses in a line. Only
-`http`, `https` and `mailto` count, and only in Markdown files (`hasLinks`). The painter
+`http`, `https` and `mailto` count, and only in Markdown and MDX files (`hasLinks`). The painter
 gives them the `markup.link.url` style on top of the syntax colors.
 
 `useLinks` tracks the link under the pointer and whether Ctrl is held. The link gets the
@@ -305,7 +305,7 @@ tag on its own, such as `<br>`, is highlighted alone. `findTags` finds the names
 
 ## Go to definition
 
-In TypeScript and JavaScript files (`languageId` in `src/language/code-files.ts`), Ctrl
+In TypeScript, JavaScript, Vue, Svelte, Astro and MDX files (`hasDefinitions` in `src/language/component-files.ts`), Ctrl
 underlines the name under the pointer if it has a definition, and Ctrl+click opens it. See
 [Language server](language-server.md) for where the answer comes from.
 

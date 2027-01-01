@@ -1,6 +1,7 @@
-import { findLanguage, type TokenLine } from "ts-syntax-highlighter";
+import type { TokenLine } from "ts-syntax-highlighter";
 import type { BracketPairs } from "./find-brackets";
 import { findTags } from "./find-tags";
+import { isMarkdown } from "./languages";
 import { commentFolds, headingFolds, indentFolds } from "./line-folds";
 
 /** A block that can be folded. Its first line stays visible, and those after it up to `end` are hidden. */
@@ -54,7 +55,7 @@ export function findFolds(source: string, tokenLines: TokenLine[], brackets: Bra
   };
 
   comments.forEach(add);
-  if (findLanguage(language)?.id === "markdown") headingFolds(lines).forEach(add);
+  if (isMarkdown(language)) headingFolds(lines).forEach(add);
   for (const [open, close] of brackets) if (open < close) addPair(open, close, close + 1);
   for (const { start, partner } of findTags(source, language)) {
     if (partner && partner.start > start) addPair(start, partner.start, source.indexOf(">", partner.end) + 1 || partner.end);

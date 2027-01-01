@@ -22,3 +22,13 @@ export function endOfQuoted(source: string, index: number): number {
   const lineEnd = source.indexOf("\n", index);
   return lineEnd === -1 ? source.length : lineEnd;
 }
+
+/** Elements of HTML that have no content. */
+export const isVoid = (name: string) =>
+  /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i.test(name);
+
+/** The start of the closing tag after `index`, or the end of the source. */
+export function endOfRaw(source: string, index: number, name: string): number {
+  const end = source.slice(index).search(new RegExp(`</${name}(?![\\w-])`, "i"));
+  return end === -1 ? source.length : index + end;
+}
