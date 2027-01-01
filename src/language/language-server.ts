@@ -18,7 +18,13 @@ interface Message {
 const CAPABILITIES = {
   general: { positionEncodings: ["utf-16"] },
   workspace: { configuration: true },
-  textDocument: { definition: { linkSupport: true } },
+  textDocument: {
+    definition: { linkSupport: true },
+    completion: {
+      completionItem: { labelDetailsSupport: true, resolveSupport: { properties: ["additionalTextEdits"] } },
+      completionList: { itemDefaults: ["editRange"] },
+    },
+  },
 };
 
 const SETTINGS: Partial<Record<string, object>> = {

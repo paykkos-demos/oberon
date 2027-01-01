@@ -8,6 +8,7 @@ import { generateVue } from "./generate-vue";
 import type { GeneratedCode } from "./generated-code";
 import type { OpenFile } from "./language-server";
 import { aliasedPaths } from "./path-aliases";
+import { withRunes } from "./rune-modules";
 
 const GENERATORS: Partial<Record<string, (source: string) => GeneratedCode[]>> = {
   ".vue": (source) => [generateVue(source)],
@@ -49,7 +50,7 @@ export class ComponentFiles {
     const files = [...open, ...closed.filter((file) => file !== null)];
     const components = new Set(files.map(({ path }) => path).filter(generatorOf));
     for (const path of this.generated.keys()) if (!components.has(path)) this.generated.delete(path);
-    return files.flatMap((file) => this.generate(file)?.map(({ path, code }) => ({ path, content: code.text })) ?? [file]);
+    return files.flatMap((file) => this.generate(file)?.map(({ path, code }) => ({ path, content: code.text })) ?? [withRunes(file)]);
   }
 
   /** Remembers the components that a file imports. Returns whether there are new ones. */
@@ -71,6 +72,15 @@ export class ComponentFiles {
   toGenerated(path: string, offset: number): { file: GeneratedFile; offset: number } | null {
     for (const file of this.generated.get(path)?.files ?? []) {
       const at = file.code.toGenerated(offset);
+      if (at !== null) return { file, offset: at };
+    }
+    return null;
+  }
+
+  /** Like `toGenerated`, but for the caret. */
+  caretToGenerated(path: string, caret: number): { file: GeneratedFile; offset: number } | null {
+    for (const file of this.generated.get(path)?.files ?? []) {
+      const at = file.code.caretToGenerated(caret);
       if (at !== null) return { file, offset: at };
     }
     return null;

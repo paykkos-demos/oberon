@@ -2,16 +2,22 @@ import type { MarkupEvent } from "../highlighting/markup";
 import { scanMarkup } from "../highlighting/scan-markup";
 import { isComponent, type TagName } from "../highlighting/tags";
 import { addScripts, topLevelMatches } from "./code-text";
+import { declaredNames } from "./declared-names";
 import { GeneratedCode } from "./generated-code";
 
 const HELPERS = `
 declare function __store<T>(store: T): T extends { subscribe(run: (value: infer V) => any, ...rest: any[]): any } ? V : any;
 declare function __each<T>(items: Iterable<T> | ArrayLike<T> | null | undefined): T[];
+type __Stores<T> = {
+  [K in keyof T as 0 extends 1 & T[K] ? never : T[K] extends { subscribe(run: any, ...rest: any[]): any } ? \`$\${K & string}\` : never]: T[K]
+};
+declare function __stores<T>(names: T): __Stores<T>;
 type __Svelte = typeof import("svelte");
 export default {} as any;
 `;
 /** A store such as `$count`, and a declaration such as `$: double = count * 2`. */
 const DOLLAR = /(?<![\w$.])\$(?:([A-Za-z_][\w$]*)|:\s*([A-Za-z_$][\w$]*)(?=\s*=[^=>]))/g;
+/** A name that no script declares is one of these too, which is still being typed. */
 const RUNES = /^(?:state|derived|effect|props|bindable|inspect|host)$/;
 /** Directives whose name is that of a variable. */
 const NAMED_DIRECTIVE = /^(?:use|transition|in|out|animate):([\w$.]+)/;
@@ -22,6 +28,8 @@ class SvelteGenerator {
   private readonly code: GeneratedCode;
   /** The code of the `{#await}` blocks around, for the type of `{:then value}`. */
   private readonly promises: string[] = [];
+  /** What the scripts declare, which a store such as `$count` has to be one of. */
+  private names = new Set<string>();
   private slotNames: Array<{ start: number; end: number }> = [];
 
   constructor(private readonly source: string) {
@@ -31,8 +39,12 @@ class SvelteGenerator {
   generate(): GeneratedCode {
     const { code } = this;
     const markup = scanMarkup(this.source, "svelte");
+    const scripts = markup.embedded.filter(({ element }) => element === "script");
+    this.names = declaredNames(scripts.map(({ start, end }) => this.source.slice(start, end)).join("\n"));
     addScripts(code, markup, (start, end) => this.copy(start, end));
-    code.add("{");
+    code.add(`{__stores({ ${[...this.names].join(", ")} }).`);
+    code.membersAt = code.text.length;
+    code.add("__member;\n");
     for (const event of markup.events) this.addEvent(event);
     return code.add("}").add(HELPERS);
   }
@@ -41,7 +53,7 @@ class SvelteGenerator {
     this.code.copyReplaced(start, end, DOLLAR, ([text, store, declared], at) => {
       const nameEnd = at + text.length;
       if (declared) this.code.add("let ").copy(nameEnd - declared.length, nameEnd);
-      else if (RUNES.test(store)) this.code.copy(at, nameEnd);
+      else if (RUNES.test(store) || !this.names.has(store)) this.code.copy(at, nameEnd);
       else this.code.add("__store(").copyAs(store, at, nameEnd).add(")");
     });
     return this.code;

@@ -20,7 +20,7 @@
   and shutdown.
 - `docs/welcome-screen.md` — the first screen, choosing a folder, the recent folders and the `.oberon` folder.
 - `docs/code-editor.md` — tabs, saving, caret-independent scrolling, the scrollbars, the
-  line-number gutter and folding.
+  line-number gutter, folding and the suggestions.
 - `docs/pictures.md` — tabs with pictures: the formats, zoom and scrolling, and SVG files as text.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
 - `docs/search.md` — searching the text of all files, the search fields and the results.
@@ -29,7 +29,7 @@
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
 - `docs/syntax-highlighting.md` — tokens, styles and the Markdown corrections.
-- `docs/language-server.md` — the TypeScript server behind go to definition.
+- `docs/language-server.md` — the TypeScript server behind go to definition and suggestions.
 - `docs/icons-and-images.md` — file icons and the welcome scene.
 - `docs/user-guide.md` — what the app does for its user, and its current limits.
 - `docs/standalone-apps.md` — building the apps for each platform, their terminal, and embedded files.
@@ -70,6 +70,7 @@ feature under `src/`: `agent`, `app`, `editor`, `file-tree`, `highlighting`, `ic
 - Menus are overlays, not panels. Opening, using or closing one never changes focus.
 - While a menu is open, it owns the keyboard.
 - Every overlay calls `useOverlay`, so that the rest of the app is dimmed.
+- The list of suggestions in the code editor is no menu or overlay: typing goes on, so it neither dims the app nor owns the keyboard.
 - A modal is an overlay that only its own buttons close. Use `Modal` from `src/shared/`, and show it in `Modals`.
 
 ### Colors and hover

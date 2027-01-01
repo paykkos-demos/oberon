@@ -1,4 +1,4 @@
-import type { MouseEvent, Selection } from "@opentui/core";
+import type { KeyEvent, MouseEvent, Selection } from "@opentui/core";
 import { extend } from "@opentui/react";
 import { FoldingEditor } from "./FoldingEditor";
 import { SidewaysDrag } from "./sideways-drag";
@@ -6,7 +6,18 @@ import { scrollOnce, wheelDirection } from "./wheel";
 
 export class IndependentScrollEditor extends FoldingEditor {
   selectionLocked = false;
+  /** Gets every key before the text does. It keeps the key by returning true. */
+  onKeyBefore: ((key: KeyEvent) => boolean) | null = null;
+  /** Called after a key that the text has used. */
+  onKeyAfter: (() => void) | null = null;
   private readonly _sidewaysDrag = new SidewaysDrag();
+
+  handleKeyPress(key: KeyEvent): boolean {
+    if (this.onKeyBefore?.(key)) return true;
+    const handled = super.handleKeyPress(key);
+    if (handled) this.onKeyAfter?.();
+    return handled;
+  }
 
   onSelectionChanged(selection: Selection | null): boolean {
     if (this.selectionLocked) return this.hasSelection();

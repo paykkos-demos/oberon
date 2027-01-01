@@ -6,9 +6,15 @@ interface Segment {
   sourceEnd: number;
 }
 
+const isExact = ({ start, end, sourceStart, sourceEnd }: Segment) => end - start === sourceEnd - sourceStart;
+
 /** TypeScript that stands for a file the language server does not understand, and where its pieces come from. */
 export class GeneratedCode {
   text = "";
+  /** Right behind the dot of an expression whose members the template can use by their names, as in Vue. */
+  membersAt: number | null = null;
+  /** Names of the template that the code declares as if they were such members. They may not exist. */
+  guessedNames: readonly string[] = [];
   private readonly segments: Segment[] = [];
 
   constructor(readonly source: string) {}
@@ -53,8 +59,27 @@ export class GeneratedCode {
     const segment = this.segments.find((each) => start >= each.start && start < each.end);
     if (!segment) return null;
     const { sourceStart, sourceEnd } = segment;
-    if (sourceEnd - sourceStart !== segment.end - segment.start) return { start: sourceStart, end: sourceEnd };
+    if (!isExact(segment)) return { start: sourceStart, end: sourceEnd };
     const from = sourceStart + start - segment.start;
     return { start: from, end: Math.min(sourceEnd, from + end - start) };
+  }
+
+  /** Like `toGenerated`, but for a caret. That is between two characters, so it also belongs to a piece that ends there. */
+  caretToGenerated(offset: number): number | null {
+    const exact = this.segments.filter(isExact);
+    const segment =
+      exact.find(({ sourceStart, sourceEnd }) => offset > sourceStart && offset <= sourceEnd) ??
+      exact.find(({ sourceStart }) => offset === sourceStart);
+    return segment ? segment.start + offset - segment.sourceStart : null;
+  }
+
+  caretToSource(offset: number): number | null {
+    const segment = this.segments.find((each) => isExact(each) && offset >= each.start && offset <= each.end);
+    return segment ? segment.sourceStart + offset - segment.start : null;
+  }
+
+  /** Where the first copied piece starts in the source. */
+  get sourceStart(): number | null {
+    return this.segments[0]?.sourceStart ?? null;
   }
 }

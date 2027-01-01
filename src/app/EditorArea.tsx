@@ -2,9 +2,11 @@ import { CodeEditorPanel } from "../editor/CodeEditorPanel";
 import { useEditorStore } from "../editor/editor-store";
 import { useTreeStore } from "../file-tree/tree-store";
 import { findDefinition } from "../language/find-definition";
+import { useOverlayStore } from "../shared/overlay-store";
 import type { ChangeKind } from "../version-control/parse-status";
 import { closeTab } from "./leave-files";
 import { openUrl } from "./open-url";
+import { suggest } from "./suggest";
 
 interface EditorAreaProps {
   width: number;
@@ -16,6 +18,7 @@ interface EditorAreaProps {
 /** Connects the code editor to its store and the language server. */
 export function EditorArea({ width, focused, changeOf, onSelect }: EditorAreaProps) {
   const editor = useEditorStore();
+  const isCovered = useOverlayStore(({ overlays }) => overlays.length > 0);
   const root = useTreeStore((state) => state.root);
 
   return (
@@ -46,6 +49,8 @@ export function EditorArea({ width, focused, changeOf, onSelect }: EditorAreaPro
       reveal={editor.reveal}
       onRevealed={editor.clearReveal}
       findDefinition={(path, position) => findDefinition(root, useEditorStore.getState().tabs, path, position)}
+      findSuggestions={suggest}
+      isCovered={isCovered}
       onOpenDefinition={editor.openAt}
       onSelect={onSelect}
     />

@@ -7,7 +7,7 @@ import { requestExit } from "./app/leave-files";
 import { moveToOwnTerminal } from "./app/own-terminal";
 import { restorePointer } from "./app/show-pointer";
 import { setTrash, systemTrash } from "./file-tree/trash";
-import { stopLanguageServer } from "./language/find-definition";
+import { stopLanguageServer } from "./language/shared-server";
 import { closeClipboard, setClipboard, systemClipboard } from "./shared/clipboard";
 import { palette } from "./shared/theme";
 

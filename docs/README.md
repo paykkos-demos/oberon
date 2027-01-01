@@ -9,7 +9,7 @@ Oberon is a mouse-first code editor for the terminal, built with Bun, React and
 | [User guide](user-guide.md) | use the app: panels, mouse, keys, limits |
 | [Architecture](architecture.md) | see how the parts fit together, and where state lives |
 | [Welcome screen](welcome-screen.md) | change the first screen, how a folder is opened, the recent folders, or what Oberon saves per user |
-| [Code editor](code-editor.md) | change tabs, saving, scrolling, the scrollbars, the gutter or folding |
+| [Code editor](code-editor.md) | change tabs, saving, scrolling, the scrollbars, the gutter, folding or the suggestions |
 | [Pictures](pictures.md) | change how pictures are read, shown, zoomed or scrolled |
 | [Navigation panel](navigation-panel.md) | change the left panel, its tabs or their tooltips |
 | [File search](search.md) | change what is searched, the search fields or the results |
@@ -17,7 +17,7 @@ Oberon is a mouse-first code editor for the terminal, built with Bun, React and
 | [Version control](version-control.md) | change how git is read, or the list of changed files |
 | [File tree](file-tree.md) | change the tree, its selection, or how folders are read |
 | [Syntax highlighting](syntax-highlighting.md) | change how text is colored, or how Markdown is handled |
-| [Language server](language-server.md) | change how definitions are found |
+| [Language server](language-server.md) | change how definitions or suggestions are found |
 | [Icons and images](icons-and-images.md) | change file icons, tab icons or the welcome scene |
 | [Standalone apps](standalone-apps.md) | build the apps for macOS, Linux and Windows |
 | [Development](development.md) | set up, run, test and extend the project |

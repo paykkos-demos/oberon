@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { MouseEvent, ScrollBarRenderable } from "@opentui/core";
+import type { BoxRenderable, MouseEvent, ScrollBarRenderable } from "@opentui/core";
 import { ScrollArea } from "../shared/ScrollArea";
 import { CONTENT_MARGIN } from "../shared/layout";
 import { palette } from "../shared/theme";
@@ -9,6 +9,7 @@ import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
 import { showsPicture } from "../pictures/picture-files";
+import { SuggestionList } from "./SuggestionList";
 import { TabBar } from "./TabBar";
 import { TabPicture } from "./TabPicture";
 import { useDefinitionLinks } from "./use-definition-links";
@@ -18,6 +19,7 @@ import { useHighlighting } from "./use-highlighting";
 import { useLinks } from "./use-links";
 import { useMatchingPairs } from "./use-matching-pairs";
 import { useReveal } from "./use-reveal";
+import { useSuggestions } from "./use-suggestions";
 import { useTabContent } from "./use-tab-content";
 import { useViewportSync } from "./use-viewport-sync";
 
@@ -33,6 +35,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const textColor = focused ? palette.text : palette.textDim;
 
+  const panelRef = useRef<BoxRenderable | null>(null);
   const textareaRef = useRef<IndependentScrollEditor | null>(null);
   const loadedPathRef = useRef<string | null>(null);
   const verticalBarRef = useRef<ScrollBarRenderable | null>(null);
@@ -62,16 +65,26 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     onCaret,
     paintFromCache,
   });
+  const suggestions = useSuggestions({
+    textareaRef,
+    path: activePath,
+    isActive: focused && !isPicture && !props.isCovered,
+    findSuggestions: props.findSuggestions,
+  });
   useEditHistory({
     textareaRef,
     loadedPathRef,
     isEmpty,
     content,
     restored: props.restored,
-    onContent: props.onContent,
+    onContent: (text, edited) => {
+      props.onContent(text, edited);
+      suggestions.onEdit(text, edited);
+    },
     onHistoryStep: props.onHistoryStep,
     onRestored: () => {
       textareaRef.current?.releaseViewport();
+      suggestions.close();
       props.onRestored();
     },
   });
@@ -95,6 +108,10 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     folded: props.folds,
     onFolds: props.onFolds,
   });
+  const selectPanel = () => {
+    suggestions.close();
+    onSelect();
+  };
   const onTextMouse = (event: MouseEvent) => {
     folding.onMouse(event);
     onLinkMouse(event);
@@ -104,6 +121,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
 
   return (
     <box
+      ref={panelRef}
       border
       borderStyle="rounded"
       borderColor={focused ? palette.highlight : palette.borderDim}
@@ -121,9 +139,9 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       minHeight={0}
       // Many rows of tabs can be taller than a low window.
       overflow="hidden"
-      onMouseDown={onSelect}
+      onMouseDown={selectPanel}
       onMouseUp={onSelect}
-      onMouseScroll={onSelect}
+      onMouseScroll={selectPanel}
     >
       <TabBar
         width={width - BORDER_WIDTH - 2 * CONTENT_MARGIN}
@@ -148,7 +166,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
             horizontalBarRef={horizontalBarRef}
             focused={focused}
             surface={surface}
-            onSelect={onSelect}
+            onSelect={selectPanel}
             onScrollVertical={scrollVertical}
             onScrollHorizontal={scrollHorizontal}
           >
@@ -180,6 +198,16 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
             </box>
           </ScrollArea>
         </box>
+      )}
+      {suggestions.shown && (
+        <SuggestionList
+          shown={suggestions.shown}
+          textareaRef={textareaRef}
+          panelRef={panelRef}
+          onHighlight={suggestions.highlight}
+          onAccept={suggestions.accept}
+          onClose={suggestions.close}
+        />
       )}
     </box>
   );

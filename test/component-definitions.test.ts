@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { findDefinition, stopLanguageServer } from "../src/language/find-definition";
+import { findDefinition } from "../src/language/find-definition";
+import { stopLanguageServer } from "../src/language/shared-server";
 
 /** Stand-ins for the types of the packages, which the tests do not install. */
 const VUE_TYPES = `
