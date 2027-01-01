@@ -132,7 +132,7 @@ describe("Rename", () => {
     expect(menuIds()).toContain("rename");
     await send("\x1b");
     await click(path.basename(project), MouseButtons.RIGHT);
-    expect(menuIds()).toEqual(["open", "delete", "move"]);
+    expect(menuIds()).toEqual(["open", "new", "move"]);
     await run(() => useContextMenuStore.getState().closeMenu());
     await run(() => useSelectionStore.setState({ selected: new Set([at("b.ts"), at("README.md")]) }));
     await click("b.ts", MouseButtons.RIGHT);

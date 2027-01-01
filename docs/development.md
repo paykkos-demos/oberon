@@ -43,6 +43,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/agent-mode.test.tsx` | The agent tab, choosing a model, the output and the input |
 | `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
 | `test/rename.test.tsx`, `test/rename-on-disk.test.ts` | The rename modal, tabs and folders that follow, allowed names, and that nothing is replaced |
+| `test/new-item.test.tsx`, `test/create-on-disk.test.ts` | The New submenu, the modals for a new file or folder, and that nothing is replaced |
+| `test/delete.test.tsx`, `test/trash.test.ts` | The list and the modal for deleting, tabs, failures, and the commands for the trash |
 | `test/list-selection.test.ts` | The selection rules, and Cmd or Ctrl per platform |
 | `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
@@ -83,6 +85,7 @@ not show how a real terminal draws images, so check image changes by hand.
 |---|---|
 | Add an entry to the File or Edit menu | `MENUS` and `MenuItemId` in `src/menus/menu-bar-store.ts`, its key in `src/menus/menu-shortcuts.ts`, `handleMenuItem` in `src/app/App.tsx` |
 | Give a context menu entry an effect | `run` in `openRowContextMenu` in `src/file-tree/row-mouse.ts`. Without it, the entry only closes the menu |
+| Give a context menu entry a submenu | `children` in `src/menus/context-menu-store.ts`. `run` gets the ids of its entries |
 | Add an entry for texts to the Edit and context menus | `TEXT_MENU_ITEMS` in `src/menus/text-menu-items.ts`, its key in `src/shared/clipboard-keys.ts`, `runOn` in `src/app/text-commands.ts` |
 | Add a tree key | `src/file-tree/tree-keys.ts` |
 | Change what a click on a row does | `src/file-tree/row-mouse.ts` |

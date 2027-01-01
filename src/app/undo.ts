@@ -1,5 +1,6 @@
 import { usePromptStore } from "../agent/prompt-store";
 import { useEditorStore } from "../editor/editor-store";
+import { NEW_ITEM_FIELD_ID, useNewItemStore } from "../file-tree/new-item-store";
 import { RENAME_FIELD_ID, useRenameStore } from "../file-tree/rename-store";
 import { isAgentMode, useNavigationStore } from "../navigation/navigation-store";
 import { useSearchStore } from "../search/search-store";
@@ -10,6 +11,7 @@ import { useFocusStore } from "./focus-store";
 /** The store with the text that undo and redo change. */
 function targetStore() {
   if (modalFieldId() === RENAME_FIELD_ID) return useRenameStore;
+  if (modalFieldId() === NEW_ITEM_FIELD_ID) return useNewItemStore;
   const navigation = useNavigationStore.getState();
   if (isAgentMode(navigation)) return usePromptStore;
   const isSearching = useFocusStore.getState().focused === "navigation" && navigation.activeTab === "search";

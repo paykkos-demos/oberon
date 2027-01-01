@@ -1,6 +1,6 @@
 import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
-import type { MenuEntry } from "./menu-width";
+import { menuHint, type MenuEntry } from "./menu-width";
 
 interface MenuRowProps {
   item: MenuEntry;
@@ -10,6 +10,7 @@ interface MenuRowProps {
 }
 
 export function MenuRow({ item, highlighted, onHighlight, onActivate }: MenuRowProps) {
+  const hint = menuHint(item);
   return (
     <box
       ref={handPointer}
@@ -23,9 +24,9 @@ export function MenuRow({ item, highlighted, onHighlight, onActivate }: MenuRowP
       <text fg={highlighted ? palette.text : palette.textDim} selectable={false}>
         {item.label}
       </text>
-      {item.keys && (
+      {hint && (
         <text fg={highlighted ? palette.accent : palette.muted} selectable={false}>
-          {item.keys}
+          {hint}
         </text>
       )}
     </box>

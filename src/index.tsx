@@ -5,6 +5,7 @@ import { disconnectAgent } from "./agent/agent-store";
 import { App } from "./app/App";
 import { moveToOwnTerminal } from "./app/own-terminal";
 import { restorePointer } from "./app/show-pointer";
+import { setTrash, systemTrash } from "./file-tree/trash";
 import { stopLanguageServer } from "./language/find-definition";
 import { closeClipboard, setClipboard, systemClipboard } from "./shared/clipboard";
 import { palette } from "./shared/theme";
@@ -20,6 +21,7 @@ async function main() {
   });
 
   setClipboard(systemClipboard(renderer));
+  setTrash(systemTrash);
   const root = createRoot(renderer);
 
   let closing = false;

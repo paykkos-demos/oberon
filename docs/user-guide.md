@@ -179,6 +179,29 @@ themselves. In iTerm2, Cmd+click on a file in the folder you started from opens 
 To give these clicks to Oberon, turn off **Settings → Pointer → General → "Cmd-click opens
 filenames/URLs"**.
 
+### New file or folder
+
+Right-click a folder, point at **New** and choose **File** or **Folder**. With the keyboard, use Right or Enter to open that menu and
+Left to close it. A window shows the folder that the item will be in. Type the name and press **Create**, or **Abort** to create nothing.
+
+- The item is created on your disk at once, a file without any content. The tree opens the folder and selects the item.
+- To create something at the top, right-click the open folder itself, the first row.
+- Oberon never replaces another file or folder. If the name exists or is not allowed, or the system refuses, the window says so.
+- **New** is not offered for files, or while several items are selected.
+
+### Delete
+
+Right-click a file, a folder or a selection and choose **Delete**. A window lists everything that would go, also the whole content of
+folders. Scroll it with the wheel or its scrollbars. **Delete** moves the items to the Trash, or the Recycle Bin on Windows, and
+**Abort** leaves everything as it is.
+
+- To get something back, restore it from the Trash. Oberon has no undo for it.
+- A link is deleted without what it points to.
+- Tabs of deleted files close. Tabs with unsaved changes stay open, and the window names them.
+- If something cannot be moved to the Trash, it stays where it is, and the window says what is left and why.
+- The open folder itself cannot be deleted. **Delete** is not offered while it is part of the selection, such as after Cmd+A or Ctrl+A.
+- On Linux, this needs `gio`, which most desktops have.
+
 ### Rename
 
 Right-click a file or folder and choose **Rename**. A window shows the item and its path in the open folder. Type the new name and press
@@ -300,7 +323,7 @@ themselves, so the menu shows Ctrl+O there.
   closing the tab, opening another folder or quitting discards them without a warning.
 - An open tab does not pick up changes made to its file by another program.
 - A file that cannot be read opens as an empty tab.
-- The entries of the file tree's context menu except Rename (Open, Delete, Move) only close the menu.
+- The entries of the file tree's context menu except New, Rename and Delete (Open, Move) only close the menu.
 - While the tree has focus, a key used in the File or Edit menu also reaches the tree: Enter
   opens the item under the cursor, and Escape clears the selection.
 - The tree has no key for scrolling sideways.
