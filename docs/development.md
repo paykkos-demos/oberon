@@ -5,6 +5,8 @@
 | Command | Use |
 |---|---|
 | `bun install` | Install dependencies |
+| `bun audit` | List known security problems in the packages |
+| `bun audit fix` | Install the fixes for them, see [Packages](#packages) |
 | `bun run start` | Run the app |
 | `bun run dev` | Run it and restart on changes |
 | `bun run build:terminal` | Build the patched terminal for the standalone apps. Needed once, before `bun run build` |
@@ -14,6 +16,23 @@
 | `bun lint --fix` | Fix the problems that have a safe automatic fix |
 | `bun test` | Run all tests |
 | `bun test -t "<name>"` | Run the tests whose name matches |
+
+## Packages
+
+`bunfig.toml` only lets Bun add or update to versions that were published at least two
+weeks ago, also for the packages that other packages need. Harmful versions are often
+found and removed within that time. If the newest version is too young, Bun takes an
+older one. Versions that are already in `bun.lock` stay as they are.
+
+Security fixes are the exception: `bun audit` lists known problems, and `bun audit fix`
+installs the fixes even if they are younger than two weeks. To take another version early,
+exempt exactly that version under `[install]`, and not the whole package:
+
+```toml
+minimumReleaseAgeExcludes = ["some-package@1.2.3"]
+```
+
+Remove the entry once the version is two weeks old.
 
 ## Linting
 

@@ -1,3 +1,8 @@
+[install]
+# New and updated packages must have been published at least this long ago.
+# `bun audit fix` still installs newer versions. See docs/development.md.
+minimumReleaseAge = "2 weeks"
+
 [lint]
 typeAware = true
 maxWarnings = 0
