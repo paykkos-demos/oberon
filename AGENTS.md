@@ -26,6 +26,7 @@
 - `docs/search.md` — searching the text of all files, the search fields and the results.
 - `docs/agent-mode.md` — the connection to opencode, choosing a model, the conversation, the output and the input.
 - `docs/version-control.md` — reading the git status, and the list of changed files.
+- `docs/changes.md` — the read-only tabs with the changes of a file.
 - `docs/file-tree.md` — reading and watching folders, selection and cursor, rows and
   scrollbars.
 - `docs/syntax-highlighting.md` — tokens, styles and the Markdown corrections.
@@ -41,7 +42,7 @@ same change, so the docs always describe what the code actually does.
 ## Code structure
 
 The app is built on **OpenTUI** (`@opentui/core` / `@opentui/react`). Code is grouped by
-feature under `src/`: `agent`, `app`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
+feature under `src/`: `agent`, `app`, `changes`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
 `menus`, `navigation`, `pictures`, `search`, `shared`, `version-control`, `welcome`. The file tables in `docs/` say what each file does.
 
 - **Keep files small.** One job per file, under about 150 lines, so a small model can

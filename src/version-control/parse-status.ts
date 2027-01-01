@@ -9,6 +9,8 @@ export interface FileChange {
   /** The folder of the file, or an empty text at the top. */
   folder: string;
   kind: ChangeKind;
+  /** The old path of a renamed or copied file. */
+  from?: string;
 }
 
 export interface GitStatus {
@@ -40,6 +42,8 @@ function fileChange(file: string, kind: ChangeKind): FileChange {
   return { path: file, name: path.posix.basename(file), folder: folder === "." ? "" : folder, kind };
 }
 
+const isMove = (kind: ChangeKind) => kind === "renamed" || kind === "copied";
+
 const byPath = (a: FileChange, b: FileChange) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 /**
@@ -63,13 +67,14 @@ export function parseStatus(output: string): GitStatus {
     if (pathField === undefined) continue;
     const file = fields.slice(pathField).join(" ");
     status.fileCount++;
-    if (type === "2") i++;
+    const from = type === "2" ? records[++i] : undefined;
+    const change = (kind: ChangeKind) => ({ ...fileChange(file, kind), ...(from !== undefined && isMove(kind) && { from }) });
     if (type === "?") status.unstaged.push(fileChange(file, "untracked"));
     else if (type === "u") status.unstaged.push(fileChange(file, "conflict"));
     else {
       const [staged, unstaged] = [KINDS[xy[0]], KINDS[xy[1]]];
-      if (staged) status.staged.push(fileChange(file, staged));
-      if (unstaged) status.unstaged.push(fileChange(file, unstaged));
+      if (staged) status.staged.push(change(staged));
+      if (unstaged) status.unstaged.push(change(unstaged));
     }
   }
 

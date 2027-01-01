@@ -20,6 +20,6 @@ export interface PictureSettings {
 export const DEFAULT_PICTURE: PictureSettings = { zoom: null, centerX: 0.5, centerY: 0.5, showsText: false };
 
 /** Whether a tab shows a picture instead of text. */
-export function showsPicture(tab: { path: string; picture?: PictureSettings }): boolean {
-  return isPixelFile(tab.path) || (isSvgFile(tab.path) && !tab.picture?.showsText);
+export function showsPicture(tab: { path: string; picture?: PictureSettings; changes?: object }): boolean {
+  return !tab.changes && (isPixelFile(tab.path) || (isSvgFile(tab.path) && !tab.picture?.showsText));
 }

@@ -67,6 +67,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/session-permissions.test.ts` | What the agent has to ask for |
 | `test/agent-mode.test.tsx` | The agent tab, choosing a model, the output and the input |
 | `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
+| `test/change-tabs.test.tsx`, `test/read-diff.test.ts` | The tabs with changes: opening, copying, going from one to the next, following the disk, and every kind of change |
 | `test/rename.test.tsx`, `test/rename-on-disk.test.ts` | The rename modal, tabs and folders that follow, allowed names, and that nothing is replaced |
 | `test/new-item.test.tsx`, `test/create-on-disk.test.ts` | The New submenu, the modals for a new file or folder, and that nothing is replaced |
 | `test/delete.test.tsx`, `test/trash.test.ts` | The list and the modal for deleting, tabs, failures, and the commands for the trash |

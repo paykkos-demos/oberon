@@ -10,7 +10,7 @@ interface TabPictureProps extends Pick<CodeEditorPanelProps, "focused" | "onPict
 
 /** The picture of a tab. Above the text of an SVG, only the button that brings the picture back. */
 export function TabPicture({ tab, focused, onPicture, onSelect }: TabPictureProps) {
-  const isSvg = isSvgFile(tab.path);
+  const isSvg = !tab.changes && isSvgFile(tab.path);
   if (showsPicture(tab)) {
     return (
       <PictureView

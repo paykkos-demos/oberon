@@ -1,4 +1,4 @@
-import type { Highlighter } from "ts-syntax-highlighter";
+import type { Highlighter, Token } from "ts-syntax-highlighter";
 import { findBrackets, type BracketPairs } from "../highlighting/find-brackets";
 import { findFolds, type Fold } from "../highlighting/find-folds";
 import { tokenStyleId } from "../highlighting/token-style";
@@ -21,6 +21,26 @@ const PAINTED_REF = 3;
 
 export type PaintedLine = PaintedSpan[];
 
+/** The columns of a text. Measuring is slow, and most lines have one column per character. */
+const widthIn = (textarea: IndependentScrollEditor, line: string, text: string) =>
+  SINGLE_COLUMNS.test(line) ? text.length : textarea.editBuffer.measureText(text);
+
+/** The colors of a line, from its tokens. */
+export function spansOf(
+  textarea: IndependentScrollEditor,
+  line: string,
+  tokens: readonly Token[],
+  resolveStyleId: (styleName: string) => number | null,
+): PaintedLine {
+  return tokens.flatMap((token) => {
+    if (token.content.length === 0) return [];
+    const styleId = tokenStyleId(token, resolveStyleId);
+    if (styleId === null) return [];
+    const start = widthIn(textarea, line, line.slice(0, token.offset));
+    return [{ start, end: start + widthIn(textarea, line, token.content), styleId, hlRef: PAINTED_REF }];
+  });
+}
+
 export function paintHighlights(
   textarea: IndependentScrollEditor,
   highlighter: Highlighter,
@@ -33,20 +53,12 @@ export function paintHighlights(
 
   textarea.removeHighlightsByRef(PAINTED_REF);
 
-  /** The columns of a text. Measuring is slow, and most lines have one column per character. */
-  const widthIn = (line: string, text: string) => (SINGLE_COLUMNS.test(line) ? text.length : textarea.editBuffer.measureText(text));
   const tokenLines = tokenizeSource(highlighter, source, filetype);
   for (const { line: lineNumber, tokens } of tokenLines) {
     const lineIndex = lineNumber - 1;
     const line = lines[lineIndex];
     if (line === undefined) continue;
-    for (const token of tokens) {
-      if (token.content.length === 0) continue;
-      const styleId = tokenStyleId(token, resolveStyleId);
-      if (styleId === null) continue;
-      const start = widthIn(line, line.slice(0, token.offset));
-      const end = start + widthIn(line, token.content);
-      const span = { start, end, styleId, hlRef: PAINTED_REF };
+    for (const span of spansOf(textarea, line, tokens, resolveStyleId)) {
       textarea.addHighlight(lineIndex, span);
       painted[lineIndex]?.push(span);
     }

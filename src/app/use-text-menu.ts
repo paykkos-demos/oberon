@@ -10,10 +10,10 @@ import { isInOutput, runOn, selectedOutput } from "./text-commands";
 const COPY_ITEMS = TEXT_MENU_ITEMS.filter((item) => item.id === "copy");
 
 /** Entries that would do nothing are left out. */
-const itemsFor = (canCopy: boolean) =>
-  TEXT_MENU_ITEMS.filter(({ id }) => canCopy || (id !== "cut" && id !== "copy"));
+const itemsFor = (canCopy: boolean, canEdit: boolean) =>
+  TEXT_MENU_ITEMS.filter(({ id }) => (canCopy || (id !== "cut" && id !== "copy")) && (canEdit || (id !== "cut" && id !== "paste")));
 
-/** Opens the context menu for a right-click on any text that can be edited, or on a selection in the agent's output. */
+/** Opens the context menu for a right-click on any text with a caret, or on a selection in the agent's output. */
 export function useTextMenu(): (event: MouseEvent) => void {
   const renderer = useRenderer();
   return (event) => {
@@ -22,7 +22,7 @@ export function useTextMenu(): (event: MouseEvent) => void {
     const { openMenuWith } = useContextMenuStore.getState();
     if (isHistoryElement(target)) {
       placeCaret(renderer, target, x, y);
-      openMenuWith(itemsFor(target.copiesLines || target.hasSelection()), { x, y }, (id) => runOn(target, id));
+      openMenuWith(itemsFor(target.copiesLines || target.hasSelection(), !target.isReadOnly), { x, y }, (id) => runOn(target, id));
     } else if (isInOutput(target)) {
       const text = selectedOutput(renderer);
       if (text !== "") openMenuWith(COPY_ITEMS, { x, y }, () => void writeClipboard(text));

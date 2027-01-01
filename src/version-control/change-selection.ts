@@ -14,7 +14,13 @@ export function handleEmptyChangeClick(): void {
   useChangeSelectionStore.setState(NO_SELECTION);
 }
 
-export function handleChangeKey(key: KeyEvent, order: readonly string[]): boolean {
+/** `onOpen` gets the row of the cursor when Enter is pressed. */
+export function handleChangeKey(key: KeyEvent, order: readonly string[], onOpen: (row: string) => void): boolean {
+  if (key.name === "return" || key.name === "linefeed") {
+    const { cursor } = useChangeSelectionStore.getState();
+    if (cursor !== null) onOpen(cursor);
+    return true;
+  }
   const next = selectionAfterKey(key, useChangeSelectionStore.getState(), order);
   if (next) useChangeSelectionStore.setState(next);
   return next !== null;

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useEditorStore } from "../editor/editor-store";
+import { fileTabs } from "../editor/editor-tab";
 import { useTreeStore } from "../file-tree/tree-store";
 import type { SearchMatch } from "../search/find-matches";
 import { resultRows, resultSummary } from "../search/result-rows";
@@ -16,7 +17,7 @@ interface SearchTabProps {
 export function SearchTab({ focused, onSelect }: SearchTabProps) {
   const search = useSearchStore();
   const root = useTreeStore((state) => state.root);
-  const result = useSearch(root, search.options, search.run, () => useEditorStore.getState().tabs);
+  const result = useSearch(root, search.options, search.run, () => fileTabs(useEditorStore.getState().tabs));
   const rows = useMemo(() => resultRows(result.files, search.collapsed), [result.files, search.collapsed]);
   const summary = useMemo(() => resultSummary(result), [result]);
 

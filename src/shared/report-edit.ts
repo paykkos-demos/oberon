@@ -9,12 +9,14 @@ export interface HistoryElement extends EditBufferRenderable {
   onHistoryStep: ((step: HistoryStep) => void) | null;
   /** Whether copying without a selection takes the whole line, as in VS Code's editors but not in its small fields. */
   readonly copiesLines: boolean;
+  /** Whether the text can only be selected and copied. */
+  readonly isReadOnly?: boolean;
   handlePaste: (event: PasteEvent) => void;
   /** Changes the text from outside, such as with a menu, and reports it like a key. */
   edit: (change: () => void) => void;
 }
 
-/** All text elements that can be edited. */
+/** All text elements with a caret. */
 export const isHistoryElement = (element: Renderable | null | undefined): element is HistoryElement =>
   element != null && "onHistoryStep" in element;
 

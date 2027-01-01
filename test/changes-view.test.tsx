@@ -166,10 +166,12 @@ describe("ChangesView", () => {
     expect(useChangeSelectionStore.getState().cursor).toBe("unstaged:f198.txt");
   });
 
-  it("opens nothing on a click on a file, and only colors groups under the pointer", async () => {
+  it("opens nothing on a click with Shift, Cmd or Ctrl, and only colors groups under the pointer", async () => {
     write("b.ts");
     await waitFor(() => view().length === 2);
-    const y = await press("b.ts");
+    const y = rowOf("b.ts");
+    await clickRow("b.ts", { ctrl: true });
+    await clickRow("b.ts", { shift: true });
     expect(view()).toEqual(["▾ Changes 1", "b.ts M"]);
     expect(useEditorStore.getState().tabs).toEqual([]);
     await setup.mockMouse.moveTo(30, y - 1);

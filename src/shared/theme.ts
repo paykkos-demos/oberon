@@ -28,6 +28,10 @@ export const palette = {
   gitAdded: "#9ece6a",
   gitDeleted: "#f7768e",
 
+  /** Behind the lines of a file that were added or removed. */
+  diffAdded: "#123726",
+  diffRemoved: "#501d2d",
+
   iconOutline: "#ffffff",
 
   /** The squares behind transparent pictures. Black and white both stand out from them. */

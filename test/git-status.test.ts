@@ -40,7 +40,7 @@ describe("readGitStatus", () => {
     fs.writeFileSync(path.join(root, "Zeta/new.ts"), "");
     const { staged, unstaged, fileCount } = await readGitStatus(root);
     expect(staged).toEqual([
-      { path: "alpha/t w o é.ts", name: "t w o é.ts", folder: "alpha", kind: "renamed" },
+      { path: "alpha/t w o é.ts", name: "t w o é.ts", folder: "alpha", kind: "renamed", from: "alpha/one.ts" },
       { path: "b.ts", name: "b.ts", folder: "", kind: "modified" },
     ]);
     expect(unstaged.map(({ path: file, kind }) => [file, kind])).toEqual([
