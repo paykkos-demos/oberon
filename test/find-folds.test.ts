@@ -46,6 +46,12 @@ describe("findFolds", () => {
     ]);
   });
 
+  it("finds the blocks of component files", async () => {
+    expect(await folds("svelte", "{#if a}", "  b", "{:else}", "  c", "{/if}")).toEqual([[1, 2], [3, 4]]);
+    expect(await folds("astro", "---", "f({", "  a", "})", "---", "<A>", "b", "</A>")).toEqual([[2, 3], [6, 7]]);
+    expect(await folds("mdx", "# A", "<B>", "c", "</B>", "# D")).toEqual([[1, 4], [2, 3]]);
+  });
+
   it("finds nothing in flat or empty text", async () => {
     expect(await folds("text", "a", "b", "")).toEqual([]);
     expect(await folds("typescript", "")).toEqual([]);

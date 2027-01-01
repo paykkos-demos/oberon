@@ -1,5 +1,5 @@
-import { findLanguage } from "ts-syntax-highlighter";
 import { findLinks } from "../highlighting/find-links";
+import { isMarkdown } from "../highlighting/languages";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 
 const HOVERED_LINK_REF = 1;
@@ -16,7 +16,7 @@ export interface EditorLink extends EditorSpan {
 }
 
 export function hasLinks(filetype: string): boolean {
-  return findLanguage(filetype)?.id === "markdown";
+  return isMarkdown(filetype);
 }
 
 export function linksInLine(textarea: IndependentScrollEditor, text: string, line: number): EditorLink[] {

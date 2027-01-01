@@ -55,7 +55,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
 | `test/status-bar.test.tsx` | The branch below the panels |
 | `test/file-tree.test.tsx` | Scrollbars, hover, sideways scrolling |
-| `test/tokenize.test.ts` | Markdown, JSX, HTML and XML, and that tokens cover every line exactly |
+| `test/tokenize.test.ts` | Markdown, JSX, HTML, XML, Vue, Svelte, Astro and MDX, and that tokens cover every line exactly |
 | `test/tag-names.test.tsx` | Which tags belong together, and highlighting them in the editor |
 | `test/brackets.test.tsx` | Which brackets belong together, and highlighting them in the editor |
 | `test/folding.test.tsx` | Folding in the editor: marks, caret, selection, edits, undo, jumps, scrolling, tabs |
@@ -67,6 +67,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
 | `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |
 | `test/find-definition.test.ts` | The real language server: definitions, unsaved text, no package installs |
+| `test/component-definitions.test.ts` | The real language server with Vue, Svelte, Astro and MDX files |
 | `test/definition-links.test.tsx` | Underlining and opening definitions, jumping to a position |
 | `test/go-to-definition.test.tsx` | Go to definition in the whole app |
 | `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |

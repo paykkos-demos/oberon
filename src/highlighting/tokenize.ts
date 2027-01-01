@@ -2,6 +2,7 @@ import { findLanguage, type Highlighter, type Token, type TokenLine } from "ts-s
 import { languageNamed, tagSyntax } from "./languages";
 import { tokenizeMarkup } from "./tokenize-markup";
 import { tokenizeScript } from "./tokenize-script";
+import { tokenizeTemplate } from "./tokenize-template";
 
 const FENCE_SCOPES = ["text.html.markdown", "markup.fenced_code.block.markdown"];
 const FENCE = /^\s*(`{3,}|~{3,})\s*([\w+#-]*)/;
@@ -13,7 +14,9 @@ export function tokenizeSource(highlighter: Highlighter, source: string, languag
   const id = findLanguage(language)?.id;
   if (id === "markdown") return tokenizeMarkdown(highlighter, source);
   if (id === "typescript" || id === "javascript") return tokenizeScript(highlighter, source, language);
-  if (id && tagSyntax(language) === "markup") return tokenizeMarkup(highlighter, source, id, tokenizeSource);
+  const syntax = tagSyntax(language);
+  if (syntax === "markup") return tokenizeMarkup(highlighter, source, id ?? language, tokenizeSource);
+  if (syntax === "template") return tokenizeTemplate(highlighter, source, language, tokenizeSource);
   return highlighter.highlightSync(source, language).tokens;
 }
 

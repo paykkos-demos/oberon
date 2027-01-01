@@ -1,4 +1,5 @@
 import type { TextPosition } from "../language/find-definition";
+import { positionOf } from "../language/text-offsets";
 import type { EditorSpan } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 
@@ -29,18 +30,6 @@ export function textPositionAt(textarea: IndependentScrollEditor, x: number, y: 
 export function caretPosition(textarea: IndependentScrollEditor, text: string): TextPosition {
   const { row, col } = textarea.logicalCursor;
   return { line: row, character: characterAt(textarea, text.split("\n")[row] ?? "", col) };
-}
-
-/** The index in the whole text. */
-export function offsetOf(text: string, { line, character }: TextPosition): number {
-  let lineStart = 0;
-  for (let i = 0; i < line; i++) lineStart = text.indexOf("\n", lineStart) + 1;
-  return lineStart + character;
-}
-
-export function positionOf(text: string, offset: number): TextPosition {
-  const before = text.slice(0, offset).split("\n");
-  return { line: before.length - 1, character: before[before.length - 1].length };
 }
 
 /** The cells of a range that lies in one line. */

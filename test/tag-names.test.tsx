@@ -16,7 +16,7 @@ describe("findTags", () => {
 
   it("pairs nested elements with the same name", () => {
     const source = "<a>\n<a>\n</a>\n</a>";
-    for (const language of ["jsx", "tsx", "html", "xml", "vue"]) {
+    for (const language of ["jsx", "tsx", "html", "xml", "vue", "svelte", "astro", "mdx"]) {
       expect(pairs(source, language)).toEqual(["a 1-4", "a 2-3", "a 3-2", "a 4-1"]);
     }
   });
@@ -41,6 +41,16 @@ describe("findTags", () => {
     expect(pairs(source, "tsx")).toEqual(["A 1-3", "B 1-1", "C 1-x", "B 1-1", "E.F 2-2", "E.F 2-2", "A 3-1"]);
   });
 
+  it("finds the tags around and inside the code of components", () => {
+    expect(pairs("{#if a < b}\n<A b={'<i>'}>\n{c}</A>{/if}\n<script>let a = '<p>';</script>", "svelte")).toEqual([
+      "A 2-3", "A 3-2", "script 4-4", "script 4-4",
+    ]);
+    expect(pairs("---\nconst a = '<p>';\n---\n<!-- <i> --><ul>\n{b.map((c) => <A>\n<br></A>)}\n</ul></b>", "astro")).toEqual([
+      "ul 4-7", "A 5-6", "br 6-x", "A 6-5", "ul 7-4", "b 7-x",
+    ]);
+    expect(pairs("# <A>\n`<b>` \\<c> a < d\n\n```\n<e>\n```\n{<f>\n</f>}</A>", "mdx")).toEqual(["A 1-8", "f 7-8", "f 8-7", "A 8-1"]);
+  });
+
   it("recovers from a tag that is still being typed", () => {
     expect(pairs("<a>\n<b\n<c></c>\n</a>\n", "tsx")).toEqual(["a 1-4", "b 2-x", "c 3-3", "c 3-3", "a 4-1"]);
     expect(pairs("<a>\n</\n</a>; <b></b>", "tsx").at(-1)).toBe("b 3-3");
@@ -56,6 +66,7 @@ describe("Tag names in the editor", () => {
       focused,
       tabs: [
         { path: "/a.tsx", name: "a.tsx", filetype: "tsx", content: SOURCE },
+        { path: "/c.astro", name: "c.astro", filetype: "astro", content: "---\n---\n<Box>\n  {a && <b>x</b>}\n</Box>" },
         { path: "/b.txt", name: "b.txt", filetype: "text", content: "<b>plain</b>" },
       ],
       activePath: "/a.tsx",
@@ -90,6 +101,16 @@ describe("Tag names in the editor", () => {
     expect(highlighted()).toEqual([`i ${inner}`]);
     await editor.hover(0, 0);
     expect(highlighted()).toEqual([]);
+  });
+
+  it("highlights both names in Astro, also inside of its code", async () => {
+    await open();
+    await editor.setProps({ activePath: "/c.astro" });
+    await Bun.sleep(200);
+    await editor.hover(columnOf("<Box>", "Box"), rowOf("<Box>"));
+    expect(highlighted()).toEqual([`Box ${rowOf("<Box>")}`, `Box ${rowOf("</Box>")}`]);
+    await editor.hover(columnOf("<b>x", "b"), rowOf("<b>x"));
+    expect(highlighted()).toEqual([`b ${rowOf("<b>x")}`, `b ${rowOf("<b>x")}`]);
   });
 
   it("highlights both names while the caret is on one of them, and after edits", async () => {

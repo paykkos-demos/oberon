@@ -3,48 +3,67 @@ import { endOfComment, endOfLiteral, startsTag, strayIn } from "./script-syntax"
 import { endOfQuoted, isComponent, pairTags, type TagName } from "./tags";
 
 /** Where the scanner is. Each frame lies inside the one before it. */
-type Frame =
+export type Frame =
   | { mode: "code"; braces: number }
   | { mode: "template"; start: number }
   | { mode: "tag"; tag: TagName; isClosing: boolean }
-  | { mode: "children"; tag: TagName };
+  | { mode: "children"; tag: TagName | null };
 
 const LOOK_BACK = 40;
 const TAG_NAME = /[\w$.:-]*/y;
-const ATTRIBUTE = /[^\s=<>{}"'/]+/y;
+const ATTRIBUTE = /[^\s=<>{}"'`/]+/y;
 
-/** Finds the template literals and JSX tags of a script. What is between the parts is code. */
+/** Finds the template literals and JSX tags of a script, from `index` on. What is between the parts is code. */
 export class ScriptScanner {
   /** The type `stray` is a character that the library would take for the start of a string or comment. */
   readonly parts: Part[] = [];
   readonly tags: TagName[] = [];
   readonly regexps: Array<{ start: number; end: number }> = [];
-  private index = 0;
-  private codeEnd = 0;
-  private readonly frames: Frame[] = [{ mode: "code", braces: 0 }];
+  protected codeEnd: number;
+  protected readonly frames: Frame[] = [{ mode: "code", braces: 0 }];
 
-  constructor(private readonly source: string, private readonly hasTags: boolean) {
-    while (this.index < source.length) {
+  constructor(protected readonly source: string, private readonly hasTags: boolean, protected index = 0) {
+    this.codeEnd = index;
+  }
+
+  /** Reads on until fewer than `depth` frames are open, or to the end. */
+  scan(depth = 1): this {
+    while (this.index < this.source.length && this.frames.length >= depth) {
       const frame = this.frames[this.frames.length - 1];
       if (frame.mode === "code") this.readCode(frame);
       else if (frame.mode === "template") this.readTemplate(frame);
       else if (frame.mode === "tag") this.readTag(frame);
       else this.readChildren();
     }
+    return this;
   }
 
-  private add(type: string, end: number): void {
+  /** Whether the code is outside of all its braces, templates and tags. */
+  get isComplete(): boolean {
+    const [base] = this.frames;
+    return this.frames.length === 1 && base.mode === "code" && base.braces === 0;
+  }
+
+  /** The index of the `}` that ends the code at `index`, or -1. */
+  static endOfCode(source: string, index: number): number {
+    const scanner = new ScriptScanner(source, false, index);
+    scanner.frames.push({ mode: "code", braces: 0 });
+    scanner.scan(2);
+    return scanner.frames.length === 1 ? scanner.index - 1 : -1;
+  }
+
+  protected add(type: string, end: number): void {
     if (end > this.index) this.parts.push({ start: this.index, end, type });
     this.index = end;
   }
 
-  private match(pattern: RegExp): string {
+  protected match(pattern: RegExp): string {
     pattern.lastIndex = this.index;
     return pattern.exec(this.source)?.[0] ?? "";
   }
 
   /** Starts the code of a `${` or `{`. */
-  private enterCode(length: number): void {
+  protected enterCode(length: number): void {
     this.add("operator", this.index + length);
     this.codeEnd = this.index;
     this.frames.push({ mode: "code", braces: 0 });
@@ -99,12 +118,12 @@ export class ScriptScanner {
   }
 
   /** Ends a template or an element. */
-  private leave(): void {
+  protected leave(): void {
     this.frames.pop();
     this.codeEnd = this.index;
   }
 
-  private openTag(): void {
+  protected openTag(): void {
     const isClosing = this.source[this.index + 1] === "/";
     this.add("punctuation", this.index + (isClosing ? 2 : 1));
     const name = this.match(TAG_NAME);
@@ -137,26 +156,42 @@ export class ScriptScanner {
       if (char === ">") this.add("punctuation", index + 1);
       this.frames.pop();
       if (isClosing) this.closeElement(tag);
-      else this.frames.push({ mode: "children", tag });
+      else this.openElement(tag);
     } else if (char === "{") this.enterCode(1);
     else if (char === '"' || char === "'") this.add("string", endOfQuoted(source, index));
+    else if (char === "`") {
+      this.frames.push({ mode: "template", start: index });
+      this.index++;
+    }
     else if (char === "=") this.add("operator", index + 1);
     else this.add("attribute", index + Math.max(1, this.match(ATTRIBUTE).length));
   }
 
-  /** Leaves the element that the tag closes. If a tag between them is missing, that is the nearest one with its name. */
-  private closeElement(tag: TagName): void {
-    let at = this.frames.length - 1;
-    for (let frame = this.frames[at]; frame.mode === "children"; frame = this.frames[--at]) {
-      if (frame.tag.name !== tag.name) continue;
-      pairTags(frame.tag, tag);
-      this.frames.length = at + 1;
-      break;
-    }
+  /** Called after the `>` of an opening tag. */
+  protected openElement(tag: TagName): void {
+    this.frames.push({ mode: "children", tag });
+  }
+
+  /** Called for a closing tag without an opening one. */
+  protected closeUnknown(): void {
     this.leave();
   }
 
-  private readChildren(): void {
+  /** Leaves the element that the tag closes. If a tag between them is missing, that is the nearest one with its name. */
+  private closeElement(tag: TagName): void {
+    for (let at = this.frames.length - 1; at >= 0; at--) {
+      const frame = this.frames[at];
+      if (frame.mode !== "children") break;
+      if (frame.tag?.name !== tag.name) continue;
+      pairTags(frame.tag, tag);
+      this.frames.length = at + 1;
+      this.leave();
+      return;
+    }
+    this.closeUnknown();
+  }
+
+  protected readChildren(): void {
     const { source, index } = this;
     if (source[index] === "{") return this.enterCode(1);
     if (/^<[/>A-Za-z_$]/.test(source.slice(index, index + 2))) return this.openTag();
