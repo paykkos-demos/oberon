@@ -22,6 +22,7 @@ import type { CodeEditorPanelProps } from "../../src/editor/editor-panel-props";
 import type { ScrollOffset } from "../../src/editor/editor-store";
 import type { CaretPosition } from "../../src/shared/undo-history";
 import type { TextPosition } from "../../src/language/find-definition";
+import type { Fold } from "../../src/highlighting/find-folds";
 import type { EditorTab } from "../../src/editor/editor-tab";
 
 /**
@@ -52,6 +53,8 @@ export interface RecordedEditorCalls {
   onScrollOffset: Array<{ path: string; offset: ScrollOffset }>;
   /** Carets passed to `onCaret`, in order. */
   onCaret: Array<{ path: string; caret: CaretPosition }>;
+  /** Folded blocks passed to `onFolds`, in order. The harness hands them back to the panel, like the store. */
+  onFolds: Array<{ path: string; folds: readonly Fold[] }>;
   /** URLs passed to `onOpenLink`, in order. */
   onOpenLink: string[];
   /** Files and positions passed to `onOpenDefinition`, in order. */
@@ -153,6 +156,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     onContent: [],
     onScrollOffset: [],
     onCaret: [],
+    onFolds: [],
     onOpenLink: [],
     onOpenDefinition: [],
     onSelect: 0,
@@ -167,6 +171,12 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     changeOf: () => undefined,
     scrollOffsets,
     carets: {},
+    folds: {},
+    onFolds: (path, folds) => {
+      recorded.onFolds.push({ path, folds });
+      props = { ...props, folds: { ...props.folds, [path]: folds } };
+      queueMicrotask(render);
+    },
     onKeep: (path) => {
       recorded.onKeep.push(path);
     },

@@ -6,7 +6,7 @@ import { useLatest } from "../shared/use-latest";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { bracketFinder, bracketPairAtCaret, tagPairAt, type PairPart } from "./matching-pairs";
 import { caretPosition, offsetOf, spanOf, textPositionAt } from "./text-positions";
-import type { PaintedBrackets } from "./use-highlighting";
+import type { PaintedText } from "./use-highlighting";
 
 const PAIR_REF = 2;
 /** Above the syntax colors and below links, so a name with a definition is still underlined. */
@@ -18,7 +18,7 @@ interface MatchingPairsOptions {
   path: string | null;
   filetype: string;
   focused: boolean;
-  painted: PaintedBrackets | null;
+  painted: PaintedText | null;
 }
 
 /** Highlights the tag name or bracket under the pointer and the one at the caret, each together with its partner. */

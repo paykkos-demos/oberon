@@ -1,34 +1,42 @@
 import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
+import { FoldButton } from "./FoldButton";
+import type { FoldMark } from "./fold-marks";
 import type { VisibleLines } from "./use-viewport-sync";
 
 const PADDING = 1;
+const MARK_WIDTH = 1;
+/** Between the mark and the longest number. */
+const MARK_GAP = 1;
 
 interface LineNumbersProps {
   lines: VisibleLines;
+  /** The blocks that can be folded, by their first line. */
+  marks: ReadonlyMap<number, FoldMark>;
   focused: boolean;
   surface: string;
+  onToggleFold: (line: number) => void;
 }
 
-export function LineNumbers({ lines, focused, surface }: LineNumbersProps) {
+export function LineNumbers({ lines, marks, focused, surface, onToggleFold }: LineNumbersProps) {
   const digits = Math.max(1, String(lines.total).length);
   const color = focused ? palette.textDim : palette.muted;
 
   return (
-    <box
-      ref={textPointer}
-      flexDirection="column"
-      width={digits + PADDING * 2}
-      flexShrink={0}
-      paddingX={PADDING}
-      backgroundColor={surface}
-    >
-      {Array.from({ length: lines.height }, (_, row) => {
-        const number = lines.first + row + 1;
+    <box ref={textPointer} flexDirection="column" width={MARK_WIDTH + MARK_GAP + digits + PADDING} flexShrink={0} backgroundColor={surface}>
+      {lines.rows.map((line, row) => {
+        const mark = marks.get(line);
         return (
-          <text key={row} fg={color} textAlign="right" height={1}>
-            {number <= lines.total ? String(number) : ""}
-          </text>
+          <box key={row} flexDirection="row" height={1}>
+            {mark ? (
+              <FoldButton key={line} isFolded={mark.isFolded} focused={focused} onToggle={() => onToggleFold(line)} />
+            ) : (
+              <box width={MARK_WIDTH} />
+            )}
+            <text fg={color} textAlign="right" width={MARK_GAP + digits} height={1}>
+              {line < lines.total ? String(line + 1) : ""}
+            </text>
+          </box>
         );
       })}
     </box>

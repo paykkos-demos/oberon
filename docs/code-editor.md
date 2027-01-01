@@ -4,7 +4,11 @@
 |---|---|
 | `CodeEditorPanel.tsx` | Connects the hooks below and lays out the panel |
 | `IndependentScrollEditor.ts` | The text element: wheel, selection and caret visibility. The [input of the agent](agent-mode.md#output-and-input) uses it too, with wrapped lines |
-| `HeldViewportEditor.ts` | Its base: a `TextareaRenderable` that can keep the view away from the caret |
+| `FoldingEditor.ts` | Its base: hides the lines of [folded blocks](#folding) |
+| `HeldViewportEditor.ts` | The base of that: a `TextareaRenderable` that can keep the view away from the caret |
+| `use-folding.ts`, `fold-marks.ts`, `fold-keys.ts` | Folding with the marks and the keys, and which marks there are |
+| `folded-view.ts`, `hidden-lines.ts`, `fold-drawing.ts` | A view that counts without the hidden lines, the conversion of lines and rows, and the drawing |
+| `move-folds.ts` | Where folded blocks are after an edit |
 | `sideways-drag.ts` | Sideways scrolling while a selection is dragged |
 | `wheel.ts` | Wheel direction, and one scroll per event |
 | `use-tab-content.ts` | Loads the active tab, saves and restores positions |
@@ -18,7 +22,7 @@
 | `use-modifier-reports.ts` | Makes the terminal report Ctrl on its own |
 | `use-viewport-sync.ts` | Reads the viewport and keeps the scrollbars in step |
 | `editor-panel-props.ts` | The panel's props |
-| `LineNumbers.tsx` | The gutter |
+| `LineNumbers.tsx`, `FoldButton.tsx` | The gutter, and the marks for folding in it |
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
 | `move-tabs.ts` | New paths for the tabs of renamed files |
@@ -220,7 +224,36 @@ focus.
 The line numbers are plain text in a column beside the editor. They are drawn from the
 same viewport reading as the scrollbars, for the visible lines only, so they stay in
 place when the text scrolls sideways. The column grows with the number of digits. Lines
-do not wrap, so one row is always one line.
+do not wrap, so one row is always one line. The column left of the numbers holds the marks for [folding](#folding), with an empty one between them.
+
+## Folding
+
+OpenTUI cannot hide lines. The text element keeps the whole text and draws only the lines that are left. So undo, saving, search,
+highlighting and the language server need to know nothing about folded blocks.
+
+**Rows and lines.** A *line* counts in the text, a *row* counts what is left of it. `foldView` changes the methods of the element's `editorView`
+so that they count in rows. The scrollbars, the wheel, dragging and OpenTUI's own code go through them and work as before. Only code that
+needs a real line converts, with `lineAt(row)` and `rowOf(line)` of the element. A saved scroll position is in rows.
+
+- Nothing of this is active while no block is folded. The input of the agent never folds.
+- OpenTUI scrolls to the caret by lines, which would be wrong here. So with folded blocks the element always uses the [hold](#scrolling-without-the-caret),
+  and `_showCaret` follows the caret instead.
+- `FoldPainter` draws each run of visible lines with a view of its own, because OpenTUI draws a view only after the whole frame is laid out. The
+  element's own view is not drawn, but OpenTUI takes the place of the caret from it. `aimAtCaret` scrolls it so that this place is right.
+
+**Blocks.** `findFolds` finds them when the text is painted, see [Blocks](syntax-highlighting.md#blocks). Until the next paint, `moveBlocks` moves the
+marks along with an edit.
+
+**Folded blocks** are in `folds` of the editor store, by path. The element changes them and reports that with `onFolds`. They last as long as the tab.
+
+- The caret is never in a hidden line. Folding moves it to the end of the block's first line, arrow keys skip the block, and everything else
+  that puts it there, such as undo or going to a definition, opens the block (`showLine`).
+- An edit moves the folded blocks below it. If it changes hidden lines, the block opens, so nothing changes unseen (`moveFolds`).
+- A selection across a folded block contains its hidden lines, as in VS Code.
+- A folded block always keeps its mark, even if the text is no block any more, so that it can be opened.
+
+Unlike in VS Code, the marks of open blocks are always visible, not only under the pointer, and they are left of the numbers. The keys are those of VS Code for
+Fold and Unfold.
 
 ## Highlighting
 

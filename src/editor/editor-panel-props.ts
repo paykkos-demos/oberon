@@ -1,3 +1,4 @@
+import type { Fold } from "../highlighting/find-folds";
 import type { Definition, TextPosition } from "../language/find-definition";
 import type { Reveal, ScrollOffset } from "./editor-store";
 import type { EditorTab } from "./editor-tab";
@@ -17,6 +18,7 @@ export interface CodeEditorPanelProps {
   changeOf: (path: string) => ChangeKind | undefined;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
+  folds: Record<string, readonly Fold[]>;
   onActivate: (path: string) => void;
   onKeep: (path: string) => void;
   onClose: (path: string) => void;
@@ -26,6 +28,7 @@ export interface CodeEditorPanelProps {
   onRestored: () => void;
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
   onCaret: (path: string, caret: CaretPosition) => void;
+  onFolds: (path: string, folds: readonly Fold[]) => void;
   onOpenLink: (url: string) => void;
   reveal: Reveal | null;
   onRevealed: () => void;

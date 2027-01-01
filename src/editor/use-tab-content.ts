@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
+import type { Fold } from "../highlighting/find-folds";
 import type { ScrollOffset } from "./editor-store";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import type { CaretPosition } from "../shared/undo-history";
@@ -12,6 +13,7 @@ interface TabContentOptions {
   content: string;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
+  folds: Record<string, readonly Fold[]>;
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
   onCaret: (path: string, caret: CaretPosition) => void;
   paintFromCache: (path: string, content: string) => void;
@@ -46,11 +48,13 @@ export function useTabContent(options: TabContentOptions): void {
 
     savePosition();
     textarea.releaseViewport();
+    textarea.restoreFolds([]);
     textarea.editBuffer.setText(content);
     loadedPathRef.current = activePath;
     if (activePath === null) return;
 
-    const { carets, scrollOffsets, paintFromCache } = latest.current;
+    const { carets, scrollOffsets, folds, paintFromCache } = latest.current;
+    textarea.restoreFolds(folds[activePath] ?? []);
     const caret = carets[activePath];
     if (caret) textarea.setCursor(caret.row, caret.col);
     const scroll = scrollOffsets[activePath];
