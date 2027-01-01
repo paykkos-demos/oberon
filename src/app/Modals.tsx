@@ -3,12 +3,20 @@ import { useConversationStore } from "../agent/conversation-store";
 import { useModelMenuStore } from "../agent/model-menu-store";
 import { openPermission } from "../agent/open-requests";
 import { permissionText } from "../agent/permission-text";
+import { changedTabsIn } from "../editor/close-tabs";
+import { useEditorStore } from "../editor/editor-store";
+import { useDeleteStore } from "../file-tree/delete-store";
+import { DeleteModal } from "../file-tree/DeleteModal";
+import { NewItemModal } from "../file-tree/NewItemModal";
+import { useNewItemStore } from "../file-tree/new-item-store";
 import { useRenameStore } from "../file-tree/rename-store";
 import { RenameModal } from "../file-tree/RenameModal";
 import { useContextMenuStore } from "../menus/context-menu-store";
 import { useMenuBarStore } from "../menus/menu-bar-store";
 import { useErrorStore } from "../shared/error-store";
 import { Modal } from "../shared/Modal";
+import { submitDelete } from "./submit-delete";
+import { submitNewItem } from "./submit-new-item";
 import { submitRename } from "./submit-rename";
 
 /** Changes are not supported yet, so they can only be denied. */
@@ -20,7 +28,11 @@ export function Modals() {
   const permission = openPermission(items);
   const { error, closeError } = useErrorStore();
   const isRenaming = useRenameStore((state) => state.target !== null);
-  const shown = isResetAsked ? "reset" : permission ? "permission" : error ? "error" : isRenaming ? "rename" : null;
+  const isCreating = useNewItemStore((state) => state.target !== null);
+  const deleted = useDeleteStore((state) => state.targets);
+  const tabs = useEditorStore((state) => state.tabs);
+  const fileModal = isRenaming ? "rename" : isCreating ? "new item" : deleted.length > 0 ? "delete" : null;
+  const shown = isResetAsked ? "reset" : permission ? "permission" : error ? "error" : fileModal;
 
   // A modal can come up at any time, also while a menu is open.
   useEffect(() => {
@@ -56,6 +68,10 @@ export function Modals() {
     );
   }
   if (error) return <Modal {...error} buttons={[{ label: "OK", onActivate: closeError }]} />;
-  // The last one, so it comes back with its text after another modal.
-  return isRenaming ? <RenameModal onRename={submitRename} /> : null;
+  // The last ones, so they come back with their text after another modal.
+  if (isRenaming) return <RenameModal onRename={submitRename} />;
+  if (isCreating) return <NewItemModal onCreate={submitNewItem} />;
+  if (deleted.length === 0) return null;
+  const changedTabs = changedTabsIn({ tabs }, deleted).map((tab) => tab.name);
+  return <DeleteModal changedTabs={changedTabs} onDelete={() => void submitDelete()} />;
 }

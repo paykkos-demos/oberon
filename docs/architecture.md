@@ -62,6 +62,8 @@ Hover, drags and timers stay local to the component.
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders. Empty until a folder is opened |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
 | `file-tree/rename-store.ts` | The item to rename, the new name with its undo history, and why the last try failed |
+| `file-tree/new-item-store.ts` | The same for a new file or folder, and the folder it will be in |
+| `file-tree/delete-store.ts` | The items to delete, the list of everything in them, and why the last try failed |
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
@@ -70,7 +72,7 @@ Hover, drags and timers stay local to the component.
 | `shared/error-store.ts` | The error shown in a modal |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
 | `menus/menu-bar-store.ts` | Whether a menu of the menu bar is open, which one, and its highlighted entry |
-| `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position |
+| `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position, and its open submenu |
 | `shared/repaint-store.ts` | A counter that makes icons redraw after a resize |
 
 The panels get their data and callbacks as props from `CodeTreeView`, `EditorArea`, `SearchTab`, `AgentTab` and `AgentArea`. Only `OutputEntry` and `PromptInput` call their stores themselves, so that a change draws nothing else again. They do not read
@@ -206,6 +208,17 @@ editor.
 `useCodeTreeKeys` tests whether a menu of the menu bar is open, not whether the key was used. Enter
 and Escape close the menu in `useAppKeys` first, so the tree then acts on the same key. This is
 a known bug.
+
+### Submenus
+
+An entry of the context menu with `children` has a submenu, such as New in the file tree, and shows ▸ instead of a key. It never
+closes the menu. The other menus have no submenus.
+
+- The pointer opens it, without highlighting anything in it. Right and Enter open it with its first entry highlighted, and Left closes it.
+  Escape closes the whole menu.
+- While `submenuIndex` in the store is null, Up and Down still move in the menu itself.
+- On its way to the submenu, the pointer can cross other entries. `ContextMenu` therefore waits a moment before one of them closes it.
+- `submenuPosition` puts it on the right of the menu, or on the left if there is no space.
 
 ### Cmd and Ctrl
 

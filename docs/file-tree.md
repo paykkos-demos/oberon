@@ -17,7 +17,13 @@ and the title around it.
 | `use-reveal-row.ts`, `row-layout.ts` | Scrolling to a row, and the widths inside a row |
 | `tree-keys.ts`, `row-mouse.ts` | What a key, click or right-click does |
 | `RenameModal.tsx`, `rename-store.ts` | The modal that asks for a new name, and its text |
-| `item-name.ts`, `rename-on-disk.ts` | Which names are allowed, and the rename itself |
+| `NewItemModal.tsx`, `new-item-store.ts` | The modal that asks for the name of a new file or folder, and its text |
+| `DeleteModal.tsx`, `PathList.tsx`, `delete-store.ts` | The modal that asks before deleting, its list, and what would be deleted |
+| `list-contents.ts` | Lists items and everything in them |
+| `trash.ts` | The trash of each system |
+| `NameModal.tsx`, `name-store.ts` | What the modals and stores for names have in common |
+| `item-name.ts` | Which names are allowed |
+| `rename-on-disk.ts`, `create-on-disk.ts` | The rename itself, and creating a file or folder |
 
 ## Reading folders
 
@@ -68,6 +74,49 @@ row, but not for the root, whose path everything else depends on.
 
 macOS and Windows find a file by its name in any case, so `a.txt` is in the way of `A.txt`. `isTaken` allows that only if both
 names are the same item and differ in nothing but the case. Renaming on Windows has not been tried on a real system yet.
+
+## New files and folders
+
+New in the context menu has a [submenu](architecture.md#submenus) with File and Folder. The menu offers it for a single folder, also
+for the root. `submitNewItem` in `src/app/` does these steps. If one fails, the modal stays open and says why.
+
+1. `nameProblem` checks the name, as for a rename. The modal shows no problem before the first edit, because the field starts empty.
+2. `tabAt` looks for an open tab that already has the path, because its file was deleted.
+3. `createOnDisk` creates an empty file or folder. The system refuses a name that exists in the same step, so unlike a rename,
+   nothing can come between. It creates no missing folders above the item.
+4. `openAndRead` in the tree store opens the folder, which then stays open even if it was only open for a peek tab, and the tree
+   selects the new item. A new file is not opened in a tab.
+
+Names that the tree hides, such as `.git`, are created too, but do not appear.
+
+## Deleting
+
+Delete in the context menu moves items to the trash of the system, and **never deletes for good**, also not if there is no trash. The
+menu offers it for one or more rows, but not if the root is one of them.
+
+`ask` in the delete store leaves out items inside another selected folder (`outermost`), then lists everything that would go:
+
+- `listContents` reads the disk, not the tree, so hidden files such as `.git` are listed too. It does not follow links.
+- Folders can be huge, so it reports its rows while it still reads, and `PathList` mounts only the visible ones. **Delete** is disabled
+  until the list is complete.
+
+`submitDelete` in `src/app/` then does these steps:
+
+1. `remove` in the tree store stops watching the folders, because Windows refuses to move a watched folder.
+2. `moveToTrash` moves the items. It only reports a reason for failures.
+3. The disk is checked for what is left. **Do not trust the system's answer**: macOS reports success for items on its read-only system
+   disk, although they stay.
+4. `closeTabsIn` closes the tabs of deleted files. A tab with changed text stays open, because that text is nowhere else. The modal names these tabs.
+5. If something is left, the modal stays open with a new list of it and the reason.
+
+| System | Trash |
+|---|---|
+| macOS | `NSFileManager`, through a script for `osascript`. Asking the Finder would need a permission of its own |
+| Windows | The recycle bin, through PowerShell. Drives without one are refused. Windows itself asks before it deletes something that is too large for it. Not tried on a real system yet |
+| Linux | `gio trash`. Not tried on a real system yet |
+
+`src/index.tsx` sets the trash of the system with `setTrash`. Before that, and in tests, there is none, so **tests never put anything
+into the trash of the user**.
 
 ## Following the active tab
 

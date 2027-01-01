@@ -91,6 +91,7 @@ All text fields work this way:
 | The [input of the agent](agent-mode.md#output-and-input) | `IndependentScrollEditor` | `src/agent/prompt-store.ts` |
 | A [search field](search.md#the-form) | `HistoryInput` | `src/search/search-store.ts` |
 | The new name in the [rename modal](file-tree.md#renaming) | `HistoryInput` | `src/file-tree/rename-store.ts` |
+| The name in the [modal for a new file or folder](file-tree.md#new-files-and-folders) | `HistoryInput` | `src/file-tree/new-item-store.ts` |
 
 They share `undo-history.ts`, `use-edit-history.ts` and `report-edit.ts` in `src/shared/`. A new text field needs an element that
 implements `HistoryElement`, a store with `stepHistory`, a place in `targetStore` in `src/app/undo.ts`, and an `id` that

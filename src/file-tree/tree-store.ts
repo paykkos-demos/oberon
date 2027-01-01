@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { create } from "zustand";
 import { isInside, movedPath } from "../shared/moved-path";
@@ -22,6 +23,10 @@ export interface TreeState {
    * Nothing below the folder is watched meanwhile, because Windows refuses to rename a folder with a watcher in it.
    */
   rename: (from: string, to: string, rename: () => string | null) => string | null;
+  /** Runs a deletion and forgets the folders that are gone. As for a rename, nothing in them is watched meanwhile. */
+  remove: (items: readonly string[], remove: () => Promise<void>) => Promise<void>;
+  /** Opens a folder for good, if it is closed, and reads it again without waiting for its watcher. */
+  openAndRead: (dir: string) => void;
   /** Leaves the folders opened for the peek tab open for good. */
   keepPeekFolders: () => void;
 }
@@ -119,6 +124,26 @@ export const useTreeStore = create<TreeState>((set) => {
       loadAndWatchOpenFolders();
       set(snapshot());
       return problem;
+    },
+    remove: async (items, remove) => {
+      const isAffected = (dir: string) => items.some((item) => isInside(dir, item));
+      watchers.watchOnly(new Set([root, ...openPaths].filter((dir) => !isAffected(dir))));
+      await remove();
+      for (const dir of [...contents.keys()]) if (isAffected(dir)) contents.delete(dir);
+      for (const dir of [...openPaths].filter((each) => isAffected(each) && !fs.existsSync(each))) {
+        openPaths.delete(dir);
+        peekFolders.delete(dir);
+      }
+      for (const dir of new Set(items.map((item) => path.dirname(item)))) if (openPaths.has(dir)) load(dir);
+      loadAndWatchOpenFolders();
+      set(snapshot());
+    },
+    openAndRead: (dir) => {
+      for (const folder of [...peekFolders]) if (isInside(dir, folder)) peekFolders.delete(folder);
+      openPaths.add(dir);
+      load(dir);
+      loadAndWatchOpenFolders();
+      set(snapshot());
     },
     keepPeekFolders: () => peekFolders.clear(),
     openFolder: (dir) => {

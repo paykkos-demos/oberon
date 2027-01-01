@@ -9,6 +9,11 @@ export function tabInTheWay(from: string, to: string): string | null {
   return tabs.find((tab) => isInside(tab.path, to) && !isInside(tab.path, from))?.name ?? null;
 }
 
+/** The open tab of a file, or of one in a folder, with this path. The item itself may be gone. */
+export function tabAt(file: string): string | null {
+  return useEditorStore.getState().tabs.find((tab) => isInside(tab.path, file))?.name ?? null;
+}
+
 /** Gives the tabs of a renamed file, or of the files in a renamed folder, their new path. Everything else in them stays. */
 export function moveTabs(from: string, to: string): void {
   const move = (file: string) => movedPath(file, from, to);
