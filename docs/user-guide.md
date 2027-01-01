@@ -225,6 +225,9 @@ above it and scrolls to it. A tab remembers its scroll position and caret until 
 Scrolling does not move the caret. The view goes back to the caret when you type,
 paste or press a key the editor handles.
 
+Point at a bracket, one of `()`, `[]` and `{}`, or place the caret next to it to highlight it with its partner. Tag names work the
+same way.
+
 ### Undo and redo
 
 | | macOS | Linux, Windows |

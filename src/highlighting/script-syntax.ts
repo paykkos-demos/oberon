@@ -6,6 +6,10 @@ const BEFORE_EXPRESSION =
   /(?:^|[(,=:[!&|?{;+\-*%~^]|=>|\b(?:return|typeof|case|in|of|do|else|void|delete|throw|await|yield|default))\s*$/;
 const TAG_START = /<(?:>|([A-Za-z_$][\w$.:-]*)(\s*)(extends\b|[\s\S]?))/y;
 
+const BACKTICK = /`/g;
+/** What would start a string or comment outside of a regular expression. */
+const STRAY_IN_REGEXP = /["'`]|(?<=\/)[/*]/g;
+
 function matchEnd(pattern: RegExp, source: string, index: number): number {
   pattern.lastIndex = index;
   return pattern.test(source) ? pattern.lastIndex : -1;
@@ -22,6 +26,11 @@ export function endOfLiteral(source: string, index: number, before: () => string
   const char = source[index];
   if (char === '"' || char === "'") return matchEnd(QUOTED, source, index);
   return char === "/" && BEFORE_EXPRESSION.test(before()) ? matchEnd(REGEXP, source, index) : -1;
+}
+
+/** Where the library would wrongly see a string or comment start in this string, comment or regular expression. */
+export function strayIn(literal: string, isRegexp: boolean): number[] {
+  return [...literal.matchAll(isRegexp ? STRAY_IN_REGEXP : BACKTICK)].map(({ index }) => index);
 }
 
 /** Whether the `<` at `index` starts a JSX tag, and not a comparison or type parameters. */

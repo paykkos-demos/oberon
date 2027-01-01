@@ -11,7 +11,7 @@
 | `use-highlighting.ts`, `highlight-painter.ts` | When to paint highlights, and the painting |
 | `use-links.ts`, `editor-links.ts` | Highlighting and opening links, and finding the one under the pointer |
 | `use-definition-links.ts` | Underlining names with a definition, and opening it |
-| `use-tag-names.ts` | Highlighting a tag name together with its partner |
+| `use-matching-pairs.ts`, `matching-pairs.ts` | Highlighting a tag name or bracket together with its partner, and finding both |
 | `use-link-keys.ts` | Ctrl, Alt and other keys for both kinds of links |
 | `text-positions.ts` | Screen cells to text positions and back |
 | `use-reveal.ts` | Jumps to a position in the text |
@@ -211,18 +211,23 @@ link. Losing the terminal's focus or pressing a key ends the hover until the poi
 - **Selection:** OpenTUI extends the current selection on Ctrl+click. While a link is
   active, `selectionLocked` makes the editor ignore that.
 
-## Tag names
+## Tag names and brackets
 
-`useTagNames` highlights the tag name under the pointer and the one at the caret, each with the name in its opening or closing tag. A
+`useMatchingPairs` highlights the tag name under the pointer and the one at the caret, each with the name in its opening or closing tag. A
 tag on its own, such as `<br>`, is highlighted alone. `findTags` finds the names, see
 [Tags](syntax-highlighting.md#tags-and-template-literals). It runs again when the text has changed.
 
 - The caret counts at both ends of a name, but only while the editor has the focus.
 - The highlight (`tag.hover`) is orange like a hovered link, on the hover background. It has a higher priority than the syntax
   colors, and a lower one than an underlined definition.
+- A bracket, one of `()`, `[]` and `{}`, is highlighted in the same way in every kind of file, but not without a partner. At the caret it
+  is one pair at most: that of the bracket right behind the caret, or else of the one before it.
+- `findBrackets` needs the tokens, so the brackets come from the painter, 150 ms after an edit (`painted`). Until then, `bracketFinder`
+  moves them along with the text. So the highlight stays while you type between two brackets. See
+  [Brackets](syntax-highlighting.md#brackets) for which ones belong together.
 - When `useDefinitionLinks` underlines a tag name, it underlines the same part of its partner too (`rangesInTags`).
   Its style `tag.definition` keeps the background of the hover.
-- The painter, the links and the tag names each mark their highlights with an `hlRef` of their own, so one can be replaced
+- The painter, the links and the matching pairs each mark their highlights with an `hlRef` of their own, so one can be replaced
   without removing the others.
 
 ## Go to definition

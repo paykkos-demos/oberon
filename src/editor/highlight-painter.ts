@@ -1,4 +1,5 @@
 import type { Highlighter } from "ts-syntax-highlighter";
+import { findBrackets, type BracketPairs } from "../highlighting/find-brackets";
 import { tokenStyleId } from "../highlighting/token-style";
 import { tokenizeSource } from "../highlighting/tokenize";
 import { hasLinks, linksInLine } from "./editor-links";
@@ -13,7 +14,7 @@ export interface PaintedSpan {
 }
 
 const LINK_PRIORITY = 1;
-/** Marks what is painted here, so that a repaint leaves hovered links and tag names alone. */
+/** Marks what is painted here, so that a repaint leaves hovered links, tag names and brackets alone. */
 const PAINTED_REF = 3;
 
 export type PaintedLine = PaintedSpan[];
@@ -23,14 +24,15 @@ export function paintHighlights(
   highlighter: Highlighter,
   filetype: string,
   resolveStyleId: (styleName: string) => number | null,
-): PaintedLine[] {
+): { lines: PaintedLine[]; brackets: BracketPairs } {
   const source = textarea.plainText;
   const lines = source.split("\n");
   const painted: PaintedLine[] = lines.map(() => []);
 
   textarea.removeHighlightsByRef(PAINTED_REF);
 
-  for (const { line: lineNumber, tokens } of tokenizeSource(highlighter, source, filetype)) {
+  const tokenLines = tokenizeSource(highlighter, source, filetype);
+  for (const { line: lineNumber, tokens } of tokenLines) {
     const lineIndex = lineNumber - 1;
     const line = lines[lineIndex];
     if (line === undefined) continue;
@@ -56,7 +58,7 @@ export function paintHighlights(
       }
     });
   }
-  return painted;
+  return { lines: painted, brackets: findBrackets(source, tokenLines) };
 }
 
 export function repaintLines(textarea: IndependentScrollEditor, lines: PaintedLine[]): void {
