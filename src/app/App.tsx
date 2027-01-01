@@ -16,6 +16,7 @@ import { useAppKeys } from "./use-app-keys";
 import { useDimming } from "./use-dimming";
 import { useMousePointer } from "./use-mouse-pointer";
 import { useTextMenu } from "./use-text-menu";
+import { useUnsavedSignal } from "./use-unsaved-signal";
 import { useViewStore } from "./view-store";
 import { WelcomeArea } from "./WelcomeArea";
 
@@ -40,6 +41,7 @@ export function App({ onExit }: AppProps) {
 
   useAppKeys(handleMenuItem);
   useDimming();
+  useUnsavedSignal();
   const showPointer = useMousePointer();
   const openTextMenu = useTextMenu();
 

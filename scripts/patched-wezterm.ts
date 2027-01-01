@@ -2,7 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-export const PATCH = join(import.meta.dir, "../terminal/mouse-pointer.patch");
+const patchFile = (name: string) => join(import.meta.dir, "../terminal", name);
+export const POINTER_PATCH = patchFile("mouse-pointer.patch");
+export const MAC_PATCH = patchFile("mac-menu.patch");
+
+/** In the order in which they are applied. */
+export const PATCHES = [POINTER_PATCH, MAC_PATCH];
 
 /** Compilers, WezTerm's source and the finished programs. Too big for the project's own folder. */
 export const WORK_FOLDER = join(homedir(), ".cache/oberon-wezterm");
@@ -15,22 +20,29 @@ export const macPlatforms = ["macos-arm64"] as const;
 export const vmPlatforms = ["linux-arm64", "linux-x64", "windows"] as const;
 export type WezTermPackage = (typeof macPlatforms)[number] | (typeof vmPlatforms)[number];
 
-/** The folder for programs with the current patch. A changed patch needs new builds. */
-export function builtFolder(): string {
-  const patch = new Bun.CryptoHasher("sha256").update(readFileSync(PATCH)).digest("hex").slice(0, 12);
-  return join(WORK_FOLDER, "built", patch);
+/**
+ * The folder for programs with the current patches. A changed patch needs new builds. The patch for the
+ * menus of macOS changes nothing elsewhere, so the other platforms do not need new builds for it.
+ */
+export function builtFolder(name: WezTermPackage): string {
+  const hasher = new Bun.CryptoHasher("sha256").update(readFileSync(POINTER_PATCH));
+  if ((macPlatforms as readonly string[]).includes(name)) hasher.update(readFileSync(MAC_PATCH));
+  return join(WORK_FOLDER, "built", hasher.digest("hex").slice(0, 12));
 }
 
 export function patchedProgram(name: WezTermPackage): string {
-  return join(builtFolder(), name, "wezterm-gui");
+  return join(builtFolder(name), name, "wezterm-gui");
 }
 
-/** WezTerm with Oberon's patch, or undefined when it was not built for this platform. */
+/** WezTerm with Oberon's patches, or undefined when it was not built for this platform. */
 export async function readPatchedProgram(name: WezTermPackage): Promise<Uint8Array | undefined> {
   const program = patchedProgram(name);
   if (existsSync(program)) return Bun.file(program).bytes();
+  const missing = name.startsWith("macos")
+    ? "The mouse pointer stays an arrow, and the menu bar shows the menus of the terminal"
+    : "The mouse pointer stays an arrow";
   console.warn(
-    `The mouse pointer stays an arrow in the ${name} app, because its terminal is not patched. ` +
+    `${missing} in the ${name} app, because its terminal is not patched. ` +
       `Run "bun run build:terminal ${name}" first.`,
   );
   return undefined;
