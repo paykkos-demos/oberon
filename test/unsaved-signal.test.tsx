@@ -19,17 +19,12 @@ const SAVED = "\x1b]1337;SetUserVar=oberon_unsaved=MA==\x07";
 
 describe("telling the terminal about unsaved files", () => {
   const file = path.join(createTempProject(), "README.md");
-  const platform = process.platform;
   const terminal = process.env.TERM_PROGRAM;
   let setup: TestRendererSetup;
   let root: ReturnType<typeof createRoot>;
   let written: string[];
   let restoreOutput: () => void;
 
-  const use = (name: string, program: string) => {
-    Object.defineProperty(process, "platform", { value: name });
-    process.env.TERM_PROGRAM = program;
-  };
   const show = async () => {
     setup = await createAppRenderer({ width: 20, height: 5 });
     root = createRoot(setup.renderer);
@@ -62,13 +57,12 @@ describe("telling the terminal about unsaved files", () => {
     act(() => root.unmount());
     setup.renderer.destroy();
     useEditorStore.getState().closeAll();
-    Object.defineProperty(process, "platform", { value: platform });
     if (terminal === undefined) delete process.env.TERM_PROGRAM;
     else process.env.TERM_PROGRAM = terminal;
   });
 
   it("says when the first change is made and when the last one is gone", async () => {
-    use("darwin", "WezTerm");
+    process.env.TERM_PROGRAM = "WezTerm";
     await show();
     expect(signals()).toEqual([]);
     const saved = useEditorStore.getState().tabs[0].content;
@@ -80,7 +74,7 @@ describe("telling the terminal about unsaved files", () => {
   });
 
   it("says nothing to other terminals", async () => {
-    use("darwin", "iTerm.app");
+    process.env.TERM_PROGRAM = "iTerm.app";
     await show();
     await edit("a");
     expect(signals()).toEqual([]);

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { onlyArchitecture } from "../scripts/archives";
 import { layoutFor } from "../scripts/layout";
-import { MAC_PATCH, macPlatforms, patchedProgram, POINTER_PATCH, vmPlatforms } from "../scripts/patched-wezterm";
+import { MAC_PATCH, macPlatforms, patchedProgram, POINTER_PATCH, UNSAVED_PATCH, vmPlatforms } from "../scripts/patched-wezterm";
 import { targets } from "../scripts/targets";
 import { findOwnTerminal, moveToOwnTerminal } from "../src/app/own-terminal";
 import { findBundledServer } from "../src/language/server-path";
@@ -117,6 +117,13 @@ describe("onlyArchitecture", () => {
     // The virtual machine writes all of its results to one folder. The Mac has a patch of its own.
     expect(new Set(vmPlatforms.map(folderOf)).size).toBe(1);
     expect(folderOf("macos-arm64")).not.toBe(folderOf("windows"));
+  });
+
+  it("patches the terminal to read the variable about unsaved files", () => {
+    const signal = fs.readFileSync(path.join(import.meta.dir, "../src/app/use-unsaved-signal.ts"), "utf8");
+    const name = /SetUserVar=(\w+)=/.exec(signal)?.[1];
+    expect(name).toBeDefined();
+    expect(fs.readFileSync(UNSAVED_PATCH, "utf8")).toContain(`const VARIABLE: &str = "${name}";`);
   });
 
   it("leaves no way to open tabs or windows of the terminal in the menus of macOS", () => {

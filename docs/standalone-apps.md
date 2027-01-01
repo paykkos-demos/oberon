@@ -130,6 +130,18 @@ No WezTerm release lets a program change the mouse pointer (`OSC 22`), so Oberon
 - More names to look for in Linux pointer themes.
 - A compiler flag, without which WezTerm's zlib does not compile with new versions of Xcode.
 
+## Closing the window
+
+The system asks the terminal, not Oberon, to close the window, and wants the answer at once. By default, WezTerm then ends
+Oberon, and unsaved changes are lost. `terminal/unsaved-files.patch` prevents that on every platform:
+
+- `useUnsavedSignal` (`src/app/use-unsaved-signal.ts`) tells the terminal whenever there start or stop to be unsaved files, with the
+  variable `oberon_unsaved` (`OSC 1337`, `SetUserVar`). Only WezTerm gets it.
+- Without unsaved files, the window closes at once. Otherwise it stays, and the patch sends the key that quits: Cmd+Q on macOS and
+  Ctrl+W elsewhere. Oberon then [asks](code-editor.md#leaving-unsaved-files), and a minimized window comes back. Wayland does not let a program bring it back.
+- If Oberon hangs while there are unsaved files, it cannot answer. Only the system's task manager ends it then.
+- On Windows and Linux, logging out and shutting down still end Oberon without a question.
+
 ## The menu bar of macOS
 
 WezTerm fills the menu bar with its own menus, which open tabs, windows and splits, and has no setting
@@ -138,14 +150,9 @@ this one is left, with **About**, **Hide**, **Hide Others**, **Show All** and **
 
 - **Quit** does what Cmd+Q does in `wezterm.lua`: it sends the key to Oberon, which asks about
   [unsaved files](code-editor.md#leaving-unsaved-files). If the window is minimized, it comes back first.
-- **Quit** in the Dock's menu, a logout and a shutdown do not go through this menu. macOS asks the terminal if it can end,
-  and wants the answer at once. So `useUnsavedSignal` (`src/app/use-unsaved-signal.ts`) tells the terminal whenever there
-  start or stop to be unsaved files, with the variable `oberon_unsaved` (`OSC 1337`, `SetUserVar`). Without unsaved files,
-  the app ends at once. Otherwise the patch says no, shows the window and sends Cmd+Q, so that Oberon asks. A logout or shutdown
-  then stops, as with other Mac apps, and has to be started again.
-- The red button of the window goes the same way (`close_requested` in the patch).
-- If Oberon hangs while there are unsaved files, it cannot answer. Only **Force Quit** ends it then.
-- Only the app's own terminal on macOS gets the variable. On Windows and Linux, the close button of the window ends Oberon without a question.
+- **Quit** in the Dock's menu, a logout and a shutdown do not go through this menu. macOS asks the terminal if it can end.
+  The patch lets Oberon [ask about unsaved files](#closing-the-window) first. A logout or shutdown then stops, as with other
+  Mac apps, and has to be started again.
 - Cmd+C, Cmd+V and the other keys do not need a menu. They come from `wezterm.lua`.
 - **New Window** is gone from the Dock's menu. A file that is opened with Oberon no longer starts a tab of the terminal.
 
@@ -157,7 +164,7 @@ WezTerm has no menus on Windows and Linux. Its tab bar and its own shortcuts are
 builds the terminal for every platform, or only for the named ones: `macos-arm64`,
 `linux-arm64`, `linux-x64` and `windows`. What is already built is skipped. `bun run build` then uses
 the results. For a missing one, it prints a warning and uses the original WezTerm, whose pointer is
-always an arrow, and which has its own menus on macOS.
+always an arrow, which closes without a question, and which has its own menus on macOS.
 
 It needs a Mac with Xcode's command line tools, and Apple silicon for Linux and Windows. Everything
 goes to `~/.cache/oberon-wezterm`, and nothing outside that folder changes. The folder needs about
@@ -182,9 +189,9 @@ macOS draws a window in the style of the SDK its program was built with. With a 
 bar is transparent, so `scripts/mac-app.ts` marks the program as built with the SDK of WezTerm's own
 releases.
 
-To change a patch, edit the source in `~/.cache/oberon-wezterm/src`. Both patches are applied there, the one for the
-pointer first. Take the other one out while you work on one, with `git apply -R`, then run `git add -N .` and
-write the output of `git diff` to the patch file. Do this before the next `build:terminal`, which
+To change a patch, edit the source in `~/.cache/oberon-wezterm/src`. All patches are applied there, in the order of
+`PATCHES` in `scripts/patched-wezterm.ts`. To change one, start from `git reset --hard`, apply those before it, run `git add -A`, and
+apply it. After the edit, run `git add -N .` and write the output of `git diff` to its file. Do this before the next `build:terminal`, which
 resets the source. Drop `mouse-pointer.patch` once a WezTerm release supports `OSC 22`.
 
 ## Limits
@@ -195,7 +202,7 @@ resets the source. Drop `mouse-pointer.patch` once a WezTerm release supports `O
 - There is no app for Alpine and other musl distributions, because WezTerm has no build for them.
 - The [folder dialog](welcome-screen.md#the-systems-dialog) for Windows has not been tried on a real system.
 - Only the macOS apps have been run on a real system. The Linux apps ran in a virtual machine. On
-  Windows, only the terminal was tried, with Wine and without the system's console layer. Test both on
+  Windows, only the terminal was tried, with Wine and without the system's console layer, also for closing the window. Test both on
   a real system before a release.
 - On Windows, the system sits between Oberon and WezTerm and may drop images. Oberon then
   draws them with block characters.

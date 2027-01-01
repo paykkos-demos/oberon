@@ -282,8 +282,8 @@ If the file has git changes, its name is colored and followed by the same letter
 
 - **Quitting, closing a tab or opening another folder** with unsaved changes opens a window with the files. Scroll it if there are many. **Save all**
   saves them and goes on, **Don't save** goes on without them, and **Abort** goes back.
-- In the macOS app, the red button of the window, **Quit** in the Dock, logging out and shutting down ask too. The last two stop the logout or shutdown, so start it again afterwards.
-- **Everywhere else, closing the window or tab of the terminal itself does not ask**, and unsaved changes are lost. In iTerm2 that is what Cmd+W does.
+- In the apps, the close button of the window asks too. On macOS, so do **Quit** in the Dock, logging out and shutting down. The last two stop the logout or shutdown, so start it again afterwards.
+- **In other terminals, closing the window or tab does not ask**, and unsaved changes are lost. In iTerm2 that is what Cmd+W does.
 - If another program changed a file after you opened it, Oberon asks before it overwrites the file.
 - If a file cannot be saved, a window says why. Your text stays in the tab.
 - Line breaks, permissions and everything else about the file stay as they were.
@@ -456,7 +456,7 @@ themselves, so the menu shows Ctrl+O there.
 - Agent mode has one conversation at a time. You cannot open an earlier one.
 - File search cannot replace text, and shows the first 10,000 results at most.
 - Version control only shows changes. You cannot stage, commit or undo them there.
-- A crash loses unsaved changes without a question. So does closing the terminal's window, except in the macOS app.
+- A crash loses unsaved changes without a question. So does closing the window of another terminal, and logging out or shutting down on Windows and Linux.
 - Only UTF-8 files can be saved. Others open with wrong characters, and saving them is refused.
 - There is no Save As.
 - Suggestions show no documentation or types yet. Rest the pointer on a name for that. In Vue, Svelte, Astro and MDX, names of tags and attributes are not suggested.

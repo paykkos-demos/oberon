@@ -4,15 +4,15 @@ import { useEditorStore } from "../editor/editor-store";
 import { isUnsaved } from "../editor/editor-tab";
 import { writeBetweenFrames } from "./write-between-frames";
 
-/** The variable that `terminal/mac-menu.patch` reads. Its value is Base64. */
+/** The variable that `terminal/unsaved-files.patch` reads. Its value is Base64. */
 const sequence = (hasUnsaved: boolean) => `\x1b]1337;SetUserVar=oberon_unsaved=${btoa(hasUnsaved ? "1" : "0")}\x07`;
 
-/** Only the terminal of the macOS app is told, because no other one does anything with it. */
-const isListening = () => process.platform === "darwin" && process.env.TERM_PROGRAM === "WezTerm";
+/** The terminal of the apps is WezTerm. No other one does anything with the variable. */
+const isListening = () => process.env.TERM_PROGRAM === "WezTerm";
 
 /**
- * Tells the terminal whether there are unsaved files. macOS asks the terminal, not Oberon, if the app can be ended
- * from the Dock or at logout, and the terminal has to answer at once.
+ * Tells the terminal whether there are unsaved files. The system asks the terminal, not Oberon, to close the window,
+ * and macOS also if the app can be ended from the Dock or at logout. The terminal has to answer at once.
  */
 export function useUnsavedSignal(): void {
   const renderer = useRenderer();
