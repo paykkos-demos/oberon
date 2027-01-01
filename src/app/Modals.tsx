@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useConversationStore } from "../agent/conversation-store";
 import { useModelMenuStore } from "../agent/model-menu-store";
 import { openPermission } from "../agent/open-requests";
-import { permissionText } from "../agent/permission-text";
+import { PermissionModal } from "../agent/PermissionModal";
 import { changedTabsIn } from "../editor/close-tabs";
 import { useConflictStore } from "../editor/conflict-store";
 import { useEditorStore } from "../editor/editor-store";
@@ -24,12 +24,9 @@ import { submitNewItem } from "./submit-new-item";
 import { submitRename } from "./submit-rename";
 import { UnsavedModal } from "./UnsavedModal";
 
-/** Changes are not supported yet, so they can only be denied. */
-const CAN_ALLOW = false;
-
 /** The modal of the app, if one is needed. There is never more than one. */
 export function Modals() {
-  const { items, isResetAsked, decide, reset, askReset } = useConversationStore();
+  const { items, isResetAsked, reset, askReset } = useConversationStore();
   const permission = openPermission(items);
   const { error, closeError } = useErrorStore();
   const isRenaming = useRenameStore((state) => state.target !== null);
@@ -74,19 +71,8 @@ export function Modals() {
       />
     );
   }
-  if (permission) {
-    return (
-      <Modal
-        key={permission.id}
-        label="permission"
-        text={permissionText(permission)}
-        buttons={[
-          { label: "Allow", disabled: !CAN_ALLOW, onActivate: () => decide(permission.id, "once") },
-          { label: "Deny", onActivate: () => decide(permission.id, "reject") },
-        ]}
-      />
-    );
-  }
+  // The key clears the checkbox for the next request.
+  if (permission) return <PermissionModal key={permission.id} permission={permission} />;
   if (error) return <Modal {...error} buttons={[{ label: "OK", onActivate: closeError }]} />;
   if (isConflict) return <ConflictModal root={root} />;
   // The last ones, so they come back with their text after another modal.

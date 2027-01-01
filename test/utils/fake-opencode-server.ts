@@ -13,6 +13,8 @@ const MODELS = [model("zed", "z1", "Zeta"), model("acme", "b", "Beta"), model("a
 const login = `Basic ${btoa(`opencode:${process.env.OPENCODE_SERVER_PASSWORD}`)}`;
 let questions = 0;
 let messages = 0;
+/** The permissions that the agent waits for. */
+const asked = new Set<string>();
 
 let report: (event: object) => void = () => {};
 const send = (type: string, data: object = {}) =>
@@ -28,16 +30,25 @@ const FIELDS = [
   { key: "sizes", type: "multiselect", description: "Which sizes?", options: [{ value: "s", label: "Small" }, { value: "l", label: "Large" }] },
 ];
 
+const askToEdit = (id: string, path: string, sessionID = "ses_1") => {
+  asked.add(id);
+  const metadata = { files: [{ patch: `--- ${path}\n+++ ${path}\n@@ -1 +1 @@\n-old\n+new\n` }] };
+  send("permission.asked", { id, sessionID, action: "edit", resources: [path], save: ["*"], metadata });
+};
+
 /** What the agent does with a message. */
 function answer(text: string): void {
   messages += 1;
   send("session.execution.started");
   if (text === "ask") send("form.created", { form: { id: "frm_1", sessionID: "ses_1", fields: FIELDS } });
   else if (text === "edit") {
-    send("session.tool.input.started", { id: "call_1", name: "write" });
-    send("session.tool.called", { id: "call_1", input: { content: "x", path: "a.txt" } });
-    const metadata = { files: [{ patch: "--- a.txt\n+++ a.txt\n@@ -1 +1 @@\n-old\n+new\n" }] };
-    send("permission.asked", { id: "per_1", action: "edit", resources: ["a.txt"], save: ["*"], metadata });
+    send("session.tool.input.started", { id: `call_${messages}`, name: "write" });
+    send("session.tool.called", { id: `call_${messages}`, input: { content: "x", path: "a.txt" } });
+    askToEdit(`per_${messages}`, "a.txt");
+  } else if (text === "edit twice") {
+    // The second one is from an agent that this one started.
+    askToEdit(`per_${messages}a`, "a.txt");
+    askToEdit(`per_${messages}b`, "b.txt", "ses_2");
   } else if (text === "fail") send("session.execution.failed", { error: { message: "The model is not available." } });
   else if (text === "wait") send("session.text.delta", { delta: "Once upon" });
   else {
@@ -48,8 +59,8 @@ function answer(text: string): void {
 
 async function handleSession(method: string, pathname: string, body: () => Promise<unknown>): Promise<Response> {
   const sent = method === "POST" && !pathname.endsWith("interrupt") ? ((await body()) as Record<string, unknown>) : {};
-  const [, , , , action, id] = pathname.split("/");
-  fs.appendFileSync(`${process.env.FAKE_OPENCODE_PID}.log`, `${method} ${action ?? "session"} ${JSON.stringify(sent)}\n`);
+  const [, , , session, action, id] = pathname.split("/");
+  fs.appendFileSync(`${process.env.FAKE_OPENCODE_PID}.log`, `${method} ${session === "ses_2" ? "ses_2 " : ""}${action ?? "session"} ${JSON.stringify(sent)}\n`);
   if (action === undefined) return Response.json({ data: { id: "ses_1" } });
   // The events must not come before the answer to the request.
   setTimeout(() => {
@@ -57,9 +68,10 @@ async function handleSession(method: string, pathname: string, body: () => Promi
     if (action === "interrupt") send("session.execution.interrupted");
     if (action === "permission") {
       send("permission.replied", { requestID: id, reply: sent.decision });
-      if (sent.decision === "reject") send("session.tool.failed", { id: "call_1", error: { message: "Not allowed." } });
-      else send("session.tool.success", { id: "call_1" });
-      say("Done.");
+      asked.delete(id);
+      if (sent.decision === "reject") send("session.tool.failed", { id: `call_${messages}`, error: { message: "Not allowed." } });
+      else send("session.tool.success", { id: `call_${messages}` });
+      if (asked.size === 0) say("Done.");
     }
     if (action === "form") {
       send(method === "DELETE" ? "form.cancelled" : "form.replied", { id });

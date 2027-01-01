@@ -13,6 +13,8 @@ export interface Conversation {
   isFinished: boolean;
   /** The session of opencode, or null before the first message. */
   sessionID: string | null;
+  /** Whether everything that the agent asks for is allowed until this session ends. */
+  isAllAllowed: boolean;
   /** Whether the user is asked if the session should be reset. */
   isResetAsked: boolean;
 }
@@ -22,6 +24,8 @@ export interface ConversationStore extends Conversation {
   submit: (text: string) => boolean;
   stop: () => void;
   decide: (id: string, decision: Decision) => void;
+  /** Allows what the agent asks for now, and everything that it asks for later in this session. */
+  allowAll: () => void;
   /** Changes an open question, and sends the answer once all of its fields are done. */
   updateQuestion: (id: string, update: (question: Question) => Question) => void;
   dismissQuestion: (id: string) => void;
@@ -35,6 +39,7 @@ export const NO_CONVERSATION: Conversation = {
   isRunning: false,
   isFinished: false,
   sessionID: null,
+  isAllAllowed: false,
   isResetAsked: false,
 };
 
@@ -107,6 +112,14 @@ export const useConversationStore = create<ConversationStore>((set, get) => {
       });
     },
 
+    allowAll: () => {
+      set({ isAllAllowed: true });
+      // Agents that work at the same time may have asked too.
+      for (const item of get().items) {
+        if (item.kind === "permission" && item.decision === null) get().decide(item.id, "once");
+      }
+    },
+
     updateQuestion: (id, update) => {
       const item = get().items.find((each) => each.kind === "question" && each.id === id);
       if (item?.kind !== "question" || item.status !== "open") return;
@@ -141,7 +154,7 @@ export const useConversationStore = create<ConversationStore>((set, get) => {
 });
 
 setEventListener((event: AgentEvent) => {
-  const { sessionID, items } = useConversationStore.getState();
+  const { sessionID, items, isAllAllowed, decide } = useConversationStore.getState();
   // The rest of a session that was reset.
   if (sessionID === null) return;
   // Agents that this one started have sessions of their own. Only their questions are shown.
@@ -150,6 +163,8 @@ setEventListener((event: AgentEvent) => {
   const isEnd = /^session\.execution\.(succeeded|failed|interrupted)$/.test(event.type);
   const end = isEnd && { isRunning: false, isFinished: event.type === "session.execution.succeeded" };
   useConversationStore.setState({ items: applyEvent(items, event), ...end });
+  // At once, so that no modal comes up. Not "always", which opencode would remember after the session.
+  if (isAllAllowed && event.type === "permission.asked") decide(event.data.id, "once");
 });
 
 useAgentStore.subscribe((agent, before) => {
