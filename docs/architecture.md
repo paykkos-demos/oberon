@@ -190,6 +190,7 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
 - The same step hides the caret, unless it is in the overlay that was opened last, such as the text field of a modal. The terminal
   draws it above everything, so it would shine through a menu.
 - The list of [suggestions](code-editor.md#suggestions) in the code editor is no overlay, because typing goes on while it is open.
+  Neither is the [info about a name](code-editor.md#info-about-names).
 - A translucent box over the app does not work: it erases the images below it.
 
 ## Keyboard
@@ -376,6 +377,15 @@ report a change. Until the first `syncBar`, the bars are hidden.
 | Focused panel | `highlight` | `surfaceFocus` | `text` |
 | Unfocused panel | `borderDim` | `panel` | `textDim` |
 | Hovered item | | `surfaceHover` | `text` |
+
+**Contrast.** The theme follows WCAG 2 level AA: text has a contrast of at least 4.5 to its background, and borders, scrollbar thumbs and other marks one
+of 3. `test/theme.test.tsx` checks the pairs, and the colors of whole frames. A new color, or a color on another surface, has to be added there.
+
+- `muted` is the quietest text and still readable on `surfaceHover`. Comments have it too, and are in italics.
+- On `marked`, only `markedText` is readable.
+- `track` is darker than `muted`, because the thumb of a scrollbar has to stand out from it. The track itself carries no meaning.
+- Not covered: the app behind an open menu, which is inactive, and decoration such as the welcome scene. The background of selected and highlighted rows is
+  only a little brighter than the surface. A contrast of 3 there would make the colors of git in these rows unreadable.
 
 OpenTUI's text element has separate colors for when it has focus. It copies them from the
 normal colors only once, when it is created, so `CodeEditorPanel` sets both pairs. Otherwise a

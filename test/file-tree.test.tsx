@@ -102,9 +102,9 @@ describe("FileTree", () => {
   it("keeps the scrollbar thumb visible with and without focus", async () => {
     await render(true);
     const { x, top } = bar();
-    expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.accent, bg: palette.muted });
+    expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.accent, bg: palette.track });
     await render(false);
-    expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
+    expect(cells()[top + 1][x]).toEqual({ char: "█", fg: palette.textDim, bg: palette.track });
   });
 
   it("lets each scrollbar reach both ends of the panel, and only the horizontal one touches the frame below", async () => {
@@ -227,7 +227,7 @@ describe("FileTree", () => {
         const surface = focused ? palette.surfaceFocus : palette.panel;
         expect(track.every(({ bg }) => bg === surface)).toBe(true);
         expect(track[1].fg).toBe(focused ? palette.accent : palette.textDim);
-        expect(track.at(-2)!.fg).toBe(palette.muted);
+        expect(track.at(-2)!.fg).toBe(palette.track);
       }
     });
 

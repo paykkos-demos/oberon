@@ -9,7 +9,7 @@ import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { columnOf } from "./text-positions";
-import { listWidth, placeList, rowTexts, type ListPlace } from "./suggestion-layout";
+import { listWidth, placeAtWord, rowTexts, type ListPlace } from "./suggestion-layout";
 
 export const PAGE_ROWS = 12;
 const PLACE_FPS = 30;
@@ -55,7 +55,7 @@ export function SuggestionList({ shown, textareaRef, panelRef, onHighlight, onAc
     const row = textarea.rowOf(line) - offsetY;
     if (row < 0 || row >= height) return null;
     const column = columnOf(textarea, text.split("\n")[line] ?? "", character) - offsetX;
-    return placeList({ x: textarea.x + column, y: textarea.y + row }, panel, size);
+    return placeAtWord({ x: textarea.x + column, y: textarea.y + row }, panel, size);
   };
   const [place, setPlace] = useState<ListPlace | null>(findPlace);
   const placedRef = useRef<ShownSuggestions | null>(null);

@@ -61,6 +61,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/brackets.test.tsx` | Which brackets belong together, and highlighting them in the editor |
 | `test/folding.test.tsx` | Folding in the editor: marks, caret, selection, edits, undo, jumps, scrolling, tabs |
 | `test/find-folds.test.ts`, `test/fold-lines.test.ts` | Which blocks there are, lines and rows, folded blocks after an edit, the keys |
+| `test/first-colors.test.tsx` | That no frame shows a file without its colors |
+| `test/theme.test.tsx` | The contrast of all colors, also in frames of the whole app |
 | `test/token-style.test.ts` | Token to style mapping |
 | `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
 | `test/panel-divider.test.tsx` | Hovering and dragging the bar between the panels, minimum widths |
@@ -72,8 +74,11 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/definition-links.test.tsx` | Underlining and opening definitions, jumping to a position |
 | `test/suggestions.test.tsx`, `test/rank-suggestions.test.ts` | The list of suggestions: opening, keys, closing, its place, which entries fit |
 | `test/find-suggestions.test.ts` | The real language server: suggestions and imports, also in component files |
+| `test/name-info.test.tsx` | The info about the name under the pointer: when it opens and closes, its place, scrolling |
+| `test/find-info.test.ts` | The real language server: types and doc comments, also in component files |
+| `test/doc-text.test.ts` | Doc comments without the signs of Markdown, and wrapping colored text |
 | `test/autocomplete.test.tsx` | Suggestions in the whole app |
-| `test/go-to-definition.test.tsx` | Go to definition in the whole app |
+| `test/go-to-definition.test.tsx` | Go to definition and the info about a name, in the whole app |
 | `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |

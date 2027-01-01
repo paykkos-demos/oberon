@@ -42,7 +42,7 @@ export function IconButton({ icon, isUnderlined = false, label, active, onPress 
       }}
     >
       <text
-        fg={active || hovered ? palette.text : palette.textDim}
+        fg={active ? palette.markedText : hovered ? palette.text : palette.textDim}
         attributes={isUnderlined ? TextAttributes.UNDERLINE : 0}
         wrapMode="none"
         selectable={false}

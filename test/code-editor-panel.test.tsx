@@ -326,7 +326,7 @@ describe("CodeEditorPanel", () => {
 
       const atStart = thumbCells();
       expect(track().every(({ char, bg }) => char === "▄" && bg === palette.surfaceFocus)).toBe(true);
-      expect(track().at(-1)!.fg).toBe(palette.muted);
+      expect(track().at(-1)!.fg).toBe(palette.track);
       expect(atStart[0]).toBe(0);
 
       await editor.press(left.x + 2, left.y);
@@ -403,13 +403,13 @@ describe("CodeEditorPanel", () => {
 
       const up = cellOf(editor, "▲");
       const vertical = rowCells(editor, up.y + 1)[up.x];
-      expect(vertical).toEqual({ char: "█", fg: palette.textDim, bg: palette.muted });
+      expect(vertical).toEqual({ char: "█", fg: palette.textDim, bg: palette.track });
 
       const left = cellOf(editor, "◀");
       const horizontal = rowCells(editor, left.y).slice(left.x + 2, cellOf(editor, "▶").x - 1);
       expect(horizontal[0].fg).toBe(palette.textDim);
-      expect(horizontal.at(-1)!.fg).toBe(palette.muted);
-      expect(palette.textDim).not.toBe(palette.muted);
+      expect(horizontal.at(-1)!.fg).toBe(palette.track);
+      expect(palette.textDim).not.toBe(palette.track);
     });
 
     it("dims the arrows when the panel loses focus", async () => {

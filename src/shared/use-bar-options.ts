@@ -34,7 +34,7 @@ export function useBarOptions({ verticalBarRef, horizontalBarRef, focused, surfa
     const foregroundColor = partColor("thumb", null, focused);
     return {
       arrowOptions: { foregroundColor, onMouse },
-      trackOptions: { backgroundColor: palette.muted, foregroundColor, onMouse },
+      trackOptions: { backgroundColor: palette.track, foregroundColor, onMouse },
     };
   }, [focused, onSelectRef, verticalBarRef, horizontalBarRef]);
 

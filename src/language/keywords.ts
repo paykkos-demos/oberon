@@ -17,3 +17,10 @@ export function isEnclosingKeyword(content: string, origin: TextRange, target: T
   const word = textIn(lines, origin);
   return KEYWORDS.has(word) && word !== textIn(lines, target);
 }
+
+/** Whether a keyword is at this place, and not a member with such a name, as in `map.delete`. */
+export function isKeywordAt(content: string, offset: number): boolean {
+  const start = offset - (/[\w$]*$/.exec(content.slice(0, offset))?.[0].length ?? 0);
+  const word = /^[\w$]*/.exec(content.slice(start))?.[0] ?? "";
+  return KEYWORDS.has(word) && content[start - 1] !== ".";
+}

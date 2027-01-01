@@ -7,7 +7,10 @@ import { tokenizeSource } from "./tokenize";
 let highlighter: Highlighter | null = null;
 let loading: Promise<void> | null = null;
 
-/** Loads the highlighter that `coloredText` needs. All callers share one. */
+/** Null until `loadHighlighter` has finished. */
+export const loadedHighlighter = () => highlighter;
+
+/** Loads the highlighter that `coloredText` and the code editor need. All callers share one. */
 export function loadHighlighter(): Promise<void> {
   loading ??= createHighlighter({ cache: false }).then((loaded) => {
     highlighter = loaded;
@@ -15,7 +18,7 @@ export function loadHighlighter(): Promise<void> {
   return loading;
 }
 
-function chunkOf(text: string, name: TokenStyleName): TextChunk {
+export function chunkOf(text: string, name: TokenStyleName): TextChunk {
   const { fg, bold, italic, strikethrough } = syntaxStyles[name];
   return {
     __isChunk: true,

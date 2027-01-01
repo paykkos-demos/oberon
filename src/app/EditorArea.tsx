@@ -2,6 +2,7 @@ import { CodeEditorPanel } from "../editor/CodeEditorPanel";
 import { useEditorStore } from "../editor/editor-store";
 import { useTreeStore } from "../file-tree/tree-store";
 import { findDefinition } from "../language/find-definition";
+import { findInfo } from "../language/find-info";
 import { useOverlayStore } from "../shared/overlay-store";
 import type { ChangeKind } from "../version-control/parse-status";
 import { closeTab } from "./leave-files";
@@ -50,6 +51,7 @@ export function EditorArea({ width, focused, changeOf, onSelect }: EditorAreaPro
       onRevealed={editor.clearReveal}
       findDefinition={(path, position) => findDefinition(root, useEditorStore.getState().tabs, path, position)}
       findSuggestions={suggest}
+      findInfo={(path, position) => findInfo(root, useEditorStore.getState().tabs, path, position)}
       isCovered={isCovered}
       onOpenDefinition={editor.openAt}
       onSelect={onSelect}

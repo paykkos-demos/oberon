@@ -76,6 +76,8 @@ export interface MountEditorOptions {
   findDefinition?: CodeEditorPanelProps["findDefinition"];
   /** Stands in for the suggestions of the language server. */
   findSuggestions?: CodeEditorPanelProps["findSuggestions"];
+  /** Stands in for what the language server knows about a name. */
+  findInfo?: CodeEditorPanelProps["findInfo"];
   /** The terminal's width, in cells. */
   width?: number;
   /** The terminal's height, in rows. */
@@ -208,6 +210,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     onRevealed: () => {},
     findDefinition: options.findDefinition ?? (() => Promise.resolve(null)),
     findSuggestions: options.findSuggestions ?? (() => Promise.resolve(null)),
+    findInfo: options.findInfo ?? (() => Promise.resolve(null)),
     isCovered: false,
     onOpenDefinition: (path, position) => {
       recorded.onOpenDefinition.push({ path, position });
