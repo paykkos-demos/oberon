@@ -81,6 +81,12 @@ export abstract class HeldViewportEditor extends TextareaRenderable implements H
     }
   }
 
+  /** Selects the same text again after an edit moved it. Unlike after `setSelection`, Shift and the arrow keys go on with it. */
+  keepSelection(start: number, end: number): void {
+    this.editorView.setSelection(start, end, this._selectionBg, this._selectionFg);
+    this.requestRender();
+  }
+
   releaseViewport(): void {
     this._lastDrawn = null;
     if (!this._viewportHeld) return;

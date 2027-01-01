@@ -31,6 +31,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 |---|---|
 | `test/code-editor-panel.test.tsx` | Scrolling, scrollbars, tab switches, highlighting |
 | `test/undo.test.tsx`, `test/undo-history.test.ts` | Undo and redo per tab, their keys and the Edit menu, how edits are joined |
+| `test/indentation.test.tsx` | Tab, Shift+Tab and Enter: the style of a file, lines, selections, folded blocks, the ends of blocks |
 | `test/save-files.test.tsx`, `test/save-keys.test.ts` | Saving with the keys and the menu, the marks on tabs, and the questions before overwriting, quitting, closing a tab and opening a folder |
 | `test/save-to-disk.test.ts`, `test/file-text.test.ts` | Writing files: changes of other programs, permissions, links, failures, line breaks, files that are not UTF-8 |
 | `test/change-of-file.test.ts` | Finding the git change of a path |

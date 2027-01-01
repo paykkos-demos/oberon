@@ -20,7 +20,7 @@
   and shutdown.
 - `docs/welcome-screen.md` — the first screen, choosing a folder, the recent folders and the `.oberon` folder.
 - `docs/code-editor.md` — tabs, saving, caret-independent scrolling, the scrollbars, the
-  line-number gutter, folding and the suggestions.
+  line-number gutter, folding, indentation and the suggestions.
 - `docs/pictures.md` — tabs with pictures: the formats, zoom and scrolling, and SVG files as text.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
 - `docs/search.md` — searching the text of all files, the search fields and the results.

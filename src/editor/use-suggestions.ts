@@ -5,6 +5,7 @@ import { wrapHighlight } from "../menus/highlight";
 import type { EditCarets } from "../shared/undo-history";
 import { useLatest } from "../shared/use-latest";
 import { caretIndex } from "./apply-suggestion";
+import { indentDirectionForKey } from "./indent-keys";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { rankSuggestions } from "./rank-suggestions";
 import { isSuggestKey, listCommandForKey } from "./suggestion-keys";
@@ -103,6 +104,8 @@ export function useSuggestions(options: SuggestionsOptions) {
     }
     const command = listCommandForKey(key);
     const list = shownRef.current;
+    // Shift+Tab waits until the list is closed.
+    if (list && list.items.length > 0 && indentDirectionForKey(key) === "out") return true;
     if (command === null) return false;
     if (command === "close") {
       close();

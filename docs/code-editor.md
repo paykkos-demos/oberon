@@ -16,6 +16,8 @@
 | `use-links.ts`, `editor-links.ts` | Highlighting and opening links, and finding the one under the pointer |
 | `use-definition-links.ts` | Underlining names with a definition, and opening it |
 | `use-suggestions.ts`, `suggestion-session.ts`, `suggestion-keys.ts` | [Suggestions](#suggestions): when the list opens and closes, and its keys |
+| `use-indentation.ts`, `indent-text.ts`, `indentation.ts`, `indent-keys.ts` | [Indentation](#indentation): the keys, moving lines in the text element, and the style of a file |
+| `insert-line.ts`, `new-line.ts`, `opening-parts.ts` | [New lines](#new-lines): changing the text element, what Enter inserts, and where blocks open |
 | `use-insert-suggestion.ts`, `apply-suggestion.ts` | Putting an accepted suggestion and its imports into the text |
 | `rank-suggestions.ts`, `SuggestionList.tsx`, `suggestion-layout.ts` | Which suggestions fit, the list, and its place and widths |
 | `use-matching-pairs.ts`, `matching-pairs.ts` | Highlighting a tag name or bracket together with its partner, and finding both |
@@ -156,6 +158,46 @@ implements `HistoryElement`, a store with `stepHistory`, a place in `targetStore
 - A right-click moves the caret, unless it is on the selection (`placeCaret`).
 - Select All moves neither the caret nor the view.
 
+## Indentation
+
+Tab and Shift+Tab work as in VS Code. OpenTUI's text element ignores them, and its Enter starts at the left edge. So the panel sets `onIndentKey`. The input of the agent does not.
+
+| | Tab | Shift+Tab |
+|---|---|---|
+| Without a selection | Inserts spaces up to the next stop, or a tab | Moves the line back |
+| With a selection in one line | Replaces it, but moves the line if all of it is selected | Moves the line back |
+| With several lines | Moves them, except empty ones | Moves them back |
+
+- **The list of suggestions comes first.** While it is open, Tab accepts an entry and Shift+Tab does nothing. Indenting ends the session
+  (`onIndented`), because a single space from Tab would otherwise ask for suggestions, and the next Tab would accept one.
+- **Style:** `indentStyleOf` takes tabs or spaces, and how many, from the lines of the file. It reads the saved text, not the current one: one
+  line that was just indented could make a short file look different, and the next Tab would go further. Without indented lines, it is four
+  spaces as in VS Code, two in YAML, and a tab in Go and makefiles. `.editorconfig` is not read.
+- A line moves to the next or the last stop, even if it was between two. The stars of a block comment stay one column further in.
+- Each press is one step of undo.
+- `shiftLines` changes only the indentation of each line, so that the lines keep their colors. A selection that ends before the first character
+  of a line does not contain that line. But with Shift and the arrow keys, OpenTUI also selects the character under the caret, so that line counts.
+- The selection stays, with `keepSelection`. After `setSelection`, Shift and the arrow keys would start a new one. They still begin at the old column
+  of the first end, because OpenTUI remembers it as a place on the screen.
+- Folded blocks stay folded, although their hidden lines move too. Undo opens them, like other [edits of hidden lines](#folding).
+
+### New lines
+
+Enter keeps the indentation of the line, and goes one step further in behind an opening part (`openingAtEnd`):
+
+- a bracket, except in plain text, Markdown and comments,
+- an opening tag, where the language has tags. `findTags` tells them apart from types such as `B<C>`,
+- a `:` in Python and YAML, and a block such as `{#if}` in Svelte.
+
+If the closing part is right behind the caret, it goes on a line of its own. An empty line does not keep its indentation, only the next one
+gets it.
+
+A closing bracket, or the `/` of `</`, that is typed as the first character of a line first moves the line to the indentation of the line where
+the block starts (`alignClosing`). That is a step of undo of its own. `openBracket` only counts brackets, so one in a string can lead to the wrong
+line. The tokens that know better come 150 ms after an edit, which is too late here.
+
+Unlike in VS Code, Enter does not continue block comments with a star. Pasted text is not indented.
+
 ## Scrolling without the caret
 
 OpenTUI's text element keeps the caret in view: its wheel handler moves the caret, and
@@ -252,7 +294,8 @@ marks along with an edit.
 
 - The caret is never in a hidden line. Folding moves it to the end of the block's first line, arrow keys skip the block, and everything else
   that puts it there, such as undo or going to a definition, opens the block (`showLine`).
-- An edit moves the folded blocks below it. If it changes hidden lines, the block opens, so nothing changes unseen (`moveFolds`).
+- An edit moves the folded blocks below it. If it changes hidden lines, the block opens, so nothing changes unseen (`moveFolds`). Only
+  [indenting](#indentation) keeps it folded.
 - A selection across a folded block contains its hidden lines, as in VS Code.
 - A folded block always keeps its mark, even if the text is no block any more, so that it can be opened.
 
@@ -340,7 +383,7 @@ below. All others reach the text. It is a child of the panel and stays inside it
 |---|---|
 | Ctrl+Space, Ctrl+I, on macOS also Cmd+I and Option+Escape | Open it. If there is nothing, it says so |
 | Up, Down, Page Up, Page Down | Choose an entry |
-| Tab, Enter | Accept it |
+| Tab, Enter | Accept it. While the list is closed, Tab [indents](#indentation) |
 | Escape | Close it |
 
 These are the defaults of VS Code. macOS keeps Ctrl+Space if it switches between keyboard layouts, and most terminals cannot tell Ctrl+I from Tab.

@@ -210,7 +210,7 @@ describe("Folding in the editor", () => {
     await clickText("class B {", 9);
     await send("\r");
     expect(store().folds[file]).toEqual([]);
-    expect(content()).toBe(CODE.replace("class B {", "class B {\n"));
+    expect(content()).toBe(CODE.replace("class B {", "class B {\n  "));
   });
 
   it("keeps a block folded for Enter in front of its last line", async () => {

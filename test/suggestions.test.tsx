@@ -63,6 +63,27 @@ describe("Suggestions in the editor", () => {
     expect(text()).toBe("alpine apple");
   });
 
+  it("lets Tab and Shift+Tab indent only while it is closed", async () => {
+    const e = await mount("    ", answerWith(["alpha"]));
+    await e.sendKeys("\x1b[F");
+    await e.type("a");
+    expect(isOpen()).toBe(true);
+    await e.sendKeys("\x1b[Z");
+    expect(text()).toBe("    a");
+    expect(isOpen()).toBe(true);
+    await e.sendKeys(ESCAPE);
+    await e.sendKeys("\x1b[Z");
+    expect(text()).toBe("a");
+    // This Tab is a single space here, which would otherwise ask for suggestions.
+    await e.type("bc");
+    await e.sendKeys(ESCAPE);
+    await e.sendKeys(TAB);
+    expect(text()).toBe("abc ");
+    expect(isOpen()).toBe(false);
+    await e.sendKeys(TAB);
+    expect(text()).toBe("abc     ");
+  });
+
   it("makes a new line with Enter behind a complete word", async () => {
     const e = await mount("", answerWith(["alpha", "alphabet"]));
     await e.type("alpha");
