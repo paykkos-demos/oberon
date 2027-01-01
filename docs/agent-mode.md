@@ -50,6 +50,9 @@ opencode's background service, which other programs share. This was tested with 
 **Try to connect** is pressed. Each attempt has an `AbortController`: a newer attempt aborts the older one, which
 ends its server and drops its answers.
 
+The tab explains that opencode has to be installed only while there is no connection. It is hidden while connecting,
+and comes back if the attempt fails or the connection ends.
+
 ## Models
 
 The server has no models right after its start and fills the list a moment later. `loadModels` asks until

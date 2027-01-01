@@ -74,8 +74,8 @@ The arrows at the right above the results do that for all files at once.
 ## Agent mode
 
 This tab connects Oberon to [opencode](https://opencode.ai), which has to be installed and configured
-separately. It connects when you first open the tab, and again when you open another folder. If that fails, the reason is below
-**Try to connect**.
+separately. It connects when you first open the tab, and again when you open another folder. If that fails, the tab says what is needed, and the
+reason is below **Try to connect**.
 
 Once it is connected, choose a **Model**. The list has all models that opencode knows, and starts with the one
 opencode is configured to use.
