@@ -3,10 +3,13 @@ import { useConversationStore } from "../agent/conversation-store";
 import { useModelMenuStore } from "../agent/model-menu-store";
 import { openPermission } from "../agent/open-requests";
 import { permissionText } from "../agent/permission-text";
+import { useRenameStore } from "../file-tree/rename-store";
+import { RenameModal } from "../file-tree/RenameModal";
 import { useContextMenuStore } from "../menus/context-menu-store";
 import { useMenuBarStore } from "../menus/menu-bar-store";
 import { useErrorStore } from "../shared/error-store";
 import { Modal } from "../shared/Modal";
+import { submitRename } from "./submit-rename";
 
 /** Changes are not supported yet, so they can only be denied. */
 const CAN_ALLOW = false;
@@ -16,15 +19,16 @@ export function Modals() {
   const { items, isResetAsked, decide, reset, askReset } = useConversationStore();
   const permission = openPermission(items);
   const { error, closeError } = useErrorStore();
-  const isOpen = isResetAsked || permission !== undefined || error !== null;
+  const isRenaming = useRenameStore((state) => state.target !== null);
+  const shown = isResetAsked ? "reset" : permission ? "permission" : error ? "error" : isRenaming ? "rename" : null;
 
   // A modal can come up at any time, also while a menu is open.
   useEffect(() => {
-    if (!isOpen) return;
+    if (shown === null) return;
     useMenuBarStore.getState().closeMenu();
     useContextMenuStore.getState().closeMenu();
     useModelMenuStore.getState().closeMenu();
-  }, [isOpen]);
+  }, [shown]);
 
   if (isResetAsked) {
     return (
@@ -52,5 +56,6 @@ export function Modals() {
     );
   }
   if (error) return <Modal {...error} buttons={[{ label: "OK", onActivate: closeError }]} />;
-  return null;
+  // The last one, so it comes back with its text after another modal.
+  return isRenaming ? <RenameModal onRename={submitRename} /> : null;
 }

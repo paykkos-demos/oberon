@@ -7,6 +7,8 @@ src/index.tsx                renderer, signals, shutdown
 └── app/App.tsx              active view, menu entries
     ├── menus/MenuBar        only on the code-tree view
     ├── app/WelcomeArea ── welcome/WelcomeView ── WelcomeScene, FolderRow, Button    chooses the folder
+    ├── app/Modals           the open modal, such as file-tree/RenameModal
+    ├── menus/ContextMenu    above the modals, for their text fields
     └── app/CodeTreeView     connects the stores to the panels
         ├── navigation/NavigationPanel ── NavigationTab
         │   ├── file-tree/FileTree ── TreeRow
@@ -17,7 +19,6 @@ src/index.tsx                renderer, signals, shutdown
         ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor
         ├── app/AgentArea ── agent/AgenticView ── Output, PanelDivider, PromptInput    instead of the editor in agent mode
         ├── app/StatusBar        the row below the panels
-        ├── menus/ContextMenu
         └── agent/ModelMenu
 ```
 
@@ -35,7 +36,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/language/` | The TypeScript language server and finding definitions |
 | `src/menus/` | Menu bar with the File and Edit menus, context menu, folder picker |
 | `src/search/` | The file search: its form, the search itself and the results |
-| `src/shared/` | Colors, the button, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
+| `src/shared/` | Colors, the button, the text field, tab colors, file patterns, tooltips, layout sizes, the size of a cell, scrollbar geometry, the repaint counter, `useLatest`, asset paths |
 | `src/version-control/` | The git status, and the list of changed files |
 | `src/welcome/` | The [welcome screen](welcome-screen.md), its live-drawn scene and the recent folders |
 
@@ -60,11 +61,12 @@ Hover, drags and timers stay local to the component.
 | `agent/model-menu-store.ts` | Whether the list of models is open, where, and its highlighted entry |
 | `file-tree/tree-store.ts` | The root folder, visible entries and open folders. Empty until a folder is opened |
 | `file-tree/selection-store.ts` | Selected rows, the cursor, the anchor for ranges, and a row to scroll to |
+| `file-tree/rename-store.ts` | The item to rename, the new name with its undo history, and why the last try failed |
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text and undo history, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
-| `shared/modal-store.ts` | How many modals are open |
+| `shared/modal-store.ts` | How many modals are open, and the text field of the open one |
 | `shared/error-store.ts` | The error shown in a modal |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
 | `menus/menu-bar-store.ts` | Whether a menu of the menu bar is open, which one, and its highlighted entry |
@@ -142,7 +144,7 @@ Until git has answered (`isRead`), the bar is empty, so that the text does not f
 |---|---|
 | Hand (`handPointer`) | Everything that can be clicked: buttons, tabs, menus and their entries, ▸ and ▾, scrollbar thumbs and arrows |
 | Resize (`sidewaysResizePointer`, `upDownResizePointer`) | The bars between panels |
-| Text (`textPointer`) | The text and the line numbers of the code editor, the search fields and the input of the agent |
+| Text (`textPointer`) | The text and the line numbers of the code editor, and all other text fields |
 | Arrow | Everything else, also the rows of files and folders, and the track of a scrollbar |
 
 An element gets its pointer from a ref of `src/shared/mouse-pointer.ts`, which also counts for
@@ -162,6 +164,8 @@ rest is dimmed, but only its buttons close it. A disabled button does nothing.
 
 - Its outer box covers the window and takes every click.
 - While `isModalOpen`, the key handlers drop all keys except the one that quits. Pasted text is dropped too.
+- A modal with a text field passes its `id` as `fieldId`. That field then gets the keys and pasted text, also undo and the clipboard, and
+  has the context menu of texts. Enter and Escape still do not close the modal.
 - `Modals` in `src/app/` decides which one is shown, never more than one. It closes open menus, because a modal can come up at any time.
 - For an error that the user should know about, call `showError` of `src/shared/error-store.ts`. The modal has only an OK button.
 
@@ -176,7 +180,8 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
   the cells of the overlays. No component has to know about it.
 - The filter does not reach images. `iconPng` draws darker icons instead, `WelcomeScene` darker frames, and `useRepaintToken` renders
   their components again.
-- The same step hides the caret. The terminal draws it above everything, so it would shine through a menu.
+- The same step hides the caret, unless it is in the overlay that was opened last, such as the text field of a modal. The terminal
+  draws it above everything, so it would shine through a menu.
 - A translucent box over the app does not work: it erases the images below it.
 
 ## Keyboard
@@ -228,7 +233,7 @@ These are the defaults of VS Code. `src/shared/undo-keys.ts` holds them.
 
 - On macOS, the keys with Ctrl work too, because most terminals there keep Cmd+Z. The menu then names Ctrl+Z and Ctrl+Shift+Z.
 - Terminals without the kitty keyboard protocol send the same for Ctrl+Shift+Z and Ctrl+Z, so it undoes there. Ctrl+Y always works.
-- The keys and the menu entries do the same. `stepHistory` in `src/app/undo.ts` chooses the text: the agent's input in agent mode,
+- The keys and the menu entries do the same. `stepHistory` in `src/app/undo.ts` chooses the text: the field of an open modal, the agent's input in agent mode,
   a search field while it gets the keys, and otherwise the active tab, also while the file tree has the focus.
 
 ### Clipboard keys
@@ -243,7 +248,7 @@ These are the defaults of VS Code. `src/shared/undo-keys.ts` holds them.
 These are the defaults of VS Code. `textCommandForKey` in `src/shared/clipboard-keys.ts` holds them. On macOS, the keys with Ctrl work
 too, for the same reason as [undo](#undo-and-redo-keys). So Ctrl+A no longer goes to the start of the line there.
 
-- `runTextCommand` in `src/app/text-commands.ts` finds the text that has the focus, by the focus store and the `id` of its element. Unlike undo,
+- `runTextCommand` in `src/app/text-commands.ts` finds the text that has the focus, by the focus store or the open modal, and the `id` of its element. Unlike undo,
   it does nothing while a list has the focus, such as the file tree. Such a key goes on to the list, where Ctrl+A selects all rows.
 - In the agent's output, only Copy works, on a selection. `selectedOutput` leaves out what a drag selected in other panels.
 - `useTextMenu` opens the context menu for a right-click on any `HistoryElement`, so new text fields have it too. It leaves out entries

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { create } from "zustand";
+import { isInside, movedPath } from "../shared/moved-path";
 import { DirectoryWatchers } from "./directory-watchers";
 import { isExcluded } from "./excluded-paths";
 import { readDirectory, type TreeEntry } from "./read-directory";
@@ -16,6 +17,11 @@ export interface TreeState {
    * Returns false if the tree cannot show the file.
    */
   showFile: (file: string | null, isPeek: boolean) => boolean;
+  /**
+   * Runs a rename and keeps open folders open under their new path. `rename` returns why it failed, or null.
+   * Nothing below the folder is watched meanwhile, because Windows refuses to rename a folder with a watcher in it.
+   */
+  rename: (from: string, to: string, rename: () => string | null) => string | null;
   /** Leaves the folders opened for the peek tab open for good. */
   keepPeekFolders: () => void;
 }
@@ -97,6 +103,22 @@ export const useTreeStore = create<TreeState>((set) => {
         set(snapshot());
       }
       return folders !== null;
+    },
+    rename: (from, to, rename) => {
+      watchers.watchOnly(new Set([root, ...openPaths].filter((dir) => !isInside(dir, from))));
+      const problem = rename();
+      if (problem === null) {
+        for (const dirs of [openPaths, peekFolders]) {
+          const moved = [...dirs].filter((dir) => !isInside(dir, to)).map((dir) => movedPath(dir, from, to));
+          dirs.clear();
+          for (const dir of moved) dirs.add(dir);
+        }
+        for (const dir of [...contents.keys()]) if (isInside(dir, from) || isInside(dir, to)) contents.delete(dir);
+      }
+      load(path.dirname(from));
+      loadAndWatchOpenFolders();
+      set(snapshot());
+      return problem;
     },
     keepPeekFolders: () => peekFolders.clear(),
     openFolder: (dir) => {

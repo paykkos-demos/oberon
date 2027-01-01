@@ -15,6 +15,12 @@ export interface MenuAnchor {
   y: number;
 }
 
+interface FileMenuOptions {
+  /** The ids of entries that do not apply to the targets. */
+  hidden?: readonly string[];
+  run?: (id: string) => void;
+}
+
 export interface ContextMenuState {
   open: boolean;
   items: readonly MenuEntry[];
@@ -22,7 +28,7 @@ export interface ContextMenuState {
   targetPaths: readonly string[];
   anchor: MenuAnchor | null;
   highlightedIndex: number;
-  openMenu: (targetPaths: readonly string[], anchor: MenuAnchor) => void;
+  openMenu: (targetPaths: readonly string[], anchor: MenuAnchor, options?: FileMenuOptions) => void;
   /** Opens a menu with other entries. `run` gets the id of the chosen one. */
   openMenuWith: <Item extends MenuEntry>(items: readonly Item[], anchor: MenuAnchor, run: (id: Item["id"]) => void) => void;
   run: ((id: string) => void) | null;
@@ -38,7 +44,10 @@ const CLOSED = { open: false, items: FILE_MENU_ITEMS, targetPaths: [], anchor: n
 export const useContextMenuStore = create<ContextMenuState>((set, get) => ({
   ...CLOSED,
 
-  openMenu: (targetPaths, anchor) => set({ ...CLOSED, open: true, targetPaths: [...targetPaths], anchor }),
+  openMenu: (targetPaths, anchor, { hidden = [], run } = {}) => {
+    const items = FILE_MENU_ITEMS.filter((item) => !hidden.includes(item.id));
+    set({ ...CLOSED, open: true, items, targetPaths: [...targetPaths], anchor, run: run ?? null });
+  },
 
   openMenuWith: (items, anchor, run) => set({ ...CLOSED, open: true, items, anchor, run }),
 

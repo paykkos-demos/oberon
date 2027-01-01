@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { OptimizedBuffer } from "@opentui/core";
+import type { OptimizedBuffer, Renderable } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
 import { useBrightness, useOverlayStore } from "../shared/overlay-store";
 
@@ -23,7 +23,14 @@ function cellsOutsideOverlays(columns: number, rows: number): Float32Array {
   return new Float32Array(cells);
 }
 
-/** Darkens the finished frame around open overlays, and hides the caret. Icons are not part of it, `iconPng` darkens them. */
+/** Whether an element is in the overlay that was opened last, such as the text field of a modal without a menu above it. */
+function isInTopOverlay(element: Renderable | null): boolean {
+  const top = useOverlayStore.getState().overlays.at(-1);
+  for (let each = element; each; each = each.parent) if (each === top) return true;
+  return false;
+}
+
+/** Darkens the finished frame around open overlays, and hides a caret behind them. Icons are not part of it, `iconPng` darkens them. */
 export function useDimming(): void {
   const renderer = useRenderer();
   const brightness = useBrightness();
@@ -35,7 +42,7 @@ export function useDimming(): void {
       buffer.colorMatrix(matrix, cellsOutsideOverlays(buffer.width, buffer.height));
       // The terminal draws the caret above everything, also above the overlays. The next frame without them
       // shows it again.
-      renderer.setCursorPosition(0, 0, false);
+      if (!isInTopOverlay(renderer.currentFocusedRenderable)) renderer.setCursorPosition(0, 0, false);
     };
     renderer.addPostProcessFn(dim);
     renderer.requestRender();

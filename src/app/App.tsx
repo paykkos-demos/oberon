@@ -1,5 +1,6 @@
 import { useRenderer } from "@opentui/react";
 import type { MenuItemId } from "../menus/menu-bar-store";
+import { ContextMenu } from "../menus/ContextMenu";
 import { MenuBar } from "../menus/MenuBar";
 import { isTextCommand } from "../menus/text-menu-items";
 import { APP_MARGIN, AppMargin } from "../shared/app-area";
@@ -12,6 +13,7 @@ import { stepHistory } from "./undo";
 import { useAppKeys } from "./use-app-keys";
 import { useDimming } from "./use-dimming";
 import { useMousePointer } from "./use-mouse-pointer";
+import { useTextMenu } from "./use-text-menu";
 import { useViewStore } from "./view-store";
 import { WelcomeArea } from "./WelcomeArea";
 
@@ -35,9 +37,17 @@ export function App({ onExit }: AppProps) {
   useAppKeys(handleMenuItem);
   useDimming();
   const showPointer = useMousePointer();
+  const openTextMenu = useTextMenu();
 
   return (
-    <box width="100%" height="100%" padding={APP_MARGIN} backgroundColor={palette.background} onMouseMove={showPointer}>
+    <box
+      width="100%"
+      height="100%"
+      padding={APP_MARGIN}
+      backgroundColor={palette.background}
+      onMouseMove={showPointer}
+      onMouseUp={openTextMenu}
+    >
       <AppMargin value={APP_MARGIN}>
         {/* Menus and modals are placed inside this box, so the margin is not part of it. */}
         <box flexGrow={1} minHeight={0} flexDirection="column">
@@ -46,6 +56,7 @@ export function App({ onExit }: AppProps) {
             {view === "code-tree" ? <CodeTreeView /> : <WelcomeArea />}
           </box>
           <Modals />
+          <ContextMenu />
         </box>
       </AppMargin>
     </box>

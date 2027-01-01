@@ -4,6 +4,8 @@ import { languageOfFile } from "../highlighting/languages";
 import type { UndoHistory } from "../shared/undo-history";
 
 export interface EditorTab {
+  /** Stays the same when the file is renamed, unlike the path. */
+  id?: number;
   path: string;
   name: string;
   filetype: string;
@@ -21,8 +23,10 @@ function readText(file: string): string {
   }
 }
 
+let lastId = 0;
+
 export function readTab(file: string): EditorTab {
   const name = path.basename(file);
   const filetype = languageOfFile(name);
-  return { path: file, name, filetype, content: readText(file) };
+  return { id: ++lastId, path: file, name, filetype, content: readText(file) };
 }

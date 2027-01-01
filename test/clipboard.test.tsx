@@ -186,7 +186,7 @@ describe("Copy, cut and paste", () => {
     await send(ALL);
     expect(useSelectionStore.getState().selected.size).toBeGreaterThan(1);
     await rightClick("b.ts");
-    expect(menuIds()).toEqual(["open", "rename", "delete", "move"]);
+    expect(menuIds()).toEqual(["open", "delete", "move"]);
   });
 
   it("works in the search fields, without copying lines", async () => {

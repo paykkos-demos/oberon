@@ -16,6 +16,8 @@ and the title around it.
 | `use-row-clicks.ts` | Single clicks, double-clicks and drags on the rows |
 | `use-reveal-row.ts`, `row-layout.ts` | Scrolling to a row, and the widths inside a row |
 | `tree-keys.ts`, `row-mouse.ts` | What a key, click or right-click does |
+| `RenameModal.tsx`, `rename-store.ts` | The modal that asks for a new name, and its text |
+| `item-name.ts`, `rename-on-disk.ts` | Which names are allowed, and the rename itself |
 
 ## Reading folders
 
@@ -49,6 +51,24 @@ selects that row first.
 A click on ▸ or ▾ opens or closes the folder and leaves the selection alone. With Shift or Cmd/Ctrl it
 only selects.
 
+## Renaming
+
+Rename in the context menu changes the user's own files, so it must never lose anything. The menu offers it for a single
+row, but not for the root, whose path everything else depends on.
+
+`submitRename` in `src/app/` does these steps. If one fails, the modal stays open and says why.
+
+1. `nameProblem` checks the name. The modal does too while the user types, and disables its button. Windows has rules of its own.
+2. `tabInTheWay` looks for an open tab that already has the new path, because its file was deleted. Two tabs cannot share a path.
+3. `renameOnDisk` refuses a name that another item has. **The system's rename replaces files without asking**, so do not call it
+   anywhere else. Between the check and the rename, another program could still create that name. Node's file functions have no rename that refuses to replace.
+4. `rename` in the tree store moves the open folders and their watchers to the new path. Nothing inside the folder is watched
+   during the rename, because Windows refuses to rename a folder with a watcher in it.
+5. `moveTabs` gives the [open tabs](code-editor.md#renamed-files) their new path, and the tree selects the item.
+
+macOS and Windows find a file by its name in any case, so `a.txt` is in the way of `A.txt`. `isTaken` allows that only if both
+names are the same item and differ in nothing but the case. Renaming on Windows has not been tried on a real system yet.
+
 ## Following the active tab
 
 When the active tab changes, `useTreeFollowsTab` (`src/app/use-tree-follows-tab.ts`) shows its
@@ -70,6 +90,8 @@ closed.
 leaves the list without closing when the peek tab becomes a regular one, or when the user
 opens or closes the folder. If the next tab needs a listed folder, it stays open. It then stays
 on the list only if that tab is a peek tab too.
+
+A rename also changes the path of the active tab, but not its `id`. So the tree does not take it for another tab, and opens no folders.
 
 ## Rows
 

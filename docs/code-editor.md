@@ -21,6 +21,7 @@
 | `LineNumbers.tsx` | The gutter |
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
+| `move-tabs.ts` | New paths for the tabs of renamed files |
 
 The scrollbars are shared with the file tree, see [Scrollbars](architecture.md#scrollbars).
 
@@ -60,6 +61,12 @@ opens in the tree, see [Following the active tab](file-tree.md#following-the-act
 
 Tab names are cut at 24 characters. Tabs that do not fit wrap onto another row.
 
+### Renamed files
+
+After a [rename](file-tree.md#renaming), `moveTabs` changes the path in the tabs and in everything that is stored by path. Each tab has
+an `id` that stays the same. By it, `useTabContent` notices that the text element already shows the right tab, and leaves the text, the caret
+and the view alone. The text is colored again if the file now has another language.
+
 ## Undo and redo
 
 OpenTUI's text element has its own undo history, but it belongs to the element and ends when a tab switch
@@ -83,10 +90,12 @@ All text fields work this way:
 | A tab | `IndependentScrollEditor` | `src/editor/editor-store.ts` |
 | The [input of the agent](agent-mode.md#output-and-input) | `IndependentScrollEditor` | `src/agent/prompt-store.ts` |
 | A [search field](search.md#the-form) | `HistoryInput` | `src/search/search-store.ts` |
+| The new name in the [rename modal](file-tree.md#renaming) | `HistoryInput` | `src/file-tree/rename-store.ts` |
 
 They share `undo-history.ts`, `use-edit-history.ts` and `report-edit.ts` in `src/shared/`. A new text field needs an element that
 implements `HistoryElement`, a store with `stepHistory`, a place in `targetStore` in `src/app/undo.ts`, and an `id` that
-`focusedText` in `src/app/text-commands.ts` knows.
+`focusedText` in `src/app/text-commands.ts` knows. For a single line, use `TextField` from `src/shared/`, which also has a label. In a
+[modal](architecture.md#modals), pass the `id` as `fieldId`.
  For the keys and the menu, see [Undo and redo keys](architecture.md#undo-and-redo-keys).
 
 ## Cut, copy and paste

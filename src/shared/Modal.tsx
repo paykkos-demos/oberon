@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { usePaste } from "@opentui/react";
 import { useAppArea } from "./app-area";
 import { Button, type ButtonProps } from "./Button";
@@ -11,21 +11,27 @@ const MARGIN = 2;
 
 interface ModalProps {
   label: string;
-  text: string;
+  text?: string;
+  /** What comes below the text. */
+  children?: ReactNode;
+  /** The id of the text element in `children`, if there is one. It gets the keys. */
+  fieldId?: string;
   /** The only way to close the modal. */
   buttons: ButtonProps[];
 }
 
 /** A question that has to be answered before anything else. A click outside or a key does not close it. */
-export function Modal({ label, text, buttons }: ModalProps) {
+export function Modal({ label, text, children, fieldId, buttons }: ModalProps) {
   const overlayRef = useOverlay();
   const { width } = useAppArea();
 
   useLayoutEffect(() => {
-    useModalStore.setState(({ count }) => ({ count: count + 1 }));
-    return () => useModalStore.setState(({ count }) => ({ count: count - 1 }));
-  }, []);
-  usePaste((event) => event.preventDefault());
+    useModalStore.setState(({ count }) => ({ count: count + 1, fieldId: fieldId ?? null }));
+    return () => useModalStore.setState(({ count }) => ({ count: count - 1, fieldId: null }));
+  }, [fieldId]);
+  usePaste((event) => {
+    if (fieldId === undefined) event.preventDefault();
+  });
 
   return (
     // Covers the whole app, so that nothing behind it can be clicked. It is above the menus.
@@ -55,11 +61,14 @@ export function Modal({ label, text, buttons }: ModalProps) {
         paddingTop={1}
         gap={1}
       >
-        <box flexShrink={1} minHeight={0} overflow="hidden">
-          <text fg={palette.textDim} wrapMode="word" flexShrink={0} selectable={false}>
-            {text}
-          </text>
-        </box>
+        {text !== undefined && (
+          <box flexShrink={1} minHeight={0} overflow="hidden">
+            <text fg={palette.textDim} wrapMode="word" flexShrink={0} selectable={false}>
+              {text}
+            </text>
+          </box>
+        )}
+        {children}
         <box flexDirection="row" flexShrink={0} justifyContent="flex-end" gap={1}>
           {buttons.map((button) => (
             <Button key={button.label} {...button} />

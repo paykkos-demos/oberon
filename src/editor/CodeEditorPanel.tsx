@@ -49,6 +49,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     textareaRef,
     loadedPathRef,
     activePath,
+    activeId: activeTab?.id,
     content,
     scrollOffsets,
     carets,

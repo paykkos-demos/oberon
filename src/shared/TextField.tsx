@@ -1,17 +1,19 @@
-import { useRef, useState, type ReactNode } from "react";
-import { textPointer } from "../shared/mouse-pointer";
-import { palette } from "../shared/theme";
-import type { EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
-import { useEditHistory } from "../shared/use-edit-history";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { textPointer } from "./mouse-pointer";
+import { palette } from "./theme";
+import type { EditCarets, HistoryStep, RestoredText } from "./undo-history";
+import { useEditHistory } from "./use-edit-history";
 import type { HistoryInput } from "./HistoryInput";
 import "./HistoryInput";
-import { searchFieldId, type SearchFieldId } from "./search-store";
 
 /** With less space than this, the buttons move below the field. */
 const MIN_WIDTH = 12;
 
-interface SearchFieldProps {
-  id: SearchFieldId;
+interface TextFieldProps {
+  /** The id of the text element. */
+  id: string;
+  /** What `restored` calls the field. */
+  name: string;
   label: string;
   value: string;
   /** Whether the field gets the keys. */
@@ -20,19 +22,21 @@ interface SearchFieldProps {
   onEdit: (value: string, carets: EditCarets) => void;
   onHistoryStep: (step: HistoryStep) => void;
   onRestored: () => void;
-  onActivate: () => void;
+  onActivate?: () => void;
+  /** How many characters to select at the start when the field appears. */
+  initialSelection?: number;
   /** Buttons on the right of the field. */
   children?: ReactNode;
 }
 
 /** A text field with a label above it. It has no frame, only a dark background. */
-export function SearchField(props: SearchFieldProps) {
-  const { id, label, value, focused, onActivate, children } = props;
+export function TextField(props: TextFieldProps) {
+  const { id, name, label, value, focused, onActivate, children } = props;
   const inputRef = useRef<HistoryInput | null>(null);
-  const idRef = useRef<string | null>(id);
+  const nameRef = useRef<string | null>(name);
   useEditHistory({
     textareaRef: inputRef,
-    loadedPathRef: idRef,
+    loadedPathRef: nameRef,
     isEmpty: false,
     content: value,
     restored: props.restored,
@@ -40,6 +44,14 @@ export function SearchField(props: SearchFieldProps) {
     onHistoryStep: props.onHistoryStep,
     onRestored: props.onRestored,
   });
+  const initialSelectionRef = useRef(props.initialSelection ?? 0);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || initialSelectionRef.current === 0) return;
+    const end = input.editBuffer.stringIndexToCellOffset(initialSelectionRef.current);
+    input.cursorOffset = end;
+    input.setSelection(0, end);
+  }, []);
   const [hovered, setHovered] = useState(false);
   const background = hovered && !focused ? palette.surfaceHover : palette.field;
   const color = focused || hovered ? palette.text : palette.textDim;
@@ -66,7 +78,7 @@ export function SearchField(props: SearchFieldProps) {
           onMouseDown={onActivate}
         >
           <history-input
-            id={searchFieldId(id)}
+            id={id}
             ref={inputRef}
             value={value}
             focused={focused}

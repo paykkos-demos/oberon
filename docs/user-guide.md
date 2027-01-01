@@ -179,6 +179,16 @@ themselves. In iTerm2, Cmd+click on a file in the folder you started from opens 
 To give these clicks to Oberon, turn off **Settings → Pointer → General → "Cmd-click opens
 filenames/URLs"**.
 
+### Rename
+
+Right-click a file or folder and choose **Rename**. A window shows the item and its path in the open folder. Type the new name and press
+**Rename**, or **Abort** to leave everything as it is. This changes the item on your disk at once, and there is no undo for it.
+
+- Oberon never replaces another file or folder. If the name exists or is not allowed, or the system refuses, the window says so.
+- Tabs of the file, or of files in the folder, stay open with their text, also if you changed it.
+- Only one item can be renamed at a time, and not the open folder itself.
+- Places that mention the old name, such as imports, are not changed.
+
 The cursor's row has blue text. Selected rows have a raised background. Files that git
 ignores are dimmed, and `.git`, `.svn` and `.hg` are hidden. The tree updates when
 files change on disk.
@@ -290,7 +300,7 @@ themselves, so the menu shows Ctrl+O there.
   closing the tab, opening another folder or quitting discards them without a warning.
 - An open tab does not pick up changes made to its file by another program.
 - A file that cannot be read opens as an empty tab.
-- The entries of the file tree's context menu (Open, Rename, Delete, Move) only close the menu.
+- The entries of the file tree's context menu except Rename (Open, Delete, Move) only close the menu.
 - While the tree has focus, a key used in the File or Edit menu also reaches the tree: Enter
   opens the item under the cursor, and Escape clears the selection.
 - The tree has no key for scrolling sideways.
