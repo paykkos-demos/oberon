@@ -4,10 +4,12 @@ import { join } from "node:path";
 
 const patchFile = (name: string) => join(import.meta.dir, "../terminal", name);
 export const POINTER_PATCH = patchFile("mouse-pointer.patch");
+export const UNSAVED_PATCH = patchFile("unsaved-files.patch");
 export const MAC_PATCH = patchFile("mac-menu.patch");
 
+const SHARED_PATCHES = [POINTER_PATCH, UNSAVED_PATCH];
 /** In the order in which they are applied. */
-export const PATCHES = [POINTER_PATCH, MAC_PATCH];
+export const PATCHES = [...SHARED_PATCHES, MAC_PATCH];
 
 /** Compilers, WezTerm's source and the finished programs. Too big for the project's own folder. */
 export const WORK_FOLDER = join(homedir(), ".cache/oberon-wezterm");
@@ -25,8 +27,9 @@ export type WezTermPackage = (typeof macPlatforms)[number] | (typeof vmPlatforms
  * menus of macOS changes nothing elsewhere, so the other platforms do not need new builds for it.
  */
 export function builtFolder(name: WezTermPackage): string {
-  const hasher = new Bun.CryptoHasher("sha256").update(readFileSync(POINTER_PATCH));
-  if ((macPlatforms as readonly string[]).includes(name)) hasher.update(readFileSync(MAC_PATCH));
+  const isMac = (macPlatforms as readonly string[]).includes(name);
+  const hasher = new Bun.CryptoHasher("sha256");
+  for (const patch of isMac ? PATCHES : SHARED_PATCHES) hasher.update(readFileSync(patch));
   return join(WORK_FOLDER, "built", hasher.digest("hex").slice(0, 12));
 }
 
@@ -38,11 +41,10 @@ export function patchedProgram(name: WezTermPackage): string {
 export async function readPatchedProgram(name: WezTermPackage): Promise<Uint8Array | undefined> {
   const program = patchedProgram(name);
   if (existsSync(program)) return Bun.file(program).bytes();
-  const missing = name.startsWith("macos")
-    ? "The mouse pointer stays an arrow, and the menu bar shows the menus of the terminal"
-    : "The mouse pointer stays an arrow";
+  const menus = name.startsWith("macos") ? " The menu bar shows the menus of the terminal." : "";
   console.warn(
-    `${missing} in the ${name} app, because its terminal is not patched. ` +
+    `The terminal of the ${name} app is not patched, so the mouse pointer stays an arrow, ` +
+      `and closing the window does not ask about unsaved files.${menus} ` +
       `Run "bun run build:terminal ${name}" first.`,
   );
   return undefined;

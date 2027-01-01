@@ -35,15 +35,15 @@ index a5ac9f4..cfeb5df 100644
              .detach();
 diff --git a/wezterm-gui/src/macmenu.rs b/wezterm-gui/src/macmenu.rs
 new file mode 100644
-index 0000000..b6944dd
+index 0000000..d628d07
 --- /dev/null
 +++ b/wezterm-gui/src/macmenu.rs
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,81 @@
 +//! Oberon's menu bar on macOS. It replaces WezTerm's menus, which open tabs, windows and splits
 +//! that Oberon does not have.
 +use crate::frontend::front_end;
 +use crate::inputmap::InputMap;
-+use config::keyassignment::KeyAssignment;
++use crate::unsaved::ask_about_unsaved_files;
 +use config::ConfigHandle;
 +use mux::Mux;
 +use window::os::macos::app::ask_before_terminating;
@@ -51,8 +51,6 @@ index 0000000..b6944dd
 +use window::{KeyCode, Modifiers, WindowOps};
 +
 +const NAME: &str = "Oberon";
-+/// Oberon sets this variable to 1 while there are unsaved files.
-+const UNSAVED: &str = "oberon_unsaved";
 +
 +/// macOS always shows a menu with the name of the app, so this is the smallest menu bar.
 +pub fn create_menubar(config: &ConfigHandle) {
@@ -77,13 +75,14 @@ index 0000000..b6944dd
 +
 +        // Quitting does what Cmd+Q does in wezterm.lua: it asks Oberon, which may have unsaved files.
 +        // Ending WezTerm instead would lose them.
-+        if let Some(action) = quit_action(config) {
++        let quit_key = InputMap::new(config).lookup_key(&KeyCode::Char('q'), Modifiers::SUPER, None);
++        if let Some(entry) = quit_key {
 +            let quit = MenuItem::new_with(
 +                &format!("Quit {NAME}"),
 +                Some(sel!(weztermPerformKeyAssignment:)),
 +                "q",
 +            );
-+            quit.set_represented_item(RepresentedItem::KeyAssignment(action));
++            quit.set_represented_item(RepresentedItem::KeyAssignment(entry.action));
 +            menu.add_item(&quit);
 +        }
 +    });
@@ -91,31 +90,20 @@ index 0000000..b6944dd
 +    ask_before_terminating(may_terminate);
 +}
 +
-+fn quit_action(config: &ConfigHandle) -> Option<KeyAssignment> {
-+    InputMap::new(config)
-+        .lookup_key(&KeyCode::Char('q'), Modifiers::SUPER, None)
-+        .map(|entry| entry.action)
-+}
-+
 +/// Without unsaved files, the app ends at once, so that it does not hold up a logout. Otherwise it
 +/// stays, and Oberon asks about them.
-+pub fn may_terminate() -> bool {
-+    let is_unsaved = Mux::get()
-+        .iter_panes()
++fn may_terminate() -> bool {
++    let is_asking = front_end()
++        .gui_windows()
 +        .iter()
-+        .any(|pane| pane.copy_user_vars().get(UNSAVED).map_or(false, |value| value == "1"));
-+    if !is_unsaved {
-+        return true;
++        .any(|each| ask_about_unsaved_files(&each.window, each.mux_window_id));
++    if is_asking {
++        unsafe {
++            let app: *mut runtime::Object = msg_send![class!(NSApplication), sharedApplication];
++            let () = msg_send![app, activateIgnoringOtherApps: runtime::YES];
++        }
 +    }
-+    let Some(KeyAssignment::SendString(text)) = quit_action(&config::configuration()) else {
-+        return true;
-+    };
-+    unsafe {
-+        let app: *mut runtime::Object = msg_send![class!(NSApplication), sharedApplication];
-+        let () = msg_send![app, activateIgnoringOtherApps: runtime::YES];
-+    }
-+    send_to_first_window(&text);
-+    false
++    !is_asking
 +}
 +
 +/// For a menu entry chosen while no window has the focus, such as when the window is minimized.
@@ -133,7 +121,7 @@ index 0000000..b6944dd
 +    }
 +}
 diff --git a/wezterm-gui/src/main.rs b/wezterm-gui/src/main.rs
-index 0514c66..eac5177 100644
+index f41c67b..a08e47e 100644
 --- a/wezterm-gui/src/main.rs
 +++ b/wezterm-gui/src/main.rs
 @@ -39,6 +39,8 @@ mod download;
@@ -145,22 +133,6 @@ index 0514c66..eac5177 100644
  mod markdown;
  mod overlay;
  mod quad;
-diff --git a/wezterm-gui/src/termwindow/mod.rs b/wezterm-gui/src/termwindow/mod.rs
-index 9ddeb94..873fbb2 100644
---- a/wezterm-gui/src/termwindow/mod.rs
-+++ b/wezterm-gui/src/termwindow/mod.rs
-@@ -469,6 +469,11 @@ impl TermWindow {
-     }
- 
-     fn close_requested(&mut self, window: &Window) {
-+        // The red button asks about unsaved files too.
-+        #[cfg(target_os = "macos")]
-+        if !crate::macmenu::may_terminate() {
-+            return;
-+        }
-         let mux = Mux::get();
-         match self.config.window_close_confirmation {
-             WindowCloseConfirmation::NeverPrompt => {
 diff --git a/window/src/os/macos/app.rs b/window/src/os/macos/app.rs
 index 800b623..9bc6e62 100644
 --- a/window/src/os/macos/app.rs

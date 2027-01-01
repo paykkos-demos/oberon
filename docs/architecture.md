@@ -343,7 +343,7 @@ Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT` and `SIGTERM` all call
 `renderer.closed`, so the terminal is restored. Ctrl+C is not a quit key
 (`exitOnCtrlC: false`).
 
-- In the macOS app, the red button of the window, **Quit** in the Dock, a logout and a shutdown ask too. See [The menu bar of macOS](standalone-apps.md#the-menu-bar-of-macos).
+- In the apps, the close button of the window asks too, and on macOS also **Quit** in the Dock, a logout and a shutdown. See [Closing the window](standalone-apps.md#closing-the-window).
 - `SIGHUP` calls `shutdown` at once. It means that the window or tab of the terminal was closed, so nobody can answer a question and
   **unsaved changes are lost**.
 - By default, OpenTUI ends the renderer at all these signals itself. `exitSignals` leaves out `SIGINT` and `SIGTERM`, so that the question

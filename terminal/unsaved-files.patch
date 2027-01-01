@@ -1,0 +1,78 @@
+diff --git a/wezterm-gui/src/main.rs b/wezterm-gui/src/main.rs
+index 0514c66..f41c67b 100644
+--- a/wezterm-gui/src/main.rs
++++ b/wezterm-gui/src/main.rs
+@@ -53,6 +53,7 @@ mod stats;
+ mod tabbar;
+ mod termwindow;
+ mod unicode_names;
++mod unsaved;
+ mod uniforms;
+ mod update;
+ mod utilsprites;
+diff --git a/wezterm-gui/src/termwindow/mod.rs b/wezterm-gui/src/termwindow/mod.rs
+index 9ddeb94..a075f8c 100644
+--- a/wezterm-gui/src/termwindow/mod.rs
++++ b/wezterm-gui/src/termwindow/mod.rs
+@@ -469,6 +469,9 @@ impl TermWindow {
+     }
+ 
+     fn close_requested(&mut self, window: &Window) {
++        if crate::unsaved::ask_about_unsaved_files(window, self.mux_window_id) {
++            return;
++        }
+         let mux = Mux::get();
+         match self.config.window_close_confirmation {
+             WindowCloseConfirmation::NeverPrompt => {
+diff --git a/wezterm-gui/src/unsaved.rs b/wezterm-gui/src/unsaved.rs
+new file mode 100644
+index 0000000..2b7db26
+--- /dev/null
++++ b/wezterm-gui/src/unsaved.rs
+@@ -0,0 +1,31 @@
++//! Lets Oberon ask about unsaved files before its window closes.
++use ::window::{Window, WindowOps};
++use mux::window::WindowId as MuxWindowId;
++use mux::Mux;
++
++/// Oberon sets this variable to 1 while there are unsaved files.
++const VARIABLE: &str = "oberon_unsaved";
++
++/// What the key that quits Oberon sends: Cmd+Q as in wezterm.lua, and Ctrl+W elsewhere.
++#[cfg(target_os = "macos")]
++const QUIT: &[u8] = b"\x1b[113;9u";
++#[cfg(not(target_os = "macos"))]
++const QUIT: &[u8] = b"\x17";
++
++/// Returns false if nothing is unsaved. Otherwise it presses the key that quits Oberon, which then
++/// asks, and the window has to stay open.
++pub fn ask_about_unsaved_files(window: &Window, mux_window_id: MuxWindowId) -> bool {
++    let tab = Mux::get().get_active_tab_for_window(mux_window_id);
++    let Some(pane) = tab.and_then(|tab| tab.get_active_pane()) else {
++        return false;
++    };
++    if pane.copy_user_vars().get(VARIABLE).map(String::as_str) != Some("1") {
++        return false;
++    }
++    if let Err(err) = pane.writer().write_all(QUIT) {
++        log::error!("Cannot ask about unsaved files: {err:#}");
++        return false;
++    }
++    window.focus();
++    true
++}
+diff --git a/window/src/os/windows/window.rs b/window/src/os/windows/window.rs
+index 29d7b97..ed5b112 100644
+--- a/window/src/os/windows/window.rs
++++ b/window/src/os/windows/window.rs
+@@ -814,6 +814,10 @@ impl WindowOps for Window {
+                     std::mem::size_of::<INPUT>() as i32,
+                 );
+ 
++                // The taskbar can close a minimized window, which then has a question to show.
++                if IsIconic(handle) != 0 {
++                    ShowWindow(handle, SW_RESTORE);
++                }
+                 SetForegroundWindow(handle);
+             }
+         })
