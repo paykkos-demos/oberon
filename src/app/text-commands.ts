@@ -1,7 +1,9 @@
 import type { CliRenderer, Renderable } from "@opentui/core";
 import { AGENT_INPUT_ID, AGENT_OUTPUT_ID } from "../agent/element-ids";
 import { EDITOR_TEXT_ID } from "../editor/editor-panel-props";
+import { useEditorStore } from "../editor/editor-store";
 import { useNavigationStore } from "../navigation/navigation-store";
+import { showsPicture } from "../pictures/picture-files";
 import { searchFieldId, useSearchStore } from "../search/search-store";
 import type { TextCommand } from "../shared/clipboard-keys";
 import { isModalOpen, modalFieldId } from "../shared/modal-store";
@@ -10,12 +12,18 @@ import { isHistoryElement, type HistoryElement } from "../shared/report-edit";
 import { copyFrom, cutFrom, pasteInto, selectAllOf } from "../shared/text-clipboard";
 import { useFocusStore } from "./focus-store";
 
+/** A picture hides the text element, which must not change then. */
+function isPictureShown(): boolean {
+  const { tabs, activePath } = useEditorStore.getState();
+  return tabs.some((tab) => tab.path === activePath && showsPicture(tab));
+}
+
 /** The text that gets the keys, or null while a list has the focus, such as the file tree. */
 function focusedText(renderer: CliRenderer): HistoryElement | null {
   const { focused } = useFocusStore.getState();
   let id: string | null = null;
   if (isModalOpen()) id = modalFieldId();
-  else if (focused === "editor") id = EDITOR_TEXT_ID;
+  else if (focused === "editor") id = isPictureShown() ? null : EDITOR_TEXT_ID;
   else if (focused === "agent-input") id = AGENT_INPUT_ID;
   else if (focused === "navigation" && useNavigationStore.getState().activeTab === "search") {
     id = searchFieldId(useSearchStore.getState().activeField);

@@ -24,6 +24,7 @@
 | `editor-panel-props.ts` | The panel's props |
 | `LineNumbers.tsx`, `FoldButton.tsx` | The gutter, and the marks for folding in it |
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
+| `TabPicture.tsx` | The [picture](pictures.md) of a tab, instead of its text |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
 | `move-tabs.ts` | New paths for the tabs of renamed files |
 | `save-tabs.ts`, `save-to-disk.ts`, `file-text.ts` | [Saving](#saving): which tabs, writing a file, and turning its bytes into text and back |

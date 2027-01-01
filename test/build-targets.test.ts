@@ -16,7 +16,7 @@ describe("Build targets", () => {
 describe("Parts left out of the apps", () => {
   it("are not used by the source", () => {
     const removed =
-      /Bun\.(build|Image|redis|RedisClient|serve|\$|sql|SQL)|WebAssembly|Temporal|bun:(sqlite|test)|node:(sqlite|inspector|test|wasi)|<(code|markdown|diff)[\s>]/;
+      /Bun\.(build|redis|RedisClient|serve|\$|sql|SQL)|WebAssembly|Temporal|bun:(sqlite|test)|node:(sqlite|inspector|test|wasi)|<(code|markdown|diff)[\s>]/;
     const source = join(import.meta.dir, "../src");
     for (const file of new Bun.Glob("**/*.{ts,tsx}").scanSync(source)) {
       expect(removed.exec(readFileSync(join(source, file), "utf8"))?.[0], file).toBeUndefined();

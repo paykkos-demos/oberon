@@ -9,7 +9,6 @@ const PARSER_FILES = [
 export const unusedBunFeatures: Bun.Build.TrimFeature[] = [
   "brotli",
   "bundler",
-  "image",
   "inspector",
   "profiler",
   "redis",

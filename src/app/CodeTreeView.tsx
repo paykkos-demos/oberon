@@ -31,6 +31,7 @@ import { SearchTab } from "./SearchTab";
 import { StatusBar } from "./StatusBar";
 import { useNavigationWidthStore } from "./navigation-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
+import { usePixelSize } from "./use-pixel-size";
 import { useRepaintAfterResize } from "./use-repaint-after-resize";
 import { useTreeFollowsTab } from "./use-tree-follows-tab";
 import { useVisibleSelection } from "./use-visible-selection";
@@ -66,6 +67,7 @@ export function CodeTreeView() {
   const treeOrder = useMemo(() => tree.entries.map((entry) => entry.path), [tree.entries]);
 
   useRepaintAfterResize();
+  usePixelSize();
   useVisibleSelection(useSelectionStore, treeOrder);
   useVisibleSelection(useChangeSelectionStore, order);
   useCodeTreeKeys(order);

@@ -21,6 +21,7 @@
 - `docs/welcome-screen.md` — the first screen, choosing a folder, the recent folders and the `.oberon` folder.
 - `docs/code-editor.md` — tabs, saving, caret-independent scrolling, the scrollbars, the
   line-number gutter and folding.
+- `docs/pictures.md` — tabs with pictures: the formats, zoom and scrolling, and SVG files as text.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
 - `docs/search.md` — searching the text of all files, the search fields and the results.
 - `docs/agent-mode.md` — the connection to opencode, choosing a model, the conversation, the output and the input.
@@ -41,7 +42,7 @@ same change, so the docs always describe what the code actually does.
 
 The app is built on **OpenTUI** (`@opentui/core` / `@opentui/react`). Code is grouped by
 feature under `src/`: `agent`, `app`, `editor`, `file-tree`, `highlighting`, `icons`, `language`,
-`menus`, `navigation`, `search`, `shared`, `version-control`, `welcome`. The file tables in `docs/` say what each file does.
+`menus`, `navigation`, `pictures`, `search`, `shared`, `version-control`, `welcome`. The file tables in `docs/` say what each file does.
 
 - **Keep files small.** One job per file, under about 150 lines, so a small model can
   read a whole file before changing it. Split along the lines described in

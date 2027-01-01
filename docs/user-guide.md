@@ -301,6 +301,21 @@ On macOS, Cmd works instead of Ctrl if your terminal passes it on. Some terminal
 Folding never changes the file. Hidden lines are still saved, searched, and copied with a selection around them. A block opens by itself
 when you change its hidden lines, or jump into them. A tab remembers its folded blocks until it is closed.
 
+### Pictures
+
+PNG, JPEG, GIF, WebP, SVG, AVIF, ICO and BMP files open as a picture. The row above it has these buttons, and shows the size in pixels, the format and the
+size of the file:
+
+| Button | Result |
+|---|---|
+| − and + | Make the picture smaller or larger |
+| fit | Fit it into the panel again. Small pictures are enlarged |
+| edit text | Only for SVG: shows the text, which you can edit and save as usual. **show picture** goes back, also with unsaved changes |
+
+[Scroll](#scrolling) a picture that is larger than the panel. Squares behind it mean that the picture is transparent there.
+
+A terminal without inline images shows pictures coarsely, with colored blocks.
+
 ### Peek tabs
 
 A tab with an italic title is a peek tab, for a quick look at a file. It opens when you click a
@@ -366,6 +381,8 @@ themselves, so the menu shows Ctrl+O there.
 - Closing the terminal's window, or a crash, loses unsaved changes without a question.
 - Only UTF-8 files can be saved. Others open with wrong characters, and saving them is refused.
 - There is no Save As.
+- Animated pictures do not move. Only SVG files can be edited, and other files that they link to are missing in the picture.
+- AVIF pictures do not work on Linux. On Windows, they need the AV1 Video Extension from the Microsoft Store.
 - An open tab does not pick up changes made to its file by another program or the agent. Close and open it again to see them.
 - A file that cannot be read opens as an empty tab, which cannot be saved.
 - The entries of the file tree's context menu except New, Rename and Delete (Open, Move) only close the menu.

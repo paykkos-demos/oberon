@@ -2,6 +2,7 @@ import type { Fold } from "../highlighting/find-folds";
 import type { Definition, TextPosition } from "../language/find-definition";
 import type { Reveal, ScrollOffset } from "./editor-store";
 import type { EditorTab } from "./editor-tab";
+import type { PictureSettings } from "../pictures/picture-files";
 import type { ChangeKind } from "../version-control/parse-status";
 import type { CaretPosition, EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
 
@@ -29,6 +30,7 @@ export interface CodeEditorPanelProps {
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
   onCaret: (path: string, caret: CaretPosition) => void;
   onFolds: (path: string, folds: readonly Fold[]) => void;
+  onPicture: (path: string, settings: Partial<PictureSettings>) => void;
   onOpenLink: (url: string) => void;
   reveal: Reveal | null;
   onRevealed: () => void;

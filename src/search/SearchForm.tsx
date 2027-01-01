@@ -1,4 +1,4 @@
-import { IconButton } from "./IconButton";
+import { IconButton } from "../shared/IconButton";
 import type { EditCarets, HistoryStep, RestoredText } from "../shared/undo-history";
 import type { SearchOptions } from "./search-options";
 import { searchFieldId, type SearchFieldId } from "./search-store";

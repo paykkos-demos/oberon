@@ -35,6 +35,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/save-to-disk.test.ts`, `test/file-text.test.ts` | Writing files: changes of other programs, permissions, links, failures, line breaks, files that are not UTF-8 |
 | `test/change-of-file.test.ts` | Finding the git change of a path |
 | `test/clipboard.test.tsx`, `test/clipboard-keys.test.ts` | Cut, copy and paste in every text field, their keys, and the context menu of texts |
+| `test/load-picture.test.ts`, `test/picture-layout.test.ts` | Reading every format except AVIF, which depends on the system, and the sizes of pictures |
+| `test/picture-tabs.test.tsx` | Pictures in tabs: zoom, scrolling, SVG as text, renames, dimming |
 | `test/drag-scroll.test.tsx` | Scrolling while a selection is dragged past the edge, and keeping the view on a resize |
 | `test/navigation-panel.test.tsx` | The tabs: icons, colors, tooltips, the change count, focus, keeping the tree's position |
 | `test/git-status.test.ts` | Reading the branch and the changed files, watching a folder |

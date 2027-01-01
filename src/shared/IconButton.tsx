@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { TextAttributes } from "@opentui/core";
-import { handPointer } from "../shared/mouse-pointer";
-import { palette } from "../shared/theme";
-import { Tooltip } from "../shared/Tooltip";
-import { useTooltip } from "../shared/use-tooltip";
+import { handPointer } from "./mouse-pointer";
+import { palette } from "./theme";
+import { Tooltip } from "./Tooltip";
+import { useTooltip } from "./use-tooltip";
 
 interface IconButtonProps {
   /** One to three characters that work as an icon. */

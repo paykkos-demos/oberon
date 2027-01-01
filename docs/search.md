@@ -6,7 +6,7 @@ folder. It is a basic version of VS Code's search, without replacing.
 | File in `src/search/` | Role |
 |---|---|
 | `SearchView.tsx` | The form, with the results below it |
-| `SearchForm.tsx`, `IconButton.tsx` | The form, and a button with its tooltip. The fields are `TextField` from `src/shared/` |
+| `SearchForm.tsx` | The form. The fields are `TextField`, and the buttons with their tooltips `IconButton`, both from `src/shared/` |
 | `ResultHeader.tsx` | The number of results, and the button that collapses or expands all files |
 | `SearchResults.tsx`, `ResultFileRow.tsx`, `MatchRow.tsx` | The list, and its two kinds of rows |
 | `search-store.ts` | The options, open details, the active field, hidden and opened results, and the keys |

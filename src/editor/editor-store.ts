@@ -3,6 +3,7 @@ import type { Fold } from "../highlighting/find-folds";
 import type { TextPosition } from "../language/find-definition";
 import { readTab, type EditorTab } from "./editor-tab";
 import type { FileText } from "./file-text";
+import { DEFAULT_PICTURE, isSvgFile, type PictureSettings } from "../pictures/picture-files";
 import {
   NO_HISTORY,
   recordEdit,
@@ -53,6 +54,7 @@ export interface EditorState {
   setScrollOffset: (file: string, offset: ScrollOffset) => void;
   setCaret: (file: string, caret: CaretPosition) => void;
   setFolds: (file: string, folds: readonly Fold[]) => void;
+  setPicture: (file: string, settings: Partial<PictureSettings>) => void;
 }
 
 type TabState = Pick<EditorState, "tabs" | "scrollOffsets" | "carets" | "folds">;
@@ -98,6 +100,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   openAt: (file, position, length) => {
     get().peek(file);
+    // The position is one in the text, also in an SVG.
+    if (isSvgFile(file)) get().setPicture(file, { showsText: true });
     set({ reveal: { path: file, position, length } });
   },
 
@@ -177,4 +181,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   setFolds: (file, folds) =>
     set((state) => (state.tabs.some((t) => t.path === file) ? { folds: { ...state.folds, [file]: folds } } : state)),
+
+  setPicture: (file, settings) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) =>
+        tab.path === file ? { ...tab, picture: { ...(tab.picture ?? DEFAULT_PICTURE), ...settings } } : tab,
+      ),
+    })),
 }));

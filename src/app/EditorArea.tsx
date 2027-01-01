@@ -41,6 +41,7 @@ export function EditorArea({ width, focused, changeOf, onSelect }: EditorAreaPro
       onScrollOffset={editor.setScrollOffset}
       onCaret={editor.setCaret}
       onFolds={editor.setFolds}
+      onPicture={editor.setPicture}
       onOpenLink={openUrl}
       reveal={editor.reveal}
       onRevealed={editor.clearReveal}

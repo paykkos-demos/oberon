@@ -177,6 +177,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
       props = { ...props, folds: { ...props.folds, [path]: folds } };
       queueMicrotask(render);
     },
+    onPicture: () => {},
     onKeep: (path) => {
       recorded.onKeep.push(path);
     },
