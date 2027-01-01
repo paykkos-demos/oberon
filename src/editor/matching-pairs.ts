@@ -1,6 +1,6 @@
 import type { TagName } from "../highlighting/tags";
 import { changedPart } from "../shared/undo-history";
-import type { PaintedBrackets } from "./use-highlighting";
+import type { PaintedText } from "./use-highlighting";
 
 /** A range in the text. */
 export interface PairPart {
@@ -21,7 +21,7 @@ export function tagPairAt(tags: TagName[], offset: number, atEnd: boolean): Pair
  * Finds the bracket at an offset, with its partner. The brackets are only searched when the text is painted, which is
  * a moment after an edit. Until then, those outside of the edited part move along with the text.
  */
-export function bracketFinder(painted: PaintedBrackets | null, text: string, path: string | null): FindPair {
+export function bracketFinder(painted: PaintedText | null, text: string, path: string | null): FindPair {
   if (!painted || (painted.content !== text && painted.path !== path)) return () => [];
   const { content, brackets } = painted;
   const { start, oldEnd, end } = content === text ? { start: 0, oldEnd: 0, end: 0 } : changedPart(content, text);

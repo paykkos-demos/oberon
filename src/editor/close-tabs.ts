@@ -17,7 +17,7 @@ export function closeTabsIn(items: readonly string[]): void {
     const paths = new Set(tabs.map((tab) => tab.path));
     const keep = <T>(record: Record<string, T>) =>
       Object.fromEntries(Object.entries(record).filter(([file]) => paths.has(file)));
-    const rest = { tabs, scrollOffsets: keep(state.scrollOffsets), carets: keep(state.carets) };
+    const rest = { tabs, scrollOffsets: keep(state.scrollOffsets), carets: keep(state.carets), folds: keep(state.folds) };
     if (state.activePath !== null && paths.has(state.activePath)) return rest;
     // As when one tab is closed, the next one becomes active, or the last one.
     const before = state.tabs.slice(0, state.tabs.findIndex((tab) => tab.path === state.activePath)).filter(stays).length;

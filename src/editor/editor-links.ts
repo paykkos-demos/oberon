@@ -28,7 +28,7 @@ export function linksInLine(textarea: IndependentScrollEditor, text: string, lin
 
 export function linkAt(textarea: IndependentScrollEditor, x: number, y: number): EditorLink | null {
   const { offsetX, offsetY } = textarea.editorView.getViewport();
-  const line = y - textarea.y + offsetY;
+  const line = textarea.lineAt(y - textarea.y + offsetY);
   const column = x - textarea.x + offsetX;
   const text = textarea.plainText.split("\n")[line];
   if (text === undefined) return null;

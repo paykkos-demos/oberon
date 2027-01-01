@@ -104,8 +104,12 @@ export abstract class HeldViewportEditor extends TextareaRenderable implements H
     return this._step("redo", () => super.redo());
   }
 
+  protected runKey(key: KeyEvent): boolean {
+    return super.handleKeyPress(key);
+  }
+
   handleKeyPress(key: KeyEvent): boolean {
-    const handled = reportEdit(this, () => super.handleKeyPress(key));
+    const handled = reportEdit(this, () => this.runKey(key));
     if (handled) this.releaseViewport();
     return handled;
   }

@@ -3,6 +3,7 @@ import { SyntaxStyle } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
 import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
 import type { BracketPairs } from "../highlighting/find-brackets";
+import type { Fold } from "../highlighting/find-folds";
 import { syntaxStyles } from "../highlighting/syntax-styles";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import { paintHighlights, repaintLines, type PaintedLine } from "./highlight-painter";
@@ -10,11 +11,12 @@ import { useLatest } from "../shared/use-latest";
 
 const DEBOUNCE_MS = 150;
 
-/** The brackets of a text as it was when it was last painted. */
-export interface PaintedBrackets {
+/** The brackets and blocks of a text as it was when it was last painted. */
+export interface PaintedText {
   path: string;
   content: string;
   brackets: BracketPairs;
+  folds: Fold[];
 }
 
 interface HighlightingOptions {
@@ -34,8 +36,8 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty 
 
   const highlighterRef = useRef<Highlighter | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cacheRef = useRef<Record<string, PaintedBrackets & { lines: PaintedLine[] }>>({});
-  const [painted, setPainted] = useState<PaintedBrackets | null>(null);
+  const cacheRef = useRef<Record<string, PaintedText & { lines: PaintedLine[] }>>({});
+  const [painted, setPainted] = useState<PaintedText | null>(null);
   const filetypeRef = useLatest(filetype);
 
   const paint = useCallback(() => {

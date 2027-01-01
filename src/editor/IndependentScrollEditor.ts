@@ -1,10 +1,10 @@
 import type { MouseEvent, Selection } from "@opentui/core";
 import { extend } from "@opentui/react";
-import { HeldViewportEditor } from "./HeldViewportEditor";
+import { FoldingEditor } from "./FoldingEditor";
 import { SidewaysDrag } from "./sideways-drag";
 import { scrollOnce, wheelDirection } from "./wheel";
 
-export class IndependentScrollEditor extends HeldViewportEditor {
+export class IndependentScrollEditor extends FoldingEditor {
   selectionLocked = false;
   private readonly _sidewaysDrag = new SidewaysDrag();
 
@@ -83,6 +83,7 @@ export class IndependentScrollEditor extends HeldViewportEditor {
     this._followSidewaysDrag(deltaTime);
     this._syncCaretVisibility();
     this._lastDrawn = this.editorView.getViewport();
+    this._aimAtCaret();
   }
 
   /** With wrapped lines, the row on screen is not the row in the text. It is also 0 for a caret above the view. */
@@ -93,7 +94,8 @@ export class IndependentScrollEditor extends HeldViewportEditor {
 
   private _syncCaretVisibility(): void {
     const { offsetX, offsetY, width, height } = this.editorView.getViewport();
-    const { row, col } = this.logicalCursor;
+    const { row: line, col } = this.logicalCursor;
+    const row = this.rowOf(line);
     const visible =
       this._wrapMode === "none"
         ? row >= offsetY && row < offsetY + height && col >= offsetX && col < offsetX + width

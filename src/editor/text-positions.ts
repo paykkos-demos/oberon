@@ -19,7 +19,7 @@ function characterAt(textarea: IndependentScrollEditor, text: string, column: nu
 
 export function textPositionAt(textarea: IndependentScrollEditor, x: number, y: number): TextPosition | null {
   const { offsetX, offsetY } = textarea.editorView.getViewport();
-  const line = y - textarea.y + offsetY;
+  const line = textarea.lineAt(y - textarea.y + offsetY);
   const text = textarea.plainText.split("\n")[line];
   if (text === undefined || x < textarea.x) return null;
   const character = characterAt(textarea, text, x - textarea.x + offsetX);

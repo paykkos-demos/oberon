@@ -7,8 +7,8 @@ import { syncBar } from "../shared/scroll-bar-element";
 const SCROLL_POLL_FPS = 30;
 
 export interface VisibleLines {
-  first: number;
-  height: number;
+  /** The line in each row. Those after the end of the text count on. */
+  rows: number[];
   total: number;
 }
 
@@ -17,22 +17,26 @@ export function useViewportSync(
   verticalBarRef: RefObject<ScrollBarRenderable | null>,
   horizontalBarRef: RefObject<ScrollBarRenderable | null>,
 ) {
-  const [visibleLines, setVisibleLines] = useState<VisibleLines>({ first: 0, height: 0, total: 0 });
+  const [visibleLines, setVisibleLines] = useState<VisibleLines>({ rows: [], total: 0 });
   const syncingRef = useRef(false);
 
   useAnimationTick(SCROLL_POLL_FPS, () => {
-    const view = textareaRef.current?.editorView;
-    if (!view) return;
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const view = textarea.editorView;
     const { offsetX, offsetY, width, height } = view.getViewport();
-    const total = view.getTotalVirtualLineCount();
+    const rowCount = view.getTotalVirtualLineCount();
     syncingRef.current = true;
     try {
-      syncBar(verticalBarRef.current, total, height, offsetY);
-      syncBar(horizontalBarRef.current, textareaRef.current?.contentWidth() ?? 0, width, offsetX);
+      syncBar(verticalBarRef.current, rowCount, height, offsetY);
+      syncBar(horizontalBarRef.current, textarea.contentWidth(), width, offsetX);
     } finally {
       syncingRef.current = false;
     }
-    setVisibleLines({ first: offsetY, height, total });
+    setVisibleLines({
+      rows: Array.from({ length: height }, (_, row) => textarea.lineAt(offsetY + row)),
+      total: textarea.lineCount,
+    });
   });
 
   const scrollVertical = useCallback((position: number) => {

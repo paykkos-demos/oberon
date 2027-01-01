@@ -283,6 +283,21 @@ On Windows, Shift+Delete, Ctrl+Insert and Shift+Insert also cut, copy and paste.
 As in VS Code, Cut and Copy take the whole line if nothing is selected, and Paste adds it above the current line. Search fields
 need a selection. Files and folders cannot be copied.
 
+### Folding
+
+A ▾ left of a line number means that a block starts in this line: code in brackets, an element, a comment, indented lines, or a
+section in Markdown. Click it to hide the block, and ▸ to show it again. A click on the ⋯ behind the line shows it too.
+
+| Keys | Effect |
+|---|---|
+| Ctrl+Option+[ on macOS, Ctrl+Shift+[ elsewhere | Fold the block around the caret. Again for the block around that one |
+| Ctrl+Option+] on macOS, Ctrl+Shift+] elsewhere | Show the folded block of this line again |
+
+On macOS, Cmd works instead of Ctrl if your terminal passes it on. Some terminals do not report these keys.
+
+Folding never changes the file. Hidden lines are still saved, searched, and copied with a selection around them. A block opens by itself
+when you change its hidden lines, or jump into them. A tab remembers its folded blocks until it is closed.
+
 ### Peek tabs
 
 A tab with an italic title is a peek tab, for a quick look at a file. It opens when you click a

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Fold } from "../highlighting/find-folds";
 import type { TextPosition } from "../language/find-definition";
 import { readTab, type EditorTab } from "./editor-tab";
 import type { FileText } from "./file-text";
@@ -31,6 +32,8 @@ export interface EditorState {
   peekPath: string | null;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
+  /** The blocks that are folded, by path. */
+  folds: Record<string, readonly Fold[]>;
   reveal: Reveal | null;
   restored: RestoredText | null;
   open: (file: string) => void;
@@ -49,26 +52,29 @@ export interface EditorState {
   clearRestored: () => void;
   setScrollOffset: (file: string, offset: ScrollOffset) => void;
   setCaret: (file: string, caret: CaretPosition) => void;
+  setFolds: (file: string, folds: readonly Fold[]) => void;
 }
 
-type TabState = Pick<EditorState, "tabs" | "scrollOffsets" | "carets">;
+type TabState = Pick<EditorState, "tabs" | "scrollOffsets" | "carets" | "folds">;
 
-function withoutTab({ tabs, scrollOffsets, carets }: TabState, file: string): TabState {
+function withoutTab({ tabs, scrollOffsets, carets, folds }: TabState, file: string): TabState {
   const { [file]: _scroll, ...otherOffsets } = scrollOffsets;
   const { [file]: _caret, ...otherCarets } = carets;
-  return { tabs: tabs.filter((t) => t.path !== file), scrollOffsets: otherOffsets, carets: otherCarets };
+  const { [file]: _folds, ...otherFolds } = folds;
+  return { tabs: tabs.filter((t) => t.path !== file), scrollOffsets: otherOffsets, carets: otherCarets, folds: otherFolds };
 }
 
 /** Makes a tab active, opening it if needed, and closes the peek tab it replaces. */
 function show(state: EditorState, file: string, asPeek: boolean): Partial<EditorState> {
   const { peekPath } = state;
   const next = peekPath === null || peekPath === file ? state : withoutTab(state, peekPath);
-  const { scrollOffsets, carets } = next;
+  const { scrollOffsets, carets, folds } = next;
   const isOpen = next.tabs.some((t) => t.path === file);
   return {
     tabs: isOpen ? next.tabs : [...next.tabs, readTab(file)],
     scrollOffsets,
     carets,
+    folds,
     activePath: file,
     peekPath: asPeek && !isOpen ? file : null,
   };
@@ -80,6 +86,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   peekPath: null,
   scrollOffsets: {},
   carets: {},
+  folds: {},
   reveal: null,
   restored: null,
 
@@ -108,7 +115,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   closeAll: () =>
     set((state) => {
       if (state.tabs.length === 0) return state;
-      return { tabs: [], activePath: null, peekPath: null, scrollOffsets: {}, carets: {}, reveal: null, restored: null };
+      return { tabs: [], activePath: null, peekPath: null, scrollOffsets: {}, carets: {}, folds: {}, reveal: null, restored: null };
     }),
 
   activate: (file) =>
@@ -167,4 +174,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       if (current && current.row === caret.row && current.col === caret.col) return state;
       return { carets: { ...state.carets, [file]: caret } };
     }),
+
+  setFolds: (file, folds) =>
+    set((state) => (state.tabs.some((t) => t.path === file) ? { folds: { ...state.folds, [file]: folds } } : state)),
 }));

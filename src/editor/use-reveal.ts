@@ -22,10 +22,12 @@ export function useReveal({ textareaRef, loadedPathRef, reveal, onRevealed }: Re
 
     const lines = textarea.plainText.split("\n");
     const row = Math.min(reveal.position.line, lines.length - 1);
+    textarea.showLine(row);
+    const rowInView = textarea.rowOf(row);
     const column = columnOf(textarea, lines[row], reveal.position.character);
     const end = columnOf(textarea, lines[row], reveal.position.character + (reveal.length ?? 0));
     const { offsetY, width, height } = textarea.editorView.getViewport();
-    const isVisible = row >= offsetY && row < offsetY + height;
+    const isVisible = rowInView >= offsetY && rowInView < offsetY + height;
 
     textarea.releaseViewport();
     textarea.clearSelection();
@@ -36,7 +38,7 @@ export function useReveal({ textareaRef, loadedPathRef, reveal, onRevealed }: Re
     }
     textarea.restoreScroll(
       column < width ? 0 : column - Math.floor(width / 2),
-      isVisible ? offsetY : row - Math.floor(height * LINES_ABOVE),
+      isVisible ? offsetY : rowInView - Math.floor(height * LINES_ABOVE),
     );
     onRevealedRef.current();
   }, [loadedPathRef, onRevealedRef, reveal, textareaRef]);

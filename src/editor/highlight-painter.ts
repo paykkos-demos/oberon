@@ -1,5 +1,6 @@
 import type { Highlighter } from "ts-syntax-highlighter";
 import { findBrackets, type BracketPairs } from "../highlighting/find-brackets";
+import { findFolds, type Fold } from "../highlighting/find-folds";
 import { tokenStyleId } from "../highlighting/token-style";
 import { tokenizeSource } from "../highlighting/tokenize";
 import { hasLinks, linksInLine } from "./editor-links";
@@ -24,7 +25,7 @@ export function paintHighlights(
   highlighter: Highlighter,
   filetype: string,
   resolveStyleId: (styleName: string) => number | null,
-): { lines: PaintedLine[]; brackets: BracketPairs } {
+): { lines: PaintedLine[]; brackets: BracketPairs; folds: Fold[] } {
   const source = textarea.plainText;
   const lines = source.split("\n");
   const painted: PaintedLine[] = lines.map(() => []);
@@ -58,7 +59,8 @@ export function paintHighlights(
       }
     });
   }
-  return { lines: painted, brackets: findBrackets(source, tokenLines) };
+  const brackets = findBrackets(source, tokenLines);
+  return { lines: painted, brackets, folds: findFolds(source, tokenLines, brackets, filetype) };
 }
 
 export function repaintLines(textarea: IndependentScrollEditor, lines: PaintedLine[]): void {

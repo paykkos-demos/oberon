@@ -2,7 +2,6 @@ import { useRef } from "react";
 import type { MouseEvent, ScrollBarRenderable } from "@opentui/core";
 import { ScrollArea } from "../shared/ScrollArea";
 import { CONTENT_MARGIN } from "../shared/layout";
-import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import { EDITOR_TEXT_ID, type CodeEditorPanelProps } from "./editor-panel-props";
 import { isUnsaved } from "./editor-tab";
@@ -12,6 +11,7 @@ import { LineNumbers } from "./LineNumbers";
 import { TabBar } from "./TabBar";
 import { useDefinitionLinks } from "./use-definition-links";
 import { useEditHistory } from "../shared/use-edit-history";
+import { useFolding } from "./use-folding";
 import { useHighlighting } from "./use-highlighting";
 import { useLinks } from "./use-links";
 import { useMatchingPairs } from "./use-matching-pairs";
@@ -54,6 +54,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     content,
     scrollOffsets,
     carets,
+    folds: props.folds,
     onScrollOffset,
     onCaret,
     paintFromCache,
@@ -82,7 +83,17 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     onOpenDefinition: props.onOpenDefinition,
   });
   const onPairMouse = useMatchingPairs({ textareaRef, syntaxStyle, path: activePath, filetype, focused, painted });
+  const folding = useFolding({
+    textareaRef,
+    loadedPathRef,
+    path: activePath,
+    content,
+    painted,
+    folded: props.folds,
+    onFolds: props.onFolds,
+  });
   const onTextMouse = (event: MouseEvent) => {
+    folding.onMouse(event);
     onLinkMouse(event);
     onDefinitionMouse(event);
     onPairMouse(event);
@@ -135,8 +146,14 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
           onScrollVertical={scrollVertical}
           onScrollHorizontal={scrollHorizontal}
         >
-          <LineNumbers lines={visibleLines} focused={focused} surface={surface} />
-          <box ref={textPointer} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+          <LineNumbers
+            lines={visibleLines}
+            marks={folding.marks}
+            focused={focused}
+            surface={surface}
+            onToggleFold={folding.toggle}
+          />
+          <box ref={folding.pointer} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
             <independent-scroll-editor
               id={EDITOR_TEXT_ID}
               ref={textareaRef}

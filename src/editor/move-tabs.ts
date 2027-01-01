@@ -32,6 +32,7 @@ export function moveTabs(from: string, to: string): void {
     peekPath: state.peekPath && move(state.peekPath),
     scrollOffsets: moveKeys(state.scrollOffsets),
     carets: moveKeys(state.carets),
+    folds: moveKeys(state.folds),
     reveal: moveIn(state.reveal),
     restored: moveIn(state.restored),
   }));

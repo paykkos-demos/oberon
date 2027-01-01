@@ -19,8 +19,8 @@
 - `docs/architecture.md` — the component tree, the stores, focus, keyboard, resize
   and shutdown.
 - `docs/welcome-screen.md` — the first screen, choosing a folder, the recent folders and the `.oberon` folder.
-- `docs/code-editor.md` — tabs, saving, caret-independent scrolling, the scrollbars and the
-  line-number gutter.
+- `docs/code-editor.md` — tabs, saving, caret-independent scrolling, the scrollbars, the
+  line-number gutter and folding.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
 - `docs/search.md` — searching the text of all files, the search fields and the results.
 - `docs/agent-mode.md` — the connection to opencode, choosing a model, the conversation, the output and the input.
@@ -91,6 +91,7 @@ feature under `src/`: `agent`, `app`, `editor`, `file-tree`, `highlighting`, `ic
 - Scroll through `scrollAxisTo` or `restoreScroll`, never through `setViewport`.
 - Use OpenTUI's scrollbars. Do not draw your own; only the slim horizontal track and
   hover colors are painted by hand.
+- Folded blocks only hide lines from the view, never from the text. Convert between rows and lines with `lineAt` and `rowOf`.
 - With no open file, show the empty state and mount no text element.
 
 ### File tree

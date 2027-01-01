@@ -514,6 +514,8 @@ describe("CodeEditorPanel", () => {
       expect(editor.caretVisible()).toBe(false);
 
       const left = cellOf(editor, "◀");
+      // OpenTUI rounds half of an odd width up, so one click can stop a column before the start.
+      await editor.click(left.x, left.y);
       await editor.click(left.x, left.y);
       expect(editor.frame()).toContain("row1.");
       expect(editor.caretVisible()).toBe(true);

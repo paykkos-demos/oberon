@@ -28,6 +28,7 @@ export function EditorArea({ width, focused, changeOf, onSelect }: EditorAreaPro
       changeOf={changeOf}
       scrollOffsets={editor.scrollOffsets}
       carets={editor.carets}
+      folds={editor.folds}
       onActivate={editor.activate}
       onKeep={editor.keep}
       onClose={closeTab}
@@ -39,6 +40,7 @@ export function EditorArea({ width, focused, changeOf, onSelect }: EditorAreaPro
       onRestored={editor.clearRestored}
       onScrollOffset={editor.setScrollOffset}
       onCaret={editor.setCaret}
+      onFolds={editor.setFolds}
       onOpenLink={openUrl}
       reveal={editor.reveal}
       onRevealed={editor.clearReveal}

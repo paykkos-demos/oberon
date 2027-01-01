@@ -64,6 +64,15 @@ tokens of any language.
 
 Where the library takes something for a string that is none, such as the text after an apostrophe in YAML, the brackets follow its mistake.
 
+## Blocks
+
+`findFolds` in `find-folds.ts` finds what can be [folded](code-editor.md#folding). There is at most one block per line. It uses, for every kind of file:
+
+- pairs of brackets and of tags. The line with the closing one stays visible if it starts with it, such as `}` or `</p>`.
+- comments of several lines, and several lines with a comment each. Nothing inside of them is a block.
+- the indentation, for lines that start no block otherwise. This covers Python, YAML, shell scripts and plain text. Empty lines after a block are not part of it.
+- headings and code blocks in Markdown.
+
 ## Markdown
 
 The library's Markdown grammar reads one line at a time and does not look inside code
