@@ -12,7 +12,7 @@ import { Tooltip } from "../shared/Tooltip";
 import { useTooltip } from "../shared/use-tooltip";
 
 export const TAB_WIDTH = 8;
-const TAB_HEIGHT = 3;
+export const TAB_HEIGHT = 3;
 
 interface NavigationTabProps {
   tab: NavigationTabInfo;

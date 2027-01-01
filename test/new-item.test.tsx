@@ -132,7 +132,7 @@ describe("New", () => {
 
   it("is only offered for a single folder", async () => {
     await click("alpha", MouseButtons.RIGHT);
-    expect(menuIds()).toEqual(["open", "new", "rename", "delete", "move"]);
+    expect(menuIds()).toEqual(["open", "new", "rename", "delete", "move", "info"]);
     await send(ESCAPE);
     await click("b.ts", MouseButtons.RIGHT);
     expect(menuIds()).not.toContain("new");

@@ -16,6 +16,7 @@ const FILE_MENU_ITEMS: readonly MenuEntry[] = [
   { id: "rename", label: "Rename" },
   { id: "delete", label: "Delete" },
   { id: "move", label: "Move" },
+  { id: "info", label: "Info" },
 ];
 
 export interface MenuAnchor {

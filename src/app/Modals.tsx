@@ -9,6 +9,8 @@ import { useEditorStore } from "../editor/editor-store";
 import { useUnsavedStore } from "../editor/unsaved-store";
 import { useDeleteStore } from "../file-tree/delete-store";
 import { DeleteModal } from "../file-tree/DeleteModal";
+import { useInfoStore } from "../file-tree/info-store";
+import { InfoModal } from "../file-tree/InfoModal";
 import { NewItemModal } from "../file-tree/NewItemModal";
 import { useNewItemStore } from "../file-tree/new-item-store";
 import { useTreeStore } from "../file-tree/tree-store";
@@ -32,11 +34,12 @@ export function Modals() {
   const isRenaming = useRenameStore((state) => state.target !== null);
   const isCreating = useNewItemStore((state) => state.target !== null);
   const deleted = useDeleteStore((state) => state.targets);
+  const described = useInfoStore((state) => state.target);
   const isLeaving = useUnsavedStore((state) => state.question !== null);
   const isConflict = useConflictStore((state) => state.paths.length > 0);
   const root = useTreeStore((state) => state.root);
   const tabs = useEditorStore((state) => state.tabs);
-  const fileModal = isRenaming ? "rename" : isCreating ? "new item" : deleted.length > 0 ? "delete" : null;
+  const fileModal = isRenaming ? "rename" : isCreating ? "new item" : deleted.length > 0 ? "delete" : described !== null ? "info" : null;
   const shown = isLeaving
     ? "unsaved"
     : isResetAsked
@@ -78,7 +81,7 @@ export function Modals() {
   // The last ones, so they come back with their text after another modal.
   if (isRenaming) return <RenameModal onRename={submitRename} />;
   if (isCreating) return <NewItemModal onCreate={submitNewItem} />;
-  if (deleted.length === 0) return null;
+  if (deleted.length === 0) return described === null ? null : <InfoModal key={described} target={described} />;
   const changedTabs = changedTabsIn({ tabs }, deleted).map((tab) => tab.name);
   return <DeleteModal changedTabs={changedTabs} onDelete={() => void submitDelete()} />;
 }

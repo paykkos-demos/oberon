@@ -1,15 +1,8 @@
 import type { ReactNode } from "react";
 import { IconButton } from "../shared/IconButton";
+import { sizeText } from "../shared/size-text";
 import { palette } from "../shared/theme";
 import type { Picture } from "./load-picture";
-
-const KILOBYTE = 1024;
-
-function sizeText(bytes: number): string {
-  if (bytes < KILOBYTE) return `${bytes} B`;
-  const kilobytes = bytes / KILOBYTE;
-  return kilobytes < KILOBYTE ? `${kilobytes.toFixed(1)} KB` : `${(kilobytes / KILOBYTE).toFixed(1)} MB`;
-}
 
 const describe = ({ width, height, format, fileSize }: Picture) => `${width} × ${height}  ${format}  ${sizeText(fileSize)}`;
 

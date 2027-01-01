@@ -70,6 +70,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/rename.test.tsx`, `test/rename-on-disk.test.ts` | The rename modal, tabs and folders that follow, allowed names, and that nothing is replaced |
 | `test/new-item.test.tsx`, `test/create-on-disk.test.ts` | The New submenu, the modals for a new file or folder, and that nothing is replaced |
 | `test/delete.test.tsx`, `test/trash.test.ts` | The list and the modal for deleting, tabs, failures, and the commands for the trash |
+| `test/info-modal.test.tsx`, `test/file-info.test.ts`, `test/contributors.test.ts` | The info modal and its icon, contributors, types, sizes, permissions, adding up folders |
 | `test/list-selection.test.ts` | The selection rules, and Cmd or Ctrl per platform |
 | `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
