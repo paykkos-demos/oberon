@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { SyntaxStyle } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
-import { createHighlighter, type Highlighter } from "ts-syntax-highlighter";
+import { loadedHighlighter, loadHighlighter } from "../highlighting/colored-text";
 import type { BracketPairs } from "../highlighting/find-brackets";
 import type { Fold } from "../highlighting/find-folds";
 import { syntaxStyles } from "../highlighting/syntax-styles";
@@ -34,7 +34,8 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty 
   }
   const syntaxStyle = syntaxStyleRef.current;
 
-  const highlighterRef = useRef<Highlighter | null>(null);
+  /** The text that was painted last. */
+  const paintedRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cacheRef = useRef<Record<string, PaintedText & { lines: PaintedLine[] }>>({});
   const [painted, setPainted] = useState<PaintedText | null>(null);
@@ -42,10 +43,11 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty 
 
   const paint = useCallback(() => {
     const textarea = textareaRef.current;
-    const highlighter = highlighterRef.current;
+    const highlighter = loadedHighlighter();
     if (!textarea || !highlighter) return;
     const content = textarea.plainText;
     const result = paintHighlights(textarea, highlighter, filetypeRef.current, (name) => syntaxStyle.getStyleId(name));
+    paintedRef.current = content;
     const path = loadedPathRef.current;
     if (path === null) return;
     cacheRef.current[path] = { path, content, ...result };
@@ -72,20 +74,15 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty 
     textarea.editBuffer.setSyntaxStyle(syntaxStyle);
 
     let cancelled = false;
-    createHighlighter({ cache: false }).then(
-      (highlighter) => {
-        highlighterRef.current = highlighter;
-        if (!cancelled) paint();
-      },
-      () => {
-        highlighterRef.current = null;
-      },
-    );
+    void loadHighlighter().then(() => {
+      if (!cancelled && paintedRef.current === null) paint();
+    });
 
     const existing = textarea.onContentChange;
     textarea.onContentChange = (event) => {
       existing?.(event);
-      schedulePaint();
+      // Loading a tab is reported too, but later, when its text already has its colors.
+      if (timerRef.current !== null || textarea.plainText !== paintedRef.current) schedulePaint();
     };
 
     return () => {
@@ -97,14 +94,20 @@ export function useHighlighting({ textareaRef, loadedPathRef, filetype, isEmpty 
   // A renamed file can have another language, without any change of its text.
   useEffect(schedulePaint, [filetype, schedulePaint]);
 
+  // Already without a file, so that the first one opens in its colors.
+  useEffect(() => void loadHighlighter(), []);
+
   useEffect(() => () => syntaxStyle.destroy(), [syntaxStyle]);
 
-  const paintFromCache = useCallback((path: string, content: string) => {
+  /** Colors the text of a tab that was just loaded, before it is drawn for the first time. */
+  const paintLoaded = useCallback((path: string, content: string) => {
+    cancelPaint();
     const cached = cacheRef.current[path];
-    if (!textareaRef.current || cached?.content !== content) return;
+    if (!textareaRef.current || cached?.content !== content) return paint();
     repaintLines(textareaRef.current, cached.lines);
+    paintedRef.current = content;
     setPainted(cached);
-  }, [textareaRef]);
+  }, [cancelPaint, paint, textareaRef]);
 
-  return { syntaxStyle, painted, paintFromCache };
+  return { syntaxStyle, painted, paintLoaded };
 }

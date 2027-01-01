@@ -34,7 +34,7 @@ export function FolderRow({ entry, active, onActivate }: FolderRowProps) {
       }}
     >
       <text
-        fg={highlighted ? palette.text : palette.textDim}
+        fg={selected ? palette.markedText : highlighted ? palette.text : palette.textDim}
         wrapMode="none"
         truncate
         minWidth={0}
@@ -45,7 +45,7 @@ export function FolderRow({ entry, active, onActivate }: FolderRowProps) {
       </text>
       {/* Gives up its space long before the name does. */}
       <text
-        fg={selected ? palette.text : highlighted ? palette.accent : palette.muted}
+        fg={selected ? palette.markedText : highlighted ? palette.accent : palette.muted}
         wrapMode="none"
         truncate
         minWidth={0}

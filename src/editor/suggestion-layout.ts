@@ -45,13 +45,24 @@ export function rowTexts(item: Suggestion, width: number): { label: string; hint
   return { label, hint: space < 4 ? "" : cutStart(hintOf(item), space) };
 }
 
-/** Where the list goes inside the panel, or null if it is too small. `word` is the first cell of the word, on the screen. */
-export function placeList(word: { x: number; y: number }, panel: Box, { width, rows }: { width: number; rows: number }): ListPlace | null {
+interface Size {
+  width: number;
+  /** The rows inside the frame. */
+  rows: number;
+}
+
+/**
+ * Where a box with a frame goes below or above a word inside the panel, or null if the panel is too small. It goes to the
+ * preferred side if it fits there. `word` is the first cell of the word, on the screen.
+ */
+export function placeAtWord(word: { x: number; y: number }, panel: Box, { width, rows }: Size, prefers: "above" | "below" = "below"): ListPlace | null {
   const inner = { x: panel.x + 1, y: panel.y + 1, width: panel.width - BORDER, height: panel.height - BORDER };
   const above = word.y - inner.y;
   const below = inner.height - above - 1;
   const wanted = rows + BORDER;
-  const isBelow = below >= wanted || below >= above;
+  const [preferred, other] = prefers === "below" ? [below, above] : [above, below];
+  const isPreferred = preferred >= wanted || preferred >= other;
+  const isBelow = isPreferred === (prefers === "below");
   const height = Math.min(wanted, isBelow ? below : above);
   if (height <= BORDER) return null;
   const fitting = Math.min(width, inner.width);

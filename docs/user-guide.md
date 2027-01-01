@@ -356,6 +356,14 @@ This also works in the templates of components, and on the name of a component, 
 
 For packages, this is usually the file that describes their types (`.d.ts`).
 
+### Info about names
+
+Rest the pointer on a name for a second to see what it is: the definition of a function with its parameters and description, or the type of a variable.
+It works in the same files as [Go to definition](#go-to-definition), and also while the editor does not have the focus.
+
+The description comes from the doc comment (`/** ... */`) above the definition. Move the pointer onto the box to scroll a long one. It closes when the
+pointer leaves, or at any key. Components only show their name, without their props.
+
 ### Suggestions
 
 While you type, a list below the caret suggests what can come next. The right side of an entry says what it is, or the file or package that it is
@@ -395,7 +403,7 @@ long as the button is held.
 ## Menus
 
 Click **File** or **Edit** at the top left. The menus show the key commands next to their entries.
-The rest of the app is dimmed while a menu or a tooltip is open.
+The rest of the app is dimmed while a menu or a tooltip is open, but not for the info about a name in the editor.
 
 - **Open Folder** (Ctrl+O, in the macOS app also Cmd+O) shows the system's folder picker, closes all tabs and opens the
   chosen folder. It asks first if there are unsaved changes. It works on macOS and Windows, and on Linux with `zenity` installed.
@@ -417,7 +425,7 @@ themselves, so the menu shows Ctrl+O there.
 - Closing the terminal's window, or a crash, loses unsaved changes without a question.
 - Only UTF-8 files can be saved. Others open with wrong characters, and saving them is refused.
 - There is no Save As.
-- Suggestions show no documentation or types yet. In Vue, Svelte, Astro and MDX, names of tags and attributes are not suggested.
+- Suggestions show no documentation or types yet. Rest the pointer on a name for that. In Vue, Svelte, Astro and MDX, names of tags and attributes are not suggested.
 - Animated pictures do not move. Only SVG files can be edited, and other files that they link to are missing in the picture.
 - AVIF pictures do not work on Linux. On Windows, they need the AV1 Video Extension from the Microsoft Store.
 - An open tab does not pick up changes made to its file by another program or the agent. Close and open it again to see them.

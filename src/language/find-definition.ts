@@ -41,7 +41,7 @@ function contains({ start, end }: TextRange, { line, character }: TextPosition):
 }
 
 /** The range in the file that the user sees, or null if the code is only generated. */
-function toSource(file: GeneratedFile, { start, end }: TextRange): TextRange | null {
+export function toSource(file: GeneratedFile, { start, end }: TextRange): TextRange | null {
   const { text, source } = file.code;
   const range = file.code.toSource(offsetOf(text, start), offsetOf(text, end));
   return range && { start: positionOf(source, range.start), end: positionOf(source, range.end) };
@@ -121,7 +121,8 @@ function importedNameAt(content: string, offset: number): number | null {
   return null;
 }
 
-function placeFor(known: ComponentFiles, path: string, content: string, position: TextPosition): Place | null {
+/** Where a place is for the language server, or null if that is no code. */
+export function placeFor(known: ComponentFiles, path: string, content: string, position: TextPosition): Place | null {
   if (!isComponentFile(path)) return { path, position };
   const place = known.toGenerated(path, offsetOf(content, position));
   return place && { path: place.file.path, position: positionOf(place.file.code.text, place.offset) };

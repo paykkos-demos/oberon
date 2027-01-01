@@ -1,5 +1,6 @@
 import type { Fold } from "../highlighting/find-folds";
 import type { Definition, TextPosition } from "../language/find-definition";
+import type { NameInfo } from "../language/find-info";
 import type { FindSuggestions } from "../language/suggestion";
 import type { Reveal, ScrollOffset } from "./editor-store";
 import type { EditorTab } from "./editor-tab";
@@ -37,7 +38,9 @@ export interface CodeEditorPanelProps {
   onRevealed: () => void;
   findDefinition: (path: string, position: TextPosition) => Promise<Definition | null>;
   findSuggestions: FindSuggestions;
-  /** Whether a menu or a modal is open, which the list of suggestions must not stay behind. */
+  /** The type and the description of a name, which are shown when the pointer rests on it. */
+  findInfo: (path: string, position: TextPosition) => Promise<NameInfo | null>;
+  /** Whether a menu or a modal is open, which the suggestions and the info must not stay behind. */
   isCovered: boolean;
   onOpenDefinition: (path: string, position: TextPosition) => void;
   onSelect: () => void;

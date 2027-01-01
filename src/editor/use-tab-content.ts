@@ -16,7 +16,7 @@ interface TabContentOptions {
   folds: Record<string, readonly Fold[]>;
   onScrollOffset: (path: string, offset: ScrollOffset) => void;
   onCaret: (path: string, caret: CaretPosition) => void;
-  paintFromCache: (path: string, content: string) => void;
+  paintLoaded: (path: string, content: string) => void;
 }
 
 export function useTabContent(options: TabContentOptions): void {
@@ -53,13 +53,13 @@ export function useTabContent(options: TabContentOptions): void {
     loadedPathRef.current = activePath;
     if (activePath === null) return;
 
-    const { carets, scrollOffsets, folds, paintFromCache } = latest.current;
+    const { carets, scrollOffsets, folds, paintLoaded } = latest.current;
     textarea.restoreFolds(folds[activePath] ?? []);
     const caret = carets[activePath];
     if (caret) textarea.setCursor(caret.row, caret.col);
     const scroll = scrollOffsets[activePath];
     if (scroll) textarea.restoreScroll(scroll.x, scroll.y);
-    paintFromCache(activePath, content);
+    paintLoaded(activePath, content);
   }, [activeId, activePath, content, latest, loadedPathRef, savePosition, textareaRef]);
 
   useEffect(() => savePosition, [savePosition]);

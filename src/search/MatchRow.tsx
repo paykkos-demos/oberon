@@ -32,7 +32,7 @@ export function MatchRow({ match, opened, onPress }: MatchRowProps) {
     >
       <text fg={color} wrapMode="none" selectable={false}>
         {match.before}
-        <span fg={palette.text} bg={palette.marked}>
+        <span fg={palette.markedText} bg={palette.marked}>
           {match.text}
         </span>
         {match.after}

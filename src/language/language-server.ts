@@ -20,6 +20,7 @@ const CAPABILITIES = {
   workspace: { configuration: true },
   textDocument: {
     definition: { linkSupport: true },
+    hover: { contentFormat: ["markdown"] },
     completion: {
       completionItem: { labelDetailsSupport: true, resolveSupport: { properties: ["additionalTextEdits"] } },
       completionList: { itemDefaults: ["editRange"] },

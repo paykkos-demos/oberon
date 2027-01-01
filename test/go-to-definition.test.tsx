@@ -60,6 +60,15 @@ describe("Go to definition in the app", () => {
     expect(state().activePath).toBe(file);
   };
 
+  it("shows the definition of a name that the pointer rests on", async () => {
+    const lines = setup.captureCharFrame().split("\n");
+    const y = lines.findIndex((line) => line.includes("far();"));
+    await setup.mockMouse.moveTo(lines[y].indexOf("far();") + 1, y);
+    const isShown = () => setup.captureCharFrame().includes("function far(): void");
+    for (let i = 0; i < 30 && !isShown(); i++) await settle(100);
+    expect(isShown()).toBe(true);
+  });
+
   it("opens the other file once, at the definition", async () => {
     await ctrlClick("far();");
     await waitForTab(library);

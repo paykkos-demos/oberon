@@ -16,6 +16,7 @@
 | `use-links.ts`, `editor-links.ts` | Highlighting and opening links, and finding the one under the pointer |
 | `use-definition-links.ts` | Underlining names with a definition, and opening it |
 | `use-suggestions.ts`, `suggestion-session.ts`, `suggestion-keys.ts` | [Suggestions](#suggestions): when the list opens and closes, and its keys |
+| `use-name-info.ts`, `InfoBox.tsx` | [Info about names](#info-about-names): when it opens and closes, and the box |
 | `use-indentation.ts`, `indent-text.ts`, `indentation.ts`, `indent-keys.ts` | [Indentation](#indentation): the keys, moving lines in the text element, and the style of a file |
 | `insert-line.ts`, `new-line.ts`, `opening-parts.ts` | [New lines](#new-lines): changing the text element, what Enter inserts, and where blocks open |
 | `use-insert-suggestion.ts`, `apply-suggestion.ts` | Putting an accepted suggestion and its imports into the text |
@@ -50,7 +51,7 @@ One text element serves all tabs. When the active file changes, `useTabContent`:
 1. saves the old file's scroll position and caret to the editor store,
 2. replaces the text,
 3. restores the new file's caret, then its scroll position,
-4. paints cached highlights if the text has not changed since.
+4. paints its colors (`paintLoaded`), from the cache if the text has not changed since.
 
 Every edit goes to the store through `onContent`. `close` and `closeAll` drop a file's
 text, saved positions and [undo history](#undo-and-redo).
@@ -304,7 +305,10 @@ Fold and Unfold.
 
 ## Highlighting
 
-A repaint runs 150 ms after the last edit and covers the whole text. See
+A file is painted in the same step that loads its text, so it is never drawn without colors. That takes about 15 ms for a few hundred lines. The highlighter
+is loaded with the panel, before the first file is opened. OpenTUI reports the loaded text as a change only later, which `paintedRef` recognizes.
+
+After an edit, a repaint runs 150 ms after the last one and covers the whole text. See
 [Syntax highlighting](syntax-highlighting.md).
 
 ## Links
@@ -365,6 +369,23 @@ underlines the name under the pointer if it has a definition, and Ctrl+click ope
   the line is not visible, scrolls it to a third of the height. Then it clears `reveal`.
 - Columns are not characters: tabs and wide characters take several cells. Convert with
   `text-positions.ts`.
+
+## Info about names
+
+When the pointer rests on a name for 1 second (`INFO_DELAY_MS`), a box shows its definition or type, and its doc comment, as in VS Code. It works in the
+same files as [Go to definition](#go-to-definition). See [Language server](language-server.md#info-about-names) for the texts.
+
+**It is no overlay**, so it does not use `useOverlay` and does not dim the app. The tooltips of buttons take 3 seconds and do.
+
+- **Timing:** moving inside of a name does not start the time again. `useNameInfo` asks the server after half of it, so that the answer is there in time.
+  The server's range then decides what belongs to the name, such as a whole path in an import.
+- **Place:** right above the name, or below it without enough space there (`placeAtWord`, as for the suggestions). It never covers the tabs, because the
+  terminal draws their icons above everything.
+- **The pointer can move onto the box**, to scroll it. OpenTUI sends the text an `out` event then, whose position tells where the pointer went.
+- **Closing:** when the pointer leaves both, and at a click or the wheel on the text, a key, a menu, a resize, or another tab. It stays away while the
+  suggestions are open.
+- **Colors:** `docChunks` in `src/highlighting/doc-text.ts` colors the doc comment and leaves out the signs of Markdown. `wrapChunks` in `src/shared/` wraps
+  the rows by hand, because the height has to be known before the box is placed.
 
 ## Suggestions
 

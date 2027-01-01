@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { moveEdit } from "../src/editor/apply-suggestion";
 import { rankSuggestions } from "../src/editor/rank-suggestions";
-import { placeList, rowTexts } from "../src/editor/suggestion-layout";
+import { placeAtWord, rowTexts } from "../src/editor/suggestion-layout";
 import { isSuggestKey, listCommandForKey } from "../src/editor/suggestion-keys";
 import { opensSuggestions } from "../src/editor/suggestion-session";
 import { wordStart, type Suggestion } from "../src/language/suggestion";
@@ -85,11 +85,11 @@ describe("Places", () => {
   it("puts the list below the word, above it without space, and never outside of the panel", () => {
     const panel = { x: 10, y: 5, width: 40, height: 20 };
     const size = { width: 20, rows: 6 };
-    expect(placeList({ x: 15, y: 8 }, panel, size)).toEqual({ top: 3, left: 2, width: 20, height: 8 });
-    expect(placeList({ x: 15, y: 20 }, panel, size)).toEqual({ top: 6, left: 2, width: 20, height: 8 });
-    expect(placeList({ x: 48, y: 8 }, panel, size)).toMatchObject({ left: 18 });
-    expect(placeList({ x: 15, y: 8 }, panel, { width: 90, rows: 40 })).toEqual({ top: 3, left: 0, width: 38, height: 15 });
-    expect(placeList({ x: 15, y: 7 }, { ...panel, height: 5 }, size)).toBeNull();
+    expect(placeAtWord({ x: 15, y: 8 }, panel, size)).toEqual({ top: 3, left: 2, width: 20, height: 8 });
+    expect(placeAtWord({ x: 15, y: 20 }, panel, size)).toEqual({ top: 6, left: 2, width: 20, height: 8 });
+    expect(placeAtWord({ x: 48, y: 8 }, panel, size)).toMatchObject({ left: 18 });
+    expect(placeAtWord({ x: 15, y: 8 }, panel, { width: 90, rows: 40 })).toEqual({ top: 3, left: 0, width: 38, height: 15 });
+    expect(placeAtWord({ x: 15, y: 7 }, { ...panel, height: 5 }, size)).toBeNull();
   });
 
   it("cuts long names and modules", () => {

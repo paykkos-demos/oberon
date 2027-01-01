@@ -15,6 +15,7 @@ export interface PaintedSpan {
 }
 
 const LINK_PRIORITY = 1;
+const SINGLE_COLUMNS = /^[ -~]*$/;
 /** Marks what is painted here, so that a repaint leaves hovered links, tag names and brackets alone. */
 const PAINTED_REF = 3;
 
@@ -32,6 +33,8 @@ export function paintHighlights(
 
   textarea.removeHighlightsByRef(PAINTED_REF);
 
+  /** The columns of a text. Measuring is slow, and most lines have one column per character. */
+  const widthIn = (line: string, text: string) => (SINGLE_COLUMNS.test(line) ? text.length : textarea.editBuffer.measureText(text));
   const tokenLines = tokenizeSource(highlighter, source, filetype);
   for (const { line: lineNumber, tokens } of tokenLines) {
     const lineIndex = lineNumber - 1;
@@ -41,8 +44,8 @@ export function paintHighlights(
       if (token.content.length === 0) continue;
       const styleId = tokenStyleId(token, resolveStyleId);
       if (styleId === null) continue;
-      const start = textarea.editBuffer.measureText(line.slice(0, token.offset));
-      const end = start + textarea.editBuffer.measureText(token.content);
+      const start = widthIn(line, line.slice(0, token.offset));
+      const end = start + widthIn(line, token.content);
       const span = { start, end, styleId, hlRef: PAINTED_REF };
       textarea.addHighlight(lineIndex, span);
       painted[lineIndex]?.push(span);

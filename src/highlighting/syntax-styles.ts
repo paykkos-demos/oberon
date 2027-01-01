@@ -9,7 +9,7 @@ const token = {
   constant: "#ff9e64",
   function: "#7aa2f7",
   type: "#2ac3de",
-  comment: "#565f89",
+  comment: palette.muted,
   operator: "#89ddff",
   variable: "#c0caf5",
   punctuation: "#a9b1d6",

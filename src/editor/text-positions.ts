@@ -1,4 +1,4 @@
-import type { TextPosition } from "../language/find-definition";
+import type { TextPosition, TextRange } from "../language/find-definition";
 import { positionOf } from "../language/text-offsets";
 import type { EditorSpan } from "./editor-links";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
@@ -41,4 +41,13 @@ export function spanOf(textarea: IndependentScrollEditor, text: string, start: n
     start: columnOf(textarea, lineText, character),
     end: columnOf(textarea, lineText, character + end - start),
   };
+}
+
+/** The name around a position, or null at a sign such as a bracket. */
+export function wordAt(text: string, { line, character }: TextPosition): TextRange | null {
+  const lineText = text.split("\n")[line] ?? "";
+  if (!/[\p{L}\p{N}_$]/u.test(lineText[character] ?? "")) return null;
+  const before = /[\p{L}\p{N}_$]*$/u.exec(lineText.slice(0, character))?.[0].length ?? 0;
+  const after = /^[\p{L}\p{N}_$]*/u.exec(lineText.slice(character))?.[0].length ?? 0;
+  return { start: { line, character: character - before }, end: { line, character: character + after } };
 }

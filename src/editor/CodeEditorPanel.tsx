@@ -1,10 +1,12 @@
 import { useRef } from "react";
 import type { BoxRenderable, MouseEvent, ScrollBarRenderable } from "@opentui/core";
+import { useTerminalDimensions } from "@opentui/react";
 import { ScrollArea } from "../shared/ScrollArea";
 import { CONTENT_MARGIN } from "../shared/layout";
 import { palette } from "../shared/theme";
 import { EDITOR_TEXT_ID, type CodeEditorPanelProps } from "./editor-panel-props";
 import { isUnsaved } from "./editor-tab";
+import { InfoBox } from "./InfoBox";
 import type { IndependentScrollEditor } from "./IndependentScrollEditor";
 import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
@@ -19,6 +21,7 @@ import { useHighlighting } from "./use-highlighting";
 import { useIndentation } from "./use-indentation";
 import { useLinks } from "./use-links";
 import { useMatchingPairs } from "./use-matching-pairs";
+import { useNameInfo } from "./use-name-info";
 import { useReveal } from "./use-reveal";
 import { useSuggestions } from "./use-suggestions";
 import { useTabContent } from "./use-tab-content";
@@ -47,7 +50,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     verticalBarRef,
     horizontalBarRef,
   );
-  const { syntaxStyle, painted, paintFromCache } = useHighlighting({
+  const { syntaxStyle, painted, paintLoaded } = useHighlighting({
     textareaRef,
     loadedPathRef,
     filetype,
@@ -64,7 +67,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     folds: props.folds,
     onScrollOffset,
     onCaret,
-    paintFromCache,
+    paintLoaded,
   });
   const suggestions = useSuggestions({
     textareaRef,
@@ -102,6 +105,13 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     onOpenDefinition: props.onOpenDefinition,
   });
   const onPairMouse = useMatchingPairs({ textareaRef, syntaxStyle, path: activePath, filetype, focused: focused && !isPicture, painted });
+  const nameInfo = useNameInfo({
+    textareaRef,
+    path: activePath,
+    isActive: !isPicture && !props.isCovered && !suggestions.shown,
+    size: `${width}x${useTerminalDimensions().height}`,
+    findInfo: props.findInfo,
+  });
   const folding = useFolding({
     textareaRef,
     loadedPathRef,
@@ -120,6 +130,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
     onLinkMouse(event);
     onDefinitionMouse(event);
     onPairMouse(event);
+    nameInfo.onMouse(event);
   };
 
   return (
@@ -201,6 +212,15 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
             </box>
           </ScrollArea>
         </box>
+      )}
+      {nameInfo.info && (
+        <InfoBox
+          info={nameInfo.info}
+          boxRef={nameInfo.boxRef}
+          textareaRef={textareaRef}
+          panelRef={panelRef}
+          onMouseOut={nameInfo.onBoxOut}
+        />
       )}
       {suggestions.shown && (
         <SuggestionList

@@ -1,3 +1,7 @@
+/**
+ * The colors keep the contrast of WCAG 2 level AA: 4.5 for text and 3 for borders and other marks, on every surface they
+ * are used on. `test/theme.test.tsx` checks that.
+ */
 export const palette = {
   background: "#1a1b26",
   panel: "#16161e",
@@ -5,11 +9,15 @@ export const palette = {
   surfaceHover: "#2a2f45",
   /** Text fields, which have no frame. */
   field: "#0c0d14",
-  /** Active buttons, and the text that was searched for. */
-  marked: "#3d59a1",
+  /** Active buttons, and the text that was searched for. Only `markedText` is readable on it. */
+  marked: "#4c6cbd",
+  markedText: "#ffffff",
+  /** Behind the thumb of a scrollbar, which has to stand out from it. */
+  track: "#444c70",
 
-  borderDim: "#3b4261",
-  muted: "#565f89",
+  borderDim: "#6f79a6",
+  /** The quietest text, such as comments and hints. */
+  muted: "#8d96c0",
   textDim: "#a9b1d6",
   text: "#c0caf5",
 

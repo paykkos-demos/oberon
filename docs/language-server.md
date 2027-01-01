@@ -1,12 +1,13 @@
 # Language server
 
-Definitions and [suggestions](#suggestions) come from the language server in TypeScript 7 (`tsc --lsp --stdio`). It is a
+Definitions, [suggestions](#suggestions) and [info about names](#info-about-names) come from the language server in TypeScript 7 (`tsc --lsp --stdio`). It is a
 native program, so it needs no Node, and it also works in projects without TypeScript.
 
 | File in `src/language/` | Role |
 |---|---|
 | `shared-server.ts` | Keeps one server for the open folder |
 | `find-definition.ts` | Picks a definition from the answer of the server |
+| `find-info.ts` | The type and the doc comment of a name |
 | `find-suggestions.ts`, `suggestion.ts` | Asks for suggestions and their imports, and the form they have in Oberon |
 | `component-suggestions.ts`, `import-place.ts` | What is different about suggestions in component files, and where their imports go |
 | `word-suggestions.ts` | Suggestions for languages without a server |
@@ -90,6 +91,16 @@ In component files:
 - The server calls the component in `Box.vue` `BoxVue`. `withComponentNames` makes it `Box`.
 - Behind `<`, only names with a capital letter are suggested.
 - `importPlace` is used for a first import: below `<script>` or `---`. Without such a place, nothing that needs an import is suggested.
+
+## Info about names
+
+`findInfo` asks with `textDocument/hover`. The answer is Markdown: a code block with the definition or type, and behind it the doc comment. See
+[Code editor](code-editor.md#info-about-names) for the box.
+
+- Only doc comments (`/** */`) count, as in VS Code. The server does not send others.
+- The server also answers for some keywords, such as `function`. `isKeywordAt` leaves them out.
+- A component from a `.vue`, `.svelte`, `.astro` or `.mdx` file has no useful type in the generated code, so it is shown as `(component) Box`.
+- In component files, names with the type `any` show nothing. That usually only means that Oberon does not know the type, such as for `v-slot`.
 
 ## Opening a folder must be safe
 
