@@ -121,11 +121,28 @@ Each row shows the file, its folder and a letter:
 | R, C | Renamed, copied |
 | ! | Merge conflict |
 
-Select files with the same clicks and keys as in the [file tree](#file-tree). There are no actions for
-them yet.
+Click a file to see its changes in a [peek tab](#peek-tabs). Double-click it, or press Enter, to open them in a tab that stays. Cmd, Ctrl and Shift select several files
+as in the [file tree](#file-tree). There are no other actions for them yet.
 
 A file that was changed again after it was staged is in both groups. Names that do not fit are
 shortened in the middle.
+
+### Changes of a file
+
+The tab shows the whole file, with removed lines in red and a **-**, and added ones in green and a **+**. The two columns of numbers are the lines before and
+after the change. **(changes)** or **(staged)** behind the name tells it apart from the regular tab of the file, which can be open at the same time.
+
+| Button | Keys | Result |
+|---|---|---|
+| ↓ | Option+F5 on macOS, Alt+F5 elsewhere | Go to the next change |
+| ↑ | Shift+Option+F5 on macOS, Shift+Alt+F5 elsewhere | Go to the previous change |
+
+The keys work while the code editor has the focus.
+
+- You can select and copy the text, but not edit it. Open the file from the file tree for that.
+- **(staged)** compares the last commit with what you staged, **(changes)** compares that with the file on your disk. Text that you have not saved is not in it.
+- It follows every change on disk. After a commit, the tab stays and says that there are no changes.
+- Pictures and other files without text cannot be compared.
 
 ## Status bar
 
@@ -437,7 +454,7 @@ themselves, so the menu shows Ctrl+O there.
 
 - Agent mode has one conversation at a time. You cannot open an earlier one.
 - File search cannot replace text, and shows the first 10,000 results at most.
-- Version control only shows the changed files. You cannot open, stage or commit them there.
+- Version control only shows changes. You cannot stage, commit or undo them there.
 - Closing the terminal's window, or a crash, loses unsaved changes without a question.
 - Only UTF-8 files can be saved. Others open with wrong characters, and saving them is refused.
 - There is no Save As.

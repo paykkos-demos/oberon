@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import type { Fold } from "../highlighting/find-folds";
 import type { TextPosition } from "../language/find-definition";
-import { readTab, type EditorTab } from "./editor-tab";
+import { changeTabPath, type ChangeSource } from "../changes/change-tab";
+import type { FileDiff } from "../changes/file-diff";
+import { changeTab, readTab, type EditorTab } from "./editor-tab";
 import type { FileText } from "./file-text";
 import { DEFAULT_PICTURE, isSvgFile, type PictureSettings } from "../pictures/picture-files";
 import {
@@ -39,6 +41,10 @@ export interface EditorState {
   restored: RestoredText | null;
   open: (file: string) => void;
   peek: (file: string) => void;
+  /** Opens a tab with the changes of a file, beside the regular tab that the file may have. */
+  openChanges: (source: ChangeSource) => void;
+  peekChanges: (source: ChangeSource) => void;
+  setDiff: (tab: string, diff: FileDiff) => void;
   keep: (file: string) => void;
   openAt: (file: string, position: TextPosition, length?: number) => void;
   clearReveal: () => void;
@@ -67,13 +73,13 @@ function withoutTab({ tabs, scrollOffsets, carets, folds }: TabState, file: stri
 }
 
 /** Makes a tab active, opening it if needed, and closes the peek tab it replaces. */
-function show(state: EditorState, file: string, asPeek: boolean): Partial<EditorState> {
+function show(state: EditorState, file: string, asPeek: boolean, read = () => readTab(file)): Partial<EditorState> {
   const { peekPath } = state;
   const next = peekPath === null || peekPath === file ? state : withoutTab(state, peekPath);
   const { scrollOffsets, carets, folds } = next;
   const isOpen = next.tabs.some((t) => t.path === file);
   return {
-    tabs: isOpen ? next.tabs : [...next.tabs, readTab(file)],
+    tabs: isOpen ? next.tabs : [...next.tabs, read()],
     scrollOffsets,
     carets,
     folds,
@@ -95,6 +101,22 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   open: (file) => set((state) => show(state, file, false)),
 
   peek: (file) => set((state) => (state.activePath === file ? state : show(state, file, true))),
+
+  openChanges: (source) => set((state) => show(state, changeTabPath(source), false, () => changeTab(source))),
+
+  peekChanges: (source) =>
+    set((state) => {
+      const tab = changeTabPath(source);
+      return state.activePath === tab ? state : show(state, tab, true, () => changeTab(source));
+    }),
+
+  setDiff: (path, diff) =>
+    set((state) => {
+      const tab = state.tabs.find((each) => each.path === path);
+      if (!tab?.changes || Bun.deepEquals(tab.changes.diff, diff)) return state;
+      const changes = { ...tab.changes, diff };
+      return { tabs: state.tabs.map((each) => (each === tab ? { ...each, changes } : each)) };
+    }),
 
   keep: (file) => set((state) => (state.peekPath === file ? { peekPath: null } : state)),
 

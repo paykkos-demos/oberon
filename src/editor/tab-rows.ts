@@ -3,6 +3,8 @@ import type { ChangeKind } from "../version-control/parse-status";
 export interface TabBarTab {
   path: string;
   name: string;
+  /** What the tab shows of the file, if not its text. */
+  label?: string;
   isUnsaved?: boolean;
   /** What git says about the file. */
   change?: ChangeKind;
@@ -17,8 +19,8 @@ export function shortTabName(name: string): string {
   return name.length > TAB_NAME_MAX ? `${name.slice(0, TAB_NAME_MAX - 1)}…` : name;
 }
 
-function tabWidth({ name, change }: TabBarTab): number {
-  return Math.min(name.length, TAB_NAME_MAX) + TAB_CHROME_WIDTH + (change ? CHANGE_WIDTH : 0);
+function tabWidth({ name, label, change }: TabBarTab): number {
+  return Math.min(name.length, TAB_NAME_MAX) + TAB_CHROME_WIDTH + (label ? label.length + 1 : 0) + (change ? CHANGE_WIDTH : 0);
 }
 
 export function intoRows(tabs: TabBarTab[], available: number): TabBarTab[][] {

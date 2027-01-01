@@ -1,4 +1,5 @@
 import { useEditorStore } from "../editor/editor-store";
+import { fileTabs } from "../editor/editor-tab";
 import { useTreeStore } from "../file-tree/tree-store";
 import { isMarkdown } from "../highlighting/languages";
 import { hasDefinitions } from "../language/component-files";
@@ -10,7 +11,7 @@ const isProse = (filetype: string) => filetype === "text" || isMarkdown(filetype
 
 /** Suggestions from the language server, or else the words of the open tabs in the same language, as in VS Code. */
 export const suggest: FindSuggestions = async (path, caret, { trigger, isManual }) => {
-  const { tabs } = useEditorStore.getState();
+  const tabs = fileTabs(useEditorStore.getState().tabs);
   const tab = tabs.find((each) => each.path === path);
   if (!tab) return null;
   const hasServer = hasDefinitions(path);

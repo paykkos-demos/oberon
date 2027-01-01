@@ -10,6 +10,7 @@ import { EditorArea } from "../src/app/EditorArea";
 import { useEditorStore } from "../src/editor/editor-store";
 import { palette } from "../src/shared/theme";
 import { pointerFor } from "../src/shared/mouse-pointer";
+import { NO_REPOSITORY } from "../src/version-control/git-status";
 
 const CODE = `function a() {
   one();
@@ -85,7 +86,7 @@ describe("Folding in the editor", () => {
     store().open(file);
     setup = await createTestRenderer({ width: WIDTH, height: 18, kittyKeyboard: true });
     root = createRoot(setup.renderer);
-    act(() => root.render(<EditorArea width={WIDTH} focused changeOf={() => undefined} onSelect={() => {}} />));
+    act(() => root.render(<EditorArea width={WIDTH} focused git={{ ...NO_REPOSITORY, isRead: false }} changeOf={() => undefined} onSelect={() => {}} />));
     await painted();
   };
 

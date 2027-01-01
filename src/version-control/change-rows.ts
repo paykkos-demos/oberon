@@ -1,9 +1,15 @@
 import type { ChangeGroupId } from "./change-groups-store";
 import type { FileChange, GitStatus } from "./parse-status";
 
+export interface FileChangeRow {
+  key: string;
+  inGroup: ChangeGroupId;
+  change: FileChange;
+}
+
 export type ChangeRow =
   | { key: string; group: ChangeGroupId; label: string; count: number; open: boolean }
-  | { key: string; change: FileChange };
+  | FileChangeRow;
 
 const GROUPS: ReadonlyArray<{ id: ChangeGroupId; label: string }> = [
   { id: "staged", label: "Staged" },
@@ -21,7 +27,7 @@ export function changeRows(status: GitStatus, collapsed: ReadonlySet<ChangeGroup
     const open = !collapsed.has(id);
     return [
       { key: id, group: id, label, count: changes.length, open },
-      ...(open ? changes.map((change) => ({ key: `${id}:${change.path}`, change })) : []),
+      ...(open ? changes.map((change) => ({ key: `${id}:${change.path}`, inGroup: id, change })) : []),
     ];
   });
 }

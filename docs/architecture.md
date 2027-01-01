@@ -16,7 +16,7 @@ src/index.tsx                renderer, signals, shutdown
         │   ├── version-control/ChangesView ── GroupRow, FileRow
         │   └── app/AgentTab ── agent/ConnectionView ── ModelField
         ├── shared/PanelDivider  the draggable bar between the panels
-        ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor, SuggestionList, TabPicture ── pictures/PictureView
+        ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor, SuggestionList, TabPicture ── pictures/PictureView, TabChanges ── changes/ChangeView
         ├── app/AgentArea ── agent/AgenticView ── Output, PanelDivider, PromptInput    instead of the editor in agent mode
         ├── app/StatusBar        the row below the panels
         └── agent/ModelMenu
@@ -28,6 +28,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 |---|---|
 | `src/agent/` | Agent mode: the connection to opencode, the models, the output and the input |
 | `src/app/` | The root, the main view, the bar between the panels, global keys, focus, the active view |
+| `src/changes/` | The [changes of a file](changes.md) in the tabs of the code editor |
 | `src/editor/` | The code editor panel, its tabs and their store |
 | `src/navigation/` | The navigation panel on the left, its tabs and their store |
 | `src/file-tree/` | The file tree, the tree and selection stores, folder reading |
@@ -69,7 +70,7 @@ Hover, drags and timers stay local to the component.
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
-| `editor/editor-store.ts` | Open tabs with their text, the text on disk, the undo history and the zoom of a picture, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
+| `editor/editor-store.ts` | Open tabs with their text, the text on disk, the undo history, the zoom of a picture and the changes of a file, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
 | `editor/unsaved-store.ts` | The files with unsaved changes that the user is asked about, and what comes after the answer |
 | `editor/conflict-store.ts` | The files that another program has changed, before they are saved over |
 | `shared/modal-store.ts` | How many modals are open, and the text field of the open one |
@@ -289,6 +290,7 @@ too, for the same reason as [undo](#undo-and-redo-keys). So Ctrl+A no longer goe
 - `useTextMenu` opens the context menu for a right-click on any `HistoryElement`, so new text fields have it too. It leaves out entries
   that would do nothing. Files and folders keep their own menu.
 - A terminal can also handle its paste key itself and send the text. Text elements treat both the same (`handlePaste`).
+- On a text that `isReadOnly`, such as the [changes of a file](changes.md), only Copy and Select All work.
 - OpenTUI clears the text selection at any press outside of texts. Everything in a menu uses `keepSelection` against that.
 
 ## Clipboard
@@ -383,6 +385,7 @@ report a change. Until the first `syncBar`, the bars are hidden.
 of 3. `test/theme.test.tsx` checks the pairs, and the colors of whole frames. A new color, or a color on another surface, has to be added there.
 
 - `muted` is the quietest text and still readable on `surfaceHover`. Comments have it too, and are in italics.
+- `diffAdded` and `diffRemoved` are behind whole lines of code, so all colors of the code have to be readable on them.
 - On `marked`, only `markedText` is readable.
 - `track` is darker than `muted`, because the thumb of a scrollbar has to stand out from it. The track itself carries no meaning.
 - Not covered: the app behind an open menu, which is inactive, and decoration such as the welcome scene. The background of selected and highlighted rows is

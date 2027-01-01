@@ -31,6 +31,7 @@
 | `LineNumbers.tsx`, `FoldButton.tsx` | The gutter, and the marks for folding in it |
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `TabPicture.tsx` | The [picture](pictures.md) of a tab, instead of its text |
+| `TabChanges.tsx` | The [changes](changes.md) of a file, instead of its text |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
 | `move-tabs.ts` | New paths for the tabs of renamed files |
 | `save-tabs.ts`, `save-to-disk.ts`, `file-text.ts` | [Saving](#saving): which tabs, writing a file, and turning its bytes into text and back |
@@ -58,7 +59,7 @@ text, saved positions and [undo history](#undo-and-redo).
 
 ### Peek tabs
 
-A single click in the file tree and going to a definition open a peek tab (`peek` in the
+A single click in the file tree or the [list of changed files](version-control.md#the-list) and going to a definition open a peek tab (`peek` in the
 editor store). Its title is italic. `peekPath` names it, and it is always the active tab: `show`
 closes it as soon as another tab becomes active. So there is never more than one.
 
@@ -80,6 +81,7 @@ They are the defaults of VS Code.
 - A file with git changes shows the letter of the [list of changed files](version-control.md#the-list) behind its name, and the name has the same
   color. git only knows the saved text. `changeFinder` in `src/version-control/change-of-file.ts` finds the change of a path. If a file is in both groups, the
   one that is not staged counts.
+- A tab with the [changes](changes.md) of a file says so behind the name.
 - The letter makes the tab wider, so `tab-rows.ts` has to know about it.
 
 Tab names are cut at 24 characters. Tabs that do not fit wrap onto another row.

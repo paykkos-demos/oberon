@@ -15,8 +15,8 @@ import { useAppArea } from "../shared/app-area";
 import { PanelDivider } from "../shared/PanelDivider";
 import { palette } from "../shared/theme";
 import { useChangeGroupsStore } from "../version-control/change-groups-store";
-import { changeFinder } from "../version-control/change-of-file";
-import { changeRows, fileKeys } from "../version-control/change-rows";
+import { changeFinder, pathOfChange } from "../version-control/change-of-file";
+import { changeRows, fileKeys, type FileChangeRow } from "../version-control/change-rows";
 import { handleChangeClick, handleEmptyChangeClick, useChangeSelectionStore } from "../version-control/change-selection";
 import { ChangesView } from "../version-control/ChangesView";
 import { noBranchText } from "../version-control/git-status";
@@ -70,7 +70,11 @@ export function CodeTreeView() {
   usePixelSize();
   useVisibleSelection(useSelectionStore, treeOrder);
   useVisibleSelection(useChangeSelectionStore, order);
-  useCodeTreeKeys(order);
+  const sourceOf = ({ inGroup, change }: FileChangeRow) => ({ group: inGroup, path: change.path, file: pathOfChange(tree.root, change.path) });
+  useCodeTreeKeys(order, (key) => {
+    const row = rows.find((each) => each.key === key);
+    if (row && "change" in row) editor.openChanges(sourceOf(row));
+  });
   useTreeFollowsTab(editor.tabs, editor.activePath, editor.peekPath);
 
   return (
@@ -118,6 +122,8 @@ export function CodeTreeView() {
                 focused={focused === "navigation"}
                 onToggle={changeGroups.toggle}
                 onRowClick={(key, modifiers) => handleChangeClick(key, modifiers, order)}
+                onPeek={(row) => editor.peekChanges(sourceOf(row))}
+                onOpen={(row) => editor.openChanges(sourceOf(row))}
                 onEmptyClick={handleEmptyChangeClick}
                 onSelect={() => setFocus("navigation")}
               />
@@ -135,6 +141,7 @@ export function CodeTreeView() {
           <EditorArea
             width={contentWidth}
             focused={focused === "editor"}
+            git={git}
             changeOf={changeOf}
             onSelect={() => setFocus("editor")}
           />

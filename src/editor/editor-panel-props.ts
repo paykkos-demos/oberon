@@ -17,8 +17,8 @@ export interface CodeEditorPanelProps {
   tabs: EditorTab[];
   activePath: string | null;
   peekPath: string | null;
-  /** What git says about a file. */
-  changeOf: (path: string) => ChangeKind | undefined;
+  /** What git says about the file of a tab. */
+  changeOf: (tab: EditorTab) => ChangeKind | undefined;
   scrollOffsets: Record<string, ScrollOffset>;
   carets: Record<string, CaretPosition>;
   folds: Record<string, readonly Fold[]>;

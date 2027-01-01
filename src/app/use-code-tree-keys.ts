@@ -10,7 +10,7 @@ import { isModalOpen } from "../shared/modal-store";
 import { handleChangeKey } from "../version-control/change-selection";
 import { useFocusStore } from "./focus-store";
 
-export function useCodeTreeKeys(changeOrder: readonly string[]): void {
+export function useCodeTreeKeys(changeOrder: readonly string[], onOpenChange: (row: string) => void): void {
   useKeyboard((key) => {
     const openMenu = [useContextMenuStore.getState(), useModelMenuStore.getState()].find((menu) => menu.open);
     if (openMenu) {
@@ -28,7 +28,7 @@ export function useCodeTreeKeys(changeOrder: readonly string[]): void {
     const isUsed =
       (activeTab === "files" && handleTreeKey(key)) ||
       (activeTab === "search" && handleSearchKey(key)) ||
-      (activeTab === "version-control" && handleChangeKey(key, changeOrder));
+      (activeTab === "version-control" && handleChangeKey(key, changeOrder, onOpenChange));
     if (isUsed) key.preventDefault();
   });
 }

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { BoxRenderable, MouseEvent, ScrollBarRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
+import { CHANGE_TAB_LABELS } from "../changes/change-tab";
 import { ScrollArea } from "../shared/ScrollArea";
 import { CONTENT_MARGIN } from "../shared/layout";
 import { palette } from "../shared/theme";
@@ -12,6 +13,7 @@ import "./IndependentScrollEditor";
 import { LineNumbers } from "./LineNumbers";
 import { showsPicture } from "../pictures/picture-files";
 import { SuggestionList } from "./SuggestionList";
+import { TabChanges } from "./TabChanges";
 import { TabBar } from "./TabBar";
 import { TabPicture } from "./TabPicture";
 import { useDefinitionLinks } from "./use-definition-links";
@@ -36,6 +38,10 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
   const filetype = activeTab?.filetype ?? "text";
   const isEmpty = activePath === null;
   const isPicture = activeTab !== undefined && showsPicture(activeTab);
+  const hasChanges = activeTab?.changes !== undefined;
+  const isTextHidden = isPicture || hasChanges;
+  // Changes have a text element of their own, so the one for editing has no file then.
+  const textPath = hasChanges ? null : activePath;
   const surface = focused ? palette.surfaceFocus : palette.panel;
   const textColor = focused ? palette.text : palette.textDim;
 
@@ -59,8 +65,8 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
   useTabContent({
     textareaRef,
     loadedPathRef,
-    activePath,
-    activeId: activeTab?.id,
+    activePath: textPath,
+    activeId: hasChanges ? undefined : activeTab?.id,
     content,
     scrollOffsets,
     carets,
@@ -71,8 +77,8 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
   });
   const suggestions = useSuggestions({
     textareaRef,
-    path: activePath,
-    isActive: focused && !isPicture && !props.isCovered,
+    path: textPath,
+    isActive: focused && !isTextHidden && !props.isCovered,
     findSuggestions: props.findSuggestions,
   });
   // A space from Tab must not open the list, or else the next Tab would accept an entry.
@@ -99,23 +105,23 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
   const onDefinitionMouse = useDefinitionLinks({
     textareaRef,
     syntaxStyle,
-    path: activePath,
+    path: textPath,
     filetype,
     findDefinition: props.findDefinition,
     onOpenDefinition: props.onOpenDefinition,
   });
-  const onPairMouse = useMatchingPairs({ textareaRef, syntaxStyle, path: activePath, filetype, focused: focused && !isPicture, painted });
+  const onPairMouse = useMatchingPairs({ textareaRef, syntaxStyle, path: textPath, filetype, focused: focused && !isTextHidden, painted });
   const nameInfo = useNameInfo({
     textareaRef,
-    path: activePath,
-    isActive: !isPicture && !props.isCovered && !suggestions.shown,
+    path: textPath,
+    isActive: !isTextHidden && !props.isCovered && !suggestions.shown,
     size: `${width}x${useTerminalDimensions().height}`,
     findInfo: props.findInfo,
   });
   const folding = useFolding({
     textareaRef,
     loadedPathRef,
-    path: activePath,
+    path: textPath,
     content,
     painted,
     folded: props.folds,
@@ -160,7 +166,13 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
       <TabBar
         width={width - BORDER_WIDTH - 2 * CONTENT_MARGIN}
         focused={focused}
-        tabs={tabs.map((tab) => ({ path: tab.path, name: tab.name, isUnsaved: isUnsaved(tab), change: props.changeOf(tab.path) }))}
+        tabs={tabs.map((tab) => ({
+          path: tab.path,
+          name: tab.name,
+          label: tab.changes && CHANGE_TAB_LABELS[tab.changes.group],
+          isUnsaved: isUnsaved(tab),
+          change: props.changeOf(tab),
+        }))}
         activePath={activePath}
         peekPath={props.peekPath}
         onActivate={props.onActivate}
@@ -168,13 +180,24 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
         onClose={props.onClose}
       />
       {activeTab && <TabPicture tab={activeTab} focused={focused} onPicture={props.onPicture} onSelect={onSelect} />}
+      {activeTab?.changes && (
+        <TabChanges
+          tab={activeTab}
+          focused={focused}
+          scrollOffsets={scrollOffsets}
+          carets={carets}
+          onScrollOffset={onScrollOffset}
+          onCaret={onCaret}
+          onSelect={onSelect}
+        />
+      )}
       {isEmpty ? (
         <box flexDirection="column" alignItems="center" justifyContent="center" flexGrow={1} minHeight={0}>
           <text fg={palette.muted}>no file open</text>
         </box>
       ) : (
-        // Behind a picture, the text stays mounted, so the other tabs keep their carets and scroll positions.
-        <box visible={!isPicture} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
+        // Behind a picture or changes, the text stays mounted, so the other tabs keep their carets and scroll positions.
+        <box visible={!isTextHidden} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
           <ScrollArea
             verticalBarRef={verticalBarRef}
             horizontalBarRef={horizontalBarRef}
@@ -196,7 +219,7 @@ export function CodeEditorPanel(props: CodeEditorPanelProps) {
                 id={EDITOR_TEXT_ID}
                 ref={textareaRef}
                 onMouse={onTextMouse}
-                focused={focused && !isPicture}
+                focused={focused && !isTextHidden}
                 initialValue={content}
                 syntaxStyle={syntaxStyle}
                 textColor={textColor}

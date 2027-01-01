@@ -85,6 +85,11 @@ export function Tab({
       >
         {shortTabName(tab.name)}
       </text>
+      {tab.label && (
+        <text fg={colors.foreground} wrapMode="none" flexShrink={0} attributes={peek ? TextAttributes.ITALIC : 0}>
+          {tab.label}
+        </text>
+      )}
       {look && (
         <text fg={look.color} flexShrink={0}>
           {look.letter}

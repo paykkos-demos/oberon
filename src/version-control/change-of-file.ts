@@ -18,6 +18,12 @@ function folderInRepository(folder: string): string {
   }
 }
 
+/** The full path of a file that git names. It starts with the open folder as it is written there, unless the file is outside of it. */
+export function pathOfChange(root: string, file: string): string {
+  const inFolder = path.relative(folderInRepository(root), file);
+  return path.resolve(inFolder.startsWith("..") ? fs.realpathSync(root) : root, inFolder);
+}
+
 /** Finds the change of a file, or the most important one in a folder, by its full path. */
 export type ChangeOf = (file: string, isDirectory?: boolean) => ChangeKind | undefined;
 

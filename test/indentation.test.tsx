@@ -15,6 +15,7 @@ import { newLine } from "../src/editor/new-line";
 import { closingIndent } from "../src/editor/opening-parts";
 import { indentAfter, indentStyleOf, shiftedIndent } from "../src/editor/indentation";
 import { IndependentScrollEditor } from "../src/editor/IndependentScrollEditor";
+import { NO_REPOSITORY } from "../src/version-control/git-status";
 
 const ENTER = "\r";
 const TAB = "\t";
@@ -146,7 +147,7 @@ describe("Tab and Shift+Tab in the editor", () => {
     setup = await createTestRenderer({ width: 60, height: 20, kittyKeyboard: true });
     root = createRoot(setup.renderer);
     store().open(file);
-    act(() => root.render(<EditorArea width={60} focused changeOf={() => undefined} onSelect={() => {}} />));
+    act(() => root.render(<EditorArea width={60} focused git={{ ...NO_REPOSITORY, isRead: false }} changeOf={() => undefined} onSelect={() => {}} />));
     await settle();
   };
   const unmount = async () => {

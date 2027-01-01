@@ -35,6 +35,7 @@ type Name = keyof typeof palette;
 const SURFACES: Name[] = ["background", "panel", "surfaceFocus", "surfaceHover", "field"];
 const PAIRS: Array<{ colors: Name[]; on: Name[]; least: number }> = [
   { colors: ["text", "textDim", "muted", "accent", "highlight", "gitModified", "gitAdded", "gitDeleted"], on: SURFACES, least: TEXT },
+  { colors: ["text", "textDim", "muted", "gitAdded", "gitDeleted"], on: ["diffAdded", "diffRemoved"], least: TEXT },
   { colors: ["markedText"], on: ["marked"], least: TEXT },
   // The numbers and signs on the tabs of the navigation panel.
   { colors: ["background"], on: ["accent", "highlight", "gitDeleted", "gitAdded"], least: TEXT },
@@ -57,7 +58,7 @@ describe("The theme", () => {
 
   it("has enough contrast in code", () => {
     const weak = Object.entries(syntaxStyles).filter(([, { fg, bg }]) =>
-      (bg === undefined ? [palette.panel, palette.surfaceFocus, palette.field] : [bg as string]).some((surface) => contrast(fg as string, surface) < TEXT));
+      (bg === undefined ? [palette.panel, palette.surfaceFocus, palette.field, palette.diffAdded, palette.diffRemoved] : [bg as string]).some((surface) => contrast(fg as string, surface) < TEXT));
     expect(weak.map(([name]) => name)).toEqual([]);
   });
 });
@@ -107,6 +108,25 @@ describe("The colors on screen", () => {
     act(() => useFocusStore.setState({ focused }));
     await settle();
     expect(setup.captureCharFrame()).toContain("// A comment");
+    expect(weakTexts()).toEqual([]);
+  });
+
+  it.each(["navigation", "editor"] as const)("have enough contrast in changes, also selected ones, with the focus on the %s", async (focused) => {
+    const lines = fs.readFileSync(file, "utf8").split("\n").map((text, i) => ({ text, kind: i < 3 ? "removed" as const : i < 8 ? "added" as const : "same" as const, before: i, after: i }));
+    act(() => {
+      useFocusStore.setState({ focused });
+      useEditorStore.getState().openChanges({ group: "unstaged", file, path: "colors.ts" });
+    });
+    const tab = useEditorStore.getState().activePath!;
+    await settle();
+    // To git, the whole file is new. This only lasts until it is asked again, after a second.
+    act(() => useEditorStore.getState().setDiff(tab, { lines, note: "" }));
+    await settle(50);
+    expect(setup.captureCharFrame()).toContain("// A comment");
+    expect(weakTexts()).toEqual([]);
+    const row = setup.captureCharFrame().split("\n").findIndex((line) => line.includes("// A comment"));
+    await setup.mockMouse.drag(70, row, 75, row + 5);
+    await settle(50);
     expect(weakTexts()).toEqual([]);
   });
 
