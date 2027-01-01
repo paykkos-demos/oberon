@@ -15,6 +15,7 @@ import { useAppArea } from "../shared/app-area";
 import { PanelDivider } from "../shared/PanelDivider";
 import { palette } from "../shared/theme";
 import { useChangeGroupsStore } from "../version-control/change-groups-store";
+import { changeFinder } from "../version-control/change-of-file";
 import { changeRows, fileKeys } from "../version-control/change-rows";
 import { handleChangeClick, handleEmptyChangeClick, useChangeSelectionStore } from "../version-control/change-selection";
 import { ChangesView } from "../version-control/ChangesView";
@@ -61,6 +62,7 @@ export function CodeTreeView() {
     const rows = changeRows(git, changeGroups.collapsed);
     return { rows, order: fileKeys(rows) };
   }, [git, changeGroups.collapsed]);
+  const changeOf = useMemo(() => changeFinder(tree.root, git), [tree.root, git]);
   const treeOrder = useMemo(() => tree.entries.map((entry) => entry.path), [tree.entries]);
 
   useRepaintAfterResize();
@@ -88,6 +90,7 @@ export function CodeTreeView() {
                 selectedPaths={treeSelection.selected}
                 cursorPath={treeSelection.cursor}
                 revealed={treeSelection.revealed}
+                changeOf={changeOf}
                 focused={focused === "navigation"}
                 onToggle={tree.toggle}
                 onOpen={editor.open}
@@ -127,7 +130,12 @@ export function CodeTreeView() {
         )}
         {/* Both stay mounted, so each keeps its text, caret and scroll position. */}
         <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={!isAgent}>
-          <EditorArea width={contentWidth} focused={focused === "editor"} onSelect={() => setFocus("editor")} />
+          <EditorArea
+            width={contentWidth}
+            focused={focused === "editor"}
+            changeOf={changeOf}
+            onSelect={() => setFocus("editor")}
+          />
         </box>
         <box flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} visible={isAgent}>
           <AgentArea width={contentWidth} isShown={isAgent} />

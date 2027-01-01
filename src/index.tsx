@@ -3,6 +3,7 @@ import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { disconnectAgent } from "./agent/agent-store";
 import { App } from "./app/App";
+import { requestExit } from "./app/leave-files";
 import { moveToOwnTerminal } from "./app/own-terminal";
 import { restorePointer } from "./app/show-pointer";
 import { setTrash, systemTrash } from "./file-tree/trash";
@@ -16,6 +17,8 @@ async function main() {
   const renderer = await createCliRenderer({
     screenMode: "alternate-screen",
     exitOnCtrlC: false,
+    // By default, it would also stop drawing at SIGINT and SIGTERM, where there can be a question first.
+    exitSignals: ["SIGHUP", "SIGQUIT", "SIGABRT", "SIGPIPE", "SIGBREAK", "SIGBUS"],
     backgroundColor: palette.background,
     synchronizedOutput: "always",
   });
@@ -40,11 +43,9 @@ async function main() {
     }
   };
 
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-    process.on(signal, () => {
-      void shutdown();
-    });
-  }
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => requestExit(() => void shutdown()));
+  // The terminal is gone, so nobody could answer a question.
+  process.on("SIGHUP", () => void shutdown());
 
   root.render(<App onExit={shutdown} />);
 }

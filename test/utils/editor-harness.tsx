@@ -164,6 +164,7 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     tabs,
     activePath,
     peekPath: null,
+    changeOf: () => undefined,
     scrollOffsets,
     carets: {},
     onKeep: (path) => {

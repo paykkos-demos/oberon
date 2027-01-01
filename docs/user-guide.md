@@ -20,7 +20,7 @@ so macOS may ask for access to Documents, Photos and more.
 
 Oberon keeps the recent folders in `.oberon` in your home folder, on Windows in your profile folder.
 
-Ctrl+W quits, or Cmd+W on macOS.
+Ctrl+W quits, or Cmd+W on macOS. If files have [unsaved changes](#save), Oberon lists them and asks first.
 
 Oberon needs a terminal with mouse reporting, and one with inline images for sharp
 icons. The [README](../README.md#recommended-terminal) lists terminals and the iTerm2
@@ -212,7 +212,10 @@ Right-click a file or folder and choose **Rename**. A window shows the item and 
 - Only one item can be renamed at a time, and not the open folder itself.
 - Places that mention the old name, such as imports, are not changed.
 
-The cursor's row has blue text. Selected rows have a raised background. Files that git
+Files with git changes have a color and the same letter as in [Version control](#version-control), and folders with such files a color and a •.
+That is about what is saved on the disk. Changes that you have not saved yet only show as ● on the tab.
+
+The cursor's row has blue text, unless it is selected and has git changes. Selected rows have a raised background. Files that git
 ignores are dimmed, and `.git`, `.svn` and `.hg` are hidden. The tree updates when
 files change on disk.
 
@@ -227,6 +230,26 @@ paste or press a key the editor handles.
 
 Point at a bracket, one of `()`, `[]` and `{}`, or place the caret next to it to highlight it with its partner. Tag names work the
 same way.
+
+### Save
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Save | Cmd+S | Ctrl+S | Ctrl+S |
+| Save All | Option+Cmd+S | only in the menu | Ctrl+K, then S |
+
+These are the keys of VS Code. Both are also in the **File** menu. Terminals on macOS such as iTerm2 may keep the keys with Cmd for themselves. Use Ctrl+S and
+Ctrl+Option+S there.
+
+The right end of a tab shows **●** while its file has unsaved changes. Point at the dot to get the × for closing. Undoing back to the saved text removes the dot.
+If the file has git changes, its name is colored and followed by the same letter as in [Version control](#version-control).
+
+- **Quitting, closing a tab or opening another folder** with unsaved changes opens a window with the files. Scroll it if there are many. **Save all**
+  saves them and goes on, **Don't save** goes on without them, and **Abort** goes back.
+- **Closing the window or tab of the terminal itself does not ask**, and unsaved changes are lost. In iTerm2 that is what Cmd+W does.
+- If another program changed a file after you opened it, Oberon asks before it overwrites the file.
+- If a file cannot be saved, a window says why. Your text stays in the tab.
+- Line breaks, permissions and everything else about the file stay as they were.
 
 ### Undo and redo
 
@@ -306,7 +329,8 @@ Click **File** or **Edit** at the top left. The menus show the key commands next
 The rest of the app is dimmed while a menu or a tooltip is open.
 
 - **Open Folder** (Ctrl+O, in the macOS app also Cmd+O) shows the system's folder picker, closes all tabs and opens the
-  chosen folder. It works on macOS and Windows, and on Linux with `zenity` installed.
+  chosen folder. It asks first if there are unsaved changes. It works on macOS and Windows, and on Linux with `zenity` installed.
+- **Save** and **Save All** write your changes to the disk, see [Save](#save).
 - **Exit** (Cmd+W on macOS, Ctrl+W elsewhere) quits.
 - **Undo** and **Redo**, in the Edit menu, change the text you are typing in: the active tab, a search field, or the input in agent mode.
   See [Undo and redo](#undo-and-redo) for their keys.
@@ -322,10 +346,11 @@ themselves, so the menu shows Ctrl+O there.
 - Agent mode has one conversation at a time. You cannot open an earlier one.
 - File search cannot replace text, and shows the first 10,000 results at most.
 - Version control only shows the changed files. You cannot open, stage or commit them there.
-- **Edits are not saved.** There is no save command. Changes live in the open tab, and
-  closing the tab, opening another folder or quitting discards them without a warning.
-- An open tab does not pick up changes made to its file by another program.
-- A file that cannot be read opens as an empty tab.
+- Closing the terminal's window, or a crash, loses unsaved changes without a question.
+- Only UTF-8 files can be saved. Others open with wrong characters, and saving them is refused.
+- There is no Save As.
+- An open tab does not pick up changes made to its file by another program. Close and open it again to see them.
+- A file that cannot be read opens as an empty tab, which cannot be saved.
 - The entries of the file tree's context menu except New, Rename and Delete (Open, Move) only close the menu.
 - While the tree has focus, a key used in the File or Edit menu also reaches the tree: Enter
   opens the item under the cursor, and Escape clears the selection.

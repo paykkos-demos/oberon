@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { TextPosition } from "../language/find-definition";
 import { readTab, type EditorTab } from "./editor-tab";
+import type { FileText } from "./file-text";
 import {
   NO_HISTORY,
   recordEdit,
@@ -41,6 +42,8 @@ export interface EditorState {
   closeAll: () => void;
   activate: (file: string) => void;
   setContent: (file: string, content: string, carets: EditCarets) => void;
+  /** After the file was written. */
+  setSaved: (file: string, disk: FileText) => void;
   /** Undoes or redoes an edit of the active tab. */
   stepHistory: (step: HistoryStep) => void;
   clearRestored: () => void;
@@ -125,6 +128,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         restored: null,
       };
     }),
+
+  setSaved: (file, disk) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => {
+        if (tab.path !== file) return tab;
+        // The next edit starts a new step, so that undo can come back to the saved text.
+        return { ...tab, disk, history: tab.history && { ...tab.history, isOpen: false } };
+      }),
+    })),
 
   stepHistory: (step) =>
     set((state) => {

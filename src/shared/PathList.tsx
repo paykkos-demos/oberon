@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import type { ScrollBoxRenderable } from "@opentui/core";
-import { ScrollArea } from "../shared/ScrollArea";
-import { palette } from "../shared/theme";
-import { NO_BARS, useScrollBoxBars } from "../shared/use-scroll-box-bars";
-import { useVisibleRows } from "../shared/use-visible-rows";
+import { ScrollArea } from "./ScrollArea";
+import { palette } from "./theme";
+import { NO_BARS, useScrollBoxBars } from "./use-scroll-box-bars";
+import { useVisibleRows } from "./use-visible-rows";
 
 const MAX_ROWS = 12;
 /** With a horizontal bar, one row and that bar. */

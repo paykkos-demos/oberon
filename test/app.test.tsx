@@ -94,12 +94,12 @@ describe("App", () => {
   it("shows the key commands in both menus, in their own color", async () => {
     await click(3, 0);
     const lines = frame().split("\n");
-    expect(lines[2]).toContain(`│ Open Folder   ${primaryKeyName()}+O`);
-    expect(lines[3]).toMatch(new RegExp(`│ Exit +${primary}\\+W *│`));
+    expect(lines[2]).toMatch(new RegExp(`│ Open Folder +${primaryKeyName()}\\+O`));
+    expect(lines[5]).toMatch(new RegExp(`│ Exit +${primary}\\+W *│`));
     const colorOf = (y: number, text: string) =>
       rgbToHex(setup.captureSpans().lines[y].spans.find((span) => span.text.includes(text))!.fg).toLowerCase();
-    expect(colorOf(3, `${primary}+W`)).toBe(palette.muted);
-    expect(colorOf(3, "Exit")).toBe(palette.textDim);
+    expect(colorOf(5, `${primary}+W`)).toBe(palette.muted);
+    expect(colorOf(5, "Exit")).toBe(palette.textDim);
     await press("ESCAPE");
     const file = find("b.ts");
     await click(file.x, file.y, 2);
@@ -271,7 +271,7 @@ describe("App", () => {
     expect(frame()).not.toContain("Open Folder");
     expect(useFocusStore.getState().focused).toBe("editor");
     await click(3, 0);
-    await press("ARROW_DOWN");
+    await press("ARROW_UP");
     await press("RETURN");
     expect(exits).toBe(1);
     await click(3, 0);

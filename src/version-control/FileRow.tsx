@@ -2,19 +2,10 @@ import { TextAttributes, type MouseEvent } from "@opentui/core";
 import { iconSourceForFile } from "../icons";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
-import type { ChangeKind, FileChange } from "./parse-status";
+import { CHANGE_LOOKS } from "./change-looks";
+import type { FileChange } from "./parse-status";
 
 const INDENT = 2;
-
-const LOOKS: Record<ChangeKind, { letter: string; color: string }> = {
-  modified: { letter: "M", color: palette.gitModified },
-  added: { letter: "A", color: palette.gitAdded },
-  deleted: { letter: "D", color: palette.gitDeleted },
-  renamed: { letter: "R", color: palette.gitAdded },
-  copied: { letter: "C", color: palette.gitAdded },
-  untracked: { letter: "U", color: palette.gitAdded },
-  conflict: { letter: "!", color: palette.gitDeleted },
-};
 
 interface FileRowProps {
   change: FileChange;
@@ -26,7 +17,7 @@ interface FileRowProps {
 
 export function FileRow({ change, background, selected, cursor, onClick }: FileRowProps) {
   useRepaintToken();
-  const { letter, color } = LOOKS[change.kind];
+  const { letter, color } = CHANGE_LOOKS[change.kind];
   const surface = selected ? palette.surfaceHover : background;
 
   return (

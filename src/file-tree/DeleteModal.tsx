@@ -1,7 +1,7 @@
 import { Modal } from "../shared/Modal";
+import { PathList } from "../shared/PathList";
 import { palette } from "../shared/theme";
 import { useDeleteStore } from "./delete-store";
-import { PathList } from "./PathList";
 import { trashName } from "./trash";
 
 interface DeleteModalProps {

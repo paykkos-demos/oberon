@@ -2,13 +2,24 @@
 
 ## Read the docs first
 
+
+
+
+
+
+
+
+
+
+
+
 **Before touching any code in this repo, read the matching doc under `docs/`.**
 `docs/README.md` is the index:
 
 - `docs/architecture.md` — the component tree, the stores, focus, keyboard, resize
   and shutdown.
 - `docs/welcome-screen.md` — the first screen, choosing a folder, the recent folders and the `.oberon` folder.
-- `docs/code-editor.md` — tabs, caret-independent scrolling, the scrollbars and the
+- `docs/code-editor.md` — tabs, saving, caret-independent scrolling, the scrollbars and the
   line-number gutter.
 - `docs/navigation-panel.md` — the left panel, its icon tabs and their tooltips.
 - `docs/search.md` — searching the text of all files, the search fields and the results.

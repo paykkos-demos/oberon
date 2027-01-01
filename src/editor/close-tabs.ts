@@ -1,18 +1,17 @@
 import { isInside } from "../shared/moved-path";
 import { useEditorStore, type EditorState } from "./editor-store";
-import type { EditorTab } from "./editor-tab";
+import { isUnsaved, type EditorTab } from "./editor-tab";
 
-const isChanged = (tab: EditorTab) => (tab.history?.undo.length ?? 0) > 0;
 const isIn = (tab: EditorTab, items: readonly string[]) => items.some((item) => isInside(tab.path, item));
 
-/** The tabs of files, or of files in folders, whose text was changed. Nothing else has that text, because there is no saving yet. */
+/** The tabs of files, or of files in folders, with unsaved changes. Nothing else has that text. */
 export const changedTabsIn = ({ tabs }: Pick<EditorState, "tabs">, items: readonly string[]) =>
-  tabs.filter((tab) => isIn(tab, items) && isChanged(tab));
+  tabs.filter((tab) => isIn(tab, items) && isUnsaved(tab));
 
-/** Closes the tabs of deleted files, or of files in deleted folders, except for changed ones. */
+/** Closes the tabs of deleted files, or of files in deleted folders, except for unsaved ones. */
 export function closeTabsIn(items: readonly string[]): void {
   useEditorStore.setState((state) => {
-    const stays = (tab: EditorTab) => !isIn(tab, items) || isChanged(tab);
+    const stays = (tab: EditorTab) => !isIn(tab, items) || isUnsaved(tab);
     const tabs = state.tabs.filter(stays);
     if (tabs.length === state.tabs.length) return state;
     const paths = new Set(tabs.map((tab) => tab.path));

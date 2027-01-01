@@ -18,7 +18,7 @@ and the title around it.
 | `tree-keys.ts`, `row-mouse.ts` | What a key, click or right-click does |
 | `RenameModal.tsx`, `rename-store.ts` | The modal that asks for a new name, and its text |
 | `NewItemModal.tsx`, `new-item-store.ts` | The modal that asks for the name of a new file or folder, and its text |
-| `DeleteModal.tsx`, `PathList.tsx`, `delete-store.ts` | The modal that asks before deleting, its list, and what would be deleted |
+| `DeleteModal.tsx`, `delete-store.ts` | The modal that asks before deleting, and what would be deleted. Its list is `PathList` in `src/shared/` |
 | `list-contents.ts` | Lists items and everything in them |
 | `trash.ts` | The trash of each system |
 | `NameModal.tsx`, `name-store.ts` | What the modals and stores for names have in common |
@@ -159,6 +159,15 @@ long name could not be reached.
 
 When the cursor moves, its row is scrolled into view. The sideways position is put back
 afterwards, so the names do not shift.
+
+### Git changes
+
+Changed files have the color and the letter of the [list of changed files](version-control.md#the-list), as in VS Code. A folder has the color of the most important
+change in it and a •. Both come from [`changeFinder`](version-control.md#git-status), through the `changeOf` prop.
+
+- git only knows the saved text, so unsaved changes show on the [tab](code-editor.md#marks-on-a-tab) alone.
+- The cursor's blue hides the color of the name, but not in a selected row: the active tab's file is always selected, and it is the one that is being changed.
+- Deleted files do not color their folders, because the tree does not show them.
 
 ## Scrollbars
 

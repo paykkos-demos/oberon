@@ -84,8 +84,8 @@ The apps are written to `dist/`, open in their own window and run without Bun in
 ## Documentation
 
 The [documentation](docs/README.md) covers how to use Oberon, how it is built and how
-to work on it. Edits cannot be saved to disk yet; see the
-[current limits](docs/user-guide.md#current-limits).
+to work on it. Read the [current limits](docs/user-guide.md#current-limits) before you use it
+on real work.
 
 ## How it works
 

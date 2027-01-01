@@ -32,7 +32,8 @@ export function isPrimaryKey(key: Pick<KeyEvent, "ctrl" | "super">, isMac = isMa
   return key.ctrl || (isMac && key.super === true);
 }
 
-/** Only Cmd counts on macOS, where Ctrl+W deletes a word. */
+/** Only Cmd counts on macOS, where Ctrl+W deletes a word. Cmd+Q quits there too, if the terminal passes it on. */
 export function isQuitKey(key: Pick<KeyEvent, "name" | "ctrl" | "super" | "shift">, isMac = isMacOS): boolean {
-  return key.name === "w" && !key.shift && (isMac ? key.super === true : key.ctrl);
+  if (key.shift) return false;
+  return isMac ? key.super === true && (key.name === "w" || key.name === "q") : key.ctrl && key.name === "w";
 }

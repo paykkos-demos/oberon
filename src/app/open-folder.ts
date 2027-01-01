@@ -8,6 +8,7 @@ import { useTreeStore } from "../file-tree/tree-store";
 import { pickFolder } from "../menus/folder-picker";
 import { useErrorStore } from "../shared/error-store";
 import { addRecentFolder } from "../welcome/recent-folders";
+import { leaveFiles } from "./leave-files";
 import { useViewStore } from "./view-store";
 
 let isPicking = false;
@@ -60,5 +61,5 @@ export async function chooseFolder(): Promise<string | null> {
 
 export async function openFolderFromPicker(): Promise<void> {
   const folder = await chooseFolder();
-  if (folder !== null) openFolder(folder);
+  if (folder !== null) leaveFiles("open folder", () => openFolder(folder));
 }

@@ -22,6 +22,8 @@
 | `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
 | `move-tabs.ts` | New paths for the tabs of renamed files |
+| `save-tabs.ts`, `save-to-disk.ts`, `file-text.ts` | [Saving](#saving): which tabs, writing a file, and turning its bytes into text and back |
+| `unsaved-store.ts`, `conflict-store.ts`, `FileListModal.tsx` | The questions about unsaved files, and about files that changed on disk |
 
 The scrollbars are shared with the file tree, see [Scrollbars](architecture.md#scrollbars).
 
@@ -53,11 +55,21 @@ It becomes a regular tab (`keep`, `open` or `setContent`) when
 
 - its title is double-clicked,
 - its file is double-clicked in the tree, or opened there with Enter,
-- its text is edited. Edits cannot be saved, so closing the tab would lose them. Loading a text is no edit.
-  `readTab` already turns `\r\n` into `\n`, as the text element does.
+- its text is edited, so that looking at another file never closes unsaved changes. Loading a text is no edit.
+  `decodeText` already turns `\r\n` into `\n`, as the text element does.
 
 Peeking at a file that has a regular tab only switches to that tab. For the folders a peek tab
 opens in the tree, see [Following the active tab](file-tree.md#following-the-active-tab).
+
+### Marks on a tab
+
+They are the defaults of VS Code.
+
+- A tab with unsaved changes shows ● at its right end. The pointer turns the dot into ×, but only when it is on the dot itself.
+- A file with git changes shows the letter of the [list of changed files](version-control.md#the-list) behind its name, and the name has the same
+  color. git only knows the saved text. `changeFinder` in `src/version-control/change-of-file.ts` finds the change of a path. If a file is in both groups, the
+  one that is not staged counts.
+- The letter makes the tab wider, so `tab-rows.ts` has to know about it.
 
 Tab names are cut at 24 characters. Tabs that do not fit wrap onto another row.
 
@@ -66,6 +78,33 @@ Tab names are cut at 24 characters. Tabs that do not fit wrap onto another row.
 After a [rename](file-tree.md#renaming), `moveTabs` changes the path in the tabs and in everything that is stored by path. Each tab has
 an `id` that stays the same. By it, `useTabContent` notices that the text element already shows the right tab, and leaves the text, the caret
 and the view alone. The text is colored again if the file now has another language.
+
+## Saving
+
+`disk` in `EditorTab` is the file as Oberon last read or wrote it. A tab is unsaved (`isUnsaved`) while its text differs from that, so undoing everything,
+or typing the old text again, clears the mark. `setSaved` also ends the current undo step, so that undo stops at the saved text.
+
+`saveTabs` writes only tabs with unsaved changes. `src/app/save-files.ts` calls it for the [keys](architecture.md#save-keys) and the menu, and shows what went wrong.
+
+- **Nothing else's changes are lost.** `saveToDisk` reads the file again right before it writes. If the bytes are not those that `disk` stands for, it
+  writes nothing, and a modal asks whether to overwrite the file. If the file already has the new text, that counts as saved.
+- **The bytes stay the same** outside of the edit. `FileText` keeps the byte order mark and the line breaks. If a file mixes line breaks, unchanged lines keep
+  theirs, and new lines get the most common one. VS Code would make them all the same.
+- `decodeText` checks that the text gives the same bytes again. If not, the file is not UTF-8, and if it could not be read at all, its tab is empty. Saving
+  either would destroy it, so `saveProblem` prevents that.
+- It writes into the existing file instead of replacing it with a new one, which keeps permissions, owner, symbolic links and hard links. It does not empty the file
+  first, and puts the old content back if writing fails, for example on a full disk.
+- A file that was deleted is created again, but its folder is not.
+- After a failure, the tab keeps its text and its mark.
+
+### Leaving unsaved files
+
+Everything that drops the text of tabs goes through `leaveFiles` in `src/app/leave-files.ts`: quitting, closing a tab and opening another folder. Without unsaved
+changes it goes on at once. Otherwise `UnsavedModal` lists the files.
+
+- **Save** goes on only after every file was saved. Otherwise the modal stays open with the files that are left, and says why.
+- While the modal asks about quitting, another try to quit changes nothing.
+- Use `leaveFiles` for new ways to close tabs. `close` and `closeAll` of the editor store do not ask.
 
 ## Undo and redo
 

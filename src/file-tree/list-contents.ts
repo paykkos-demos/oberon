@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { inOneLine } from "../shared/short-path";
 import { foldersFirstThenName } from "./read-directory";
 
 /** The items, and everything in them, one path in each row. */
@@ -10,9 +11,6 @@ export interface ContentList {
 }
 
 const REPORT_MS = 100;
-
-/** A row is one line, but a name can have line breaks outside of Windows. */
-const inOneLine = (text: string) => text.replace(/\p{Cc}/gu, "�");
 
 /**
  * Lists items and the contents of folders, as they are on disk, also what the tree hides. Links are not followed. Reports the
