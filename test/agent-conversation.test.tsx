@@ -256,21 +256,20 @@ describe("conversation with the agent", () => {
     expect(isRunning()).toBe(false);
   });
 
-  it("asks in a modal before a change, which can only be denied", async () => {
+  it("asks in a modal before a change, and goes on without it when it is denied", async () => {
     await say("edit");
     await waitFor(() => setup.captureCharFrame().includes(" permission "));
     expect(setup.captureCharFrame()).toContain("The agent wants to change files:");
     expect(useOverlayStore.getState().overlays).toHaveLength(1);
     const isOpen = () => setup.captureCharFrame().includes(" permission ");
 
-    // Neither a click outside, nor a key, nor the disabled button closes it or reaches the app.
+    // Neither a click outside, nor a key closes it or reaches the app.
     await setup.mockMouse.click(80, inputTop() + 1);
     await setup.mockMouse.click(3, 0);
     await type("typed");
     await setup.mockInput.pasteBracketedText("pasted");
     setup.mockInput.pressEscape();
     setup.mockInput.pressEnter({ shift: true });
-    await click("Allow");
     await settle(150);
     expect(isOpen()).toBe(true);
     expect(useMenuBarStore.getState().open).toBe(false);
@@ -286,6 +285,62 @@ describe("conversation with the agent", () => {
     ]);
     expect(fake.requests().at(-1)).toStartWith('POST permission {"decision":"reject","message":');
     expect(input()).toContain("Ask anything");
+  });
+
+  const isAsked = () => setup.captureCharFrame().includes(" permission ");
+  const decisions = () => fake.requests().filter((line) => line.includes("permission {"));
+  /** The modal also covers a part of the left panel, and the output has an "Allow" too. */
+  const pressAllow = () => clickAt("Allow   │", 30);
+  const tickForAll = () => clickAt("Allow everything", 30);
+  /** Sends a message when no modal is open, and waits for the next one. */
+  const sayAndWaitForModal = async (text: string) => {
+    act(() => useFocusStore.setState({ focused: "agent-input" }));
+    await say(text);
+    await waitFor(isAsked);
+  };
+
+  it("lets the agent go on with a change that is allowed, and asks again for the next one", async () => {
+    await sayAndWaitForModal("edit");
+    await pressAllow();
+    await waitFor(() => !isRunning());
+    expect(isAsked()).toBe(false);
+    expect(output()).toEqual(["edit", "✓ write a.txt", "Allow edit?", "a.txt", "@@ -1 +1 @@", "-old", "+new", "Allowed.", "Done."]);
+    expect(decisions()).toEqual(['POST permission {"decision":"once"}']);
+
+    await sayAndWaitForModal("edit");
+    // A tick does not count with Deny, nor for the next request.
+    await tickForAll();
+    expect(setup.captureCharFrame()).toContain("[x] Allow everything for this session");
+    await click("Deny");
+    await waitFor(() => !isRunning());
+    await sayAndWaitForModal("edit");
+    expect(setup.captureCharFrame()).toContain("[ ] Allow everything for this session");
+  });
+
+  it("allows everything for the session after the checkbox was ticked, until a reset", async () => {
+    await sayAndWaitForModal("edit twice");
+    await tickForAll();
+    expect(decisions()).toEqual([]);
+    await pressAllow();
+    await waitFor(() => !isRunning());
+    // The request of the other agent was open too.
+    expect(decisions()).toEqual(['POST permission {"decision":"once"}', 'POST ses_2 permission {"decision":"once"}']);
+
+    act(() => {
+      useFocusStore.setState({ focused: "agent-input" });
+      useMenuBarStore.getState().openMenu();
+    });
+    // No modal comes up, which would close the menu.
+    act(() => void useConversationStore.getState().submit("edit"));
+    await waitFor(() => !isRunning());
+    expect(decisions()).toHaveLength(3);
+    expect(useMenuBarStore.getState().open).toBe(true);
+    act(() => useMenuBarStore.getState().closeMenu());
+
+    act(() => useConversationStore.getState().reset());
+    await waitFor(() => fake.requests().at(-1)!.startsWith("DELETE session"));
+    await sayAndWaitForModal("edit");
+    expect(decisions()).toHaveLength(3);
   });
 
   it("closes an open menu when a modal comes up", async () => {
@@ -335,10 +390,10 @@ describe("conversation with the agent", () => {
     await click("Type your answer");
     await say("dark");
     expect(output()).toContain("Which red? dark");
-    expect(output()).toContain("☐ Small");
+    expect(output()).toContain("[ ] Small");
     expect(input()).toContain("Stop");
     await click("Large");
-    expect(output()).toContain("☑ Large");
+    expect(output()).toContain("[x] Large");
     await click("Continue");
     await waitFor(() => !isRunning());
     expect(output()).toEqual(["ask", "Which color? Red", "Which red? dark", "Which sizes? Large", "Thanks."]);

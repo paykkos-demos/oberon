@@ -97,7 +97,10 @@ it is done. The output then goes to the beginning of the answer, unless you have
 - questions with options to click. Some also take an answer that you type into the input.
 
 **The agent asks before it changes files or runs a command.** A window with **Allow** and **Deny** comes up, and stays until you
-decide. Changes are not supported yet, so you can only deny. The agent can read files without asking.
+decide. With **Allow**, the agent goes on with it. With **Deny**, it goes on without it. The agent can read files without asking.
+
+Tick **Allow everything for this session** before you press Allow, and the agent does not ask again, neither for files nor for commands. The
+output still shows what it did. This ends when you reset the session, open another folder or quit Oberon.
 
 **Reset session** deletes the conversation after you confirm it. The agent forgets everything, but changed files stay as they are.
 Choosing another model goes on with the same conversation. Opening another folder starts a new one.
@@ -357,14 +360,13 @@ themselves, so the menu shows Ctrl+O there.
 
 ## Current limits
 
-- The agent cannot change files or run commands yet.
 - Agent mode has one conversation at a time. You cannot open an earlier one.
 - File search cannot replace text, and shows the first 10,000 results at most.
 - Version control only shows the changed files. You cannot open, stage or commit them there.
 - Closing the terminal's window, or a crash, loses unsaved changes without a question.
 - Only UTF-8 files can be saved. Others open with wrong characters, and saving them is refused.
 - There is no Save As.
-- An open tab does not pick up changes made to its file by another program. Close and open it again to see them.
+- An open tab does not pick up changes made to its file by another program or the agent. Close and open it again to see them.
 - A file that cannot be read opens as an empty tab, which cannot be saved.
 - The entries of the file tree's context menu except New, Rename and Delete (Open, Move) only close the menu.
 - While the tree has focus, a key used in the File or Edit menu also reaches the tree: Enter

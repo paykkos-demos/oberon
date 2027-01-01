@@ -22,6 +22,7 @@ output and input panels replace the code editor.
 | `use-answer-scroll.ts` | Jumps to the beginning of an answer |
 | `AnswerText.tsx`, `Thoughts.tsx` | Colored text, and the hidden reasoning |
 | `PermissionView.tsx`, `QuestionView.tsx`, `ChoiceRow.tsx` | What the agent asks, and one option |
+| `PermissionModal.tsx` | The modal that asks for a decision |
 | `PromptInput.tsx` | The text element of the input, its placeholder and the button |
 | `agent-activity.ts` | What the agent is doing, for the [sign on its tab](navigation-panel.md#agent-activity) |
 | `use-shift-held.ts` | Whether Shift is held on its own |
@@ -80,9 +81,16 @@ opencode edits files and runs commands without asking by default. `askBeforeChan
 turns every "allow" into "ask", except for the actions in `HARMLESS`. Shell commands and unknown tools ask too, because they can
 change files. Rules that forbid something stay. The session passes its rules on to the agents that it starts.
 
-`Modals` in `src/app/` shows the request in a [modal](architecture.md#modals). **Allow** is disabled by `CAN_ALLOW`, because changes are
-not supported yet. A denial has a message for the agent, so that it goes on without the change. Without one, it would stop.
+`PermissionModal` shows the request in a [modal](architecture.md#modals). **Allow** answers opencode with "once", and the agent goes on.
+A denial has a message for the agent, so that it goes on without the change. Without one, it would stop.
 If the answer cannot be sent, the request counts as closed, or the modal would lock the app.
+
+With **Allow everything for this session** ticked, Allow calls `allowAll`. It sets `isAllAllowed`, answers everything that is open, and from then
+on the listener answers each request as it arrives, before a modal comes up. This includes agents started by the agent. The output still lists each
+request. Rules that forbid something are not affected, because opencode does not ask then.
+
+- `isAllAllowed` is part of the conversation, so a reset, another folder or a restart of Oberon ends it. Stop does not.
+- opencode's own answer "always" is not used. It saves the permission for the project, so it would outlive the session.
 
 ### Reset
 

@@ -164,7 +164,8 @@ only knows the older X11 names, so `src/app/show-pointer.ts` writes those itself
 ## Modals
 
 `Modal` in `src/shared/` asks something that has to be answered first: a label, a text and buttons. It is an overlay, so the
-rest is dimmed, but only its buttons close it. A disabled button does nothing.
+rest is dimmed, but only its buttons close it. A disabled button does nothing. `Checkbox` in
+`src/shared/` is a box to tick, for a choice that goes with a button.
 
 - Its outer box covers the window and takes every click.
 - While `isModalOpen`, the key handlers drop all keys except the one that quits. Pasted text is dropped too.

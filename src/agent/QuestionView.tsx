@@ -45,7 +45,7 @@ export function QuestionView({ item, onUpdate, onDismiss }: QuestionViewProps) {
           {field.options?.map(({ value, label, description }) => (
             <ChoiceRow
               key={value}
-              mark={field.type !== "multiselect" ? undefined : checked.includes(value) ? "☑" : "☐"}
+              mark={field.type !== "multiselect" ? undefined : checked.includes(value) ? "[x]" : "[ ]"}
               label={label}
               description={description}
               onChoose={() =>
