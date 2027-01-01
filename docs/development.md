@@ -69,6 +69,9 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/find-definition.test.ts` | The real language server: definitions, unsaved text, no package installs |
 | `test/component-definitions.test.ts` | The real language server with Vue, Svelte, Astro and MDX files |
 | `test/definition-links.test.tsx` | Underlining and opening definitions, jumping to a position |
+| `test/suggestions.test.tsx`, `test/rank-suggestions.test.ts` | The list of suggestions: opening, keys, closing, its place, which entries fit |
+| `test/find-suggestions.test.ts` | The real language server: suggestions and imports, also in component files |
+| `test/autocomplete.test.tsx` | Suggestions in the whole app |
 | `test/go-to-definition.test.tsx` | Go to definition in the whole app |
 | `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |

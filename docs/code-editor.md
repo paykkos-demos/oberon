@@ -15,6 +15,9 @@
 | `use-highlighting.ts`, `highlight-painter.ts` | When to paint highlights, and the painting |
 | `use-links.ts`, `editor-links.ts` | Highlighting and opening links, and finding the one under the pointer |
 | `use-definition-links.ts` | Underlining names with a definition, and opening it |
+| `use-suggestions.ts`, `suggestion-session.ts`, `suggestion-keys.ts` | [Suggestions](#suggestions): when the list opens and closes, and its keys |
+| `use-insert-suggestion.ts`, `apply-suggestion.ts` | Putting an accepted suggestion and its imports into the text |
+| `rank-suggestions.ts`, `SuggestionList.tsx`, `suggestion-layout.ts` | Which suggestions fit, the list, and its place and widths |
 | `use-matching-pairs.ts`, `matching-pairs.ts` | Highlighting a tag name or bracket together with its partner, and finding both |
 | `use-link-keys.ts` | Ctrl, Alt and other keys for both kinds of links |
 | `text-positions.ts` | Screen cells to text positions and back |
@@ -319,3 +322,39 @@ underlines the name under the pointer if it has a definition, and Ctrl+click ope
   the line is not visible, scrolls it to a third of the height. Then it clears `reveal`.
 - Columns are not characters: tabs and wide characters take several cells. Convert with
   `text-positions.ts`.
+
+## Suggestions
+
+A list at the caret with what can be written there. `suggest` in `src/app/suggest.ts` decides where the entries come from:
+
+| File | Source |
+|---|---|
+| TypeScript, JavaScript, Vue, Svelte, Astro, MDX | The [language server](language-server.md#suggestions) |
+| Other languages | The words of all open tabs in the same language, as in VS Code |
+| Markdown, plain text, and places without code in the files above | The same words, but only with the key |
+
+**It is no overlay.** Typing goes on while it is open, so unlike menus it does not use `useOverlay`, does not dim the app, and takes only the keys
+below. All others reach the text. It is a child of the panel and stays inside it. An open menu or modal (`isCovered`) closes it.
+
+| Key | Effect |
+|---|---|
+| Ctrl+Space, Ctrl+I, on macOS also Cmd+I and Option+Escape | Open it. If there is nothing, it says so |
+| Up, Down, Page Up, Page Down | Choose an entry |
+| Tab, Enter | Accept it |
+| Escape | Close it |
+
+These are the defaults of VS Code. macOS keeps Ctrl+Space if it switches between keyboard layouts, and most terminals cannot tell Ctrl+I from Tab.
+Enter makes a new line if the word is already complete.
+
+- **Opening:** the first letter of a name opens it, and so does any other letter at its end while it is closed. `TRIGGER_CHARACTERS`, such as a dot, are
+  passed to the server, which decides by what is around them.
+- **A session** lasts from the question until the list closes. Its answer stays while the same word goes on (`isStillInWord`), so
+  typing only filters it. An answer that comes after the session has ended is dropped.
+- **Closing:** when nothing fits, the caret leaves the word, the text scrolls with the wheel, or a click goes elsewhere. `onKeyAfter` of the text
+  element notices a caret that moved without an edit.
+- **Order:** `rankSuggestions` puts beginnings first, then parts of names (`gba` for `getBoundsAt`), then the order of the server. VS Code also
+  finds letters inside of words, which brings up many wrong entries.
+- **Accepting** is one step of undo, also with an import. For that, the imports of the highlighted entry are asked for before it is accepted. If
+  that was too early, the import follows as a second step. `moveEdit` finds its place in the text of now, or drops it.
+- The text behind the caret stays, as in VS Code.
+- The pointer highlights an entry only when it moves, because the list can open right under it.

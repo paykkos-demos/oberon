@@ -2,6 +2,7 @@ import type { Markup, MarkupEvent } from "../highlighting/markup";
 import { scanMarkup } from "../highlighting/scan-markup";
 import { isComponent, type TagName } from "../highlighting/tags";
 import { addScripts } from "./code-text";
+import { declaredNames, WORD } from "./declared-names";
 import { GeneratedCode } from "./generated-code";
 
 type Attribute = MarkupEvent & { type: "attribute" };
@@ -14,10 +15,6 @@ declare function __each<T>(items: T): __Item<__Value<T>>[];
 declare const __define: typeof import("vue").defineComponent;
 `;
 const PROPS = /(?:(?:const|let)\s+([\w$]+)\s*=\s*)?(?:withDefaults\s*\(\s*)?\bdefineProps\b/;
-const WORD = /[A-Za-z_$][\w$]*/g;
-/** What a script declares: a variable, several of them in a pattern, or imports. */
-const DECLARATIONS =
-  /\b(?:(?:const|let|var|function\*?|class|enum)\s+([\w$]+)|(?:const|let|var)\s*([{[][^=;]*[}\]])\s*=|import\s+([^'"]+?)\s+from\b)/g;
 /** A name in front of its member. A ref has to be unwrapped there, which Vue does in templates. */
 const OWNER = /(?<![\w$])(?<!(?<!\.\.)\.)([A-Za-z_$][\w$]*)(?=\s*(?:\?\.|\.(?!\.)|\[))/g;
 const BUILT_IN_DIRECTIVE = /^v-(?:text|html|show|if|else|else-if|for|on|bind|model|slot|pre|once|memo|cloak)(?![\w-])/;
@@ -94,15 +91,16 @@ class VueGenerator {
     const isOptions = this.instance !== "__props" && this.instance.startsWith("(");
     const declared = new Set<string>();
     for (const { start, end } of isOptions ? [] : scripts) {
-      for (const [, name, pattern, imports] of this.source.slice(start, end).matchAll(DECLARATIONS)) {
-        for (const [word] of (name ?? pattern ?? imports).matchAll(WORD)) declared.add(word);
-      }
+      for (const name of declaredNames(this.source.slice(start, end))) declared.add(name);
     }
     const used = this.markup.embedded
       .filter(({ element }) => element === undefined)
       .flatMap(({ start, end }) => this.source.slice(start, end).match(WORD) ?? []);
     const names = [...new Set(used)].filter((name) => /^[a-z]/.test(name) && !RESERVED.has(name) && !declared.has(name));
-    this.code.add(`const { ${names.join(", ")} } = ${this.instance};\n`);
+    this.code.add(`const { ${names.join(", ")} } = ${this.instance};\n${this.instance}.`);
+    this.code.membersAt = this.code.text.length;
+    this.code.guessedNames = names;
+    this.code.add("__member;\n");
   }
 
   private copy(start: number, end: number): GeneratedCode {

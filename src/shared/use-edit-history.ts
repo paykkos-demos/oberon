@@ -18,7 +18,7 @@ interface EditHistoryOptions {
 const isAscii = (char: string | undefined) => char === undefined || char < "\x80";
 
 /** Changes only the part that differs, so the other lines keep their colors until the next repaint. */
-function applyText(textarea: HistoryElement, text: string): void {
+export function applyText(textarea: HistoryElement, text: string): void {
   const old = textarea.plainText;
   if (old === text) return;
   let { start, oldEnd, end } = changedPart(old, text);

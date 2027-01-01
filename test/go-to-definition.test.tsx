@@ -8,7 +8,7 @@ import { CodeTreeView } from "../src/app/CodeTreeView";
 import { useFocusStore } from "../src/app/focus-store";
 import { useEditorStore } from "../src/editor/editor-store";
 import { useTreeStore } from "../src/file-tree/tree-store";
-import { stopLanguageServer } from "../src/language/find-definition";
+import { stopLanguageServer } from "../src/language/shared-server";
 import { createTempProject } from "./utils/temp-project";
 
 describe("Go to definition in the app", () => {

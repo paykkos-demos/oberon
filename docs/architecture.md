@@ -16,7 +16,7 @@ src/index.tsx                renderer, signals, shutdown
         │   ├── version-control/ChangesView ── GroupRow, FileRow
         │   └── app/AgentTab ── agent/ConnectionView ── ModelField
         ├── shared/PanelDivider  the draggable bar between the panels
-        ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor, TabPicture ── pictures/PictureView
+        ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor, SuggestionList, TabPicture ── pictures/PictureView
         ├── app/AgentArea ── agent/AgenticView ── Output, PanelDivider, PromptInput    instead of the editor in agent mode
         ├── app/StatusBar        the row below the panels
         └── agent/ModelMenu
@@ -33,7 +33,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | `src/file-tree/` | The file tree, the tree and selection stores, folder reading |
 | `src/highlighting/` | Text to tokens, tokens to styles |
 | `src/icons/` | File and tab icons as PNG |
-| `src/language/` | The TypeScript language server and finding definitions |
+| `src/language/` | The TypeScript language server, definitions and suggestions |
 | `src/menus/` | Menu bar with the File and Edit menus, context menu, folder picker |
 | `src/pictures/` | [Pictures](pictures.md) in the tabs of the code editor |
 | `src/search/` | The file search: its form, the search itself and the results |
@@ -189,6 +189,7 @@ While a menu or a tooltip is open, everything else is drawn at 75% brightness
   their components again.
 - The same step hides the caret, unless it is in the overlay that was opened last, such as the text field of a modal. The terminal
   draws it above everything, so it would shine through a menu.
+- The list of [suggestions](code-editor.md#suggestions) in the code editor is no overlay, because typing goes on while it is open.
 - A translucent box over the app does not work: it erases the images below it.
 
 ## Keyboard
@@ -203,7 +204,7 @@ Two `useKeyboard` handlers see each key:
    `handleTreeKey`, `handleSearchKey` or `handleChangeKey`, depending on the tab. Other keys go to the
    active search field.
 
-All menus use `handleMenuKey` and `MenuRow`, the first two also `MenuList`. An entry's `keys` text is shown in a column at the right.
+All menus use `handleMenuKey` and `MenuRow`, the first two also `MenuList`. `MenuScroll` in `src/shared/` scrolls a long list, and the suggestions use it too. An entry's `keys` text is shown in a column at the right.
 Only name keys that work. The keys of the menu bar's entries work with a menu open or closed, but all except Exit wait
 while the context menu or the list of models is open.
 

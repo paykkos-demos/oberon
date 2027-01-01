@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { findDefinition, stopLanguageServer } from "../src/language/find-definition";
+import { findDefinition } from "../src/language/find-definition";
+import { stopLanguageServer } from "../src/language/shared-server";
 import { encodeMessage, MessageReader } from "../src/language/message-reader";
 
 const MAIN = `import { greet, Box } from "./lib/greet";

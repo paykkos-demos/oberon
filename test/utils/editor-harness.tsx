@@ -74,6 +74,8 @@ export interface MountEditorOptions {
   scrollOffsets?: Record<string, ScrollOffset>;
   /** Stands in for the language server. */
   findDefinition?: CodeEditorPanelProps["findDefinition"];
+  /** Stands in for the suggestions of the language server. */
+  findSuggestions?: CodeEditorPanelProps["findSuggestions"];
   /** The terminal's width, in cells. */
   width?: number;
   /** The terminal's height, in rows. */
@@ -205,6 +207,8 @@ export async function mountEditor(options: MountEditorOptions = {}): Promise<Edi
     reveal: null,
     onRevealed: () => {},
     findDefinition: options.findDefinition ?? (() => Promise.resolve(null)),
+    findSuggestions: options.findSuggestions ?? (() => Promise.resolve(null)),
+    isCovered: false,
     onOpenDefinition: (path, position) => {
       recorded.onOpenDefinition.push({ path, position });
     },

@@ -1,5 +1,6 @@
 import type { Fold } from "../highlighting/find-folds";
 import type { Definition, TextPosition } from "../language/find-definition";
+import type { FindSuggestions } from "../language/suggestion";
 import type { Reveal, ScrollOffset } from "./editor-store";
 import type { EditorTab } from "./editor-tab";
 import type { PictureSettings } from "../pictures/picture-files";
@@ -35,6 +36,9 @@ export interface CodeEditorPanelProps {
   reveal: Reveal | null;
   onRevealed: () => void;
   findDefinition: (path: string, position: TextPosition) => Promise<Definition | null>;
+  findSuggestions: FindSuggestions;
+  /** Whether a menu or a modal is open, which the list of suggestions must not stay behind. */
+  isCovered: boolean;
   onOpenDefinition: (path: string, position: TextPosition) => void;
   onSelect: () => void;
 }

@@ -345,6 +345,29 @@ This also works in the templates of components, and on the name of a component, 
 
 For packages, this is usually the file that describes their types (`.d.ts`).
 
+### Suggestions
+
+While you type, a list below the caret suggests what can come next. The right side of an entry says what it is, or the file or package that it is
+imported from.
+
+| Key | Effect |
+|---|---|
+| Up, Down, Page Up, Page Down | Choose an entry |
+| Tab or Enter | Insert it. A click does the same |
+| Escape | Close the list |
+| Ctrl+Space | Open it without typing. On macOS, also Option+Escape or Cmd+I |
+
+macOS keeps Ctrl+Space for itself if you use it to switch between keyboard layouts.
+
+- In TypeScript, JavaScript, Vue, Svelte, Astro and MDX, the suggestions know your code: variables, functions, members behind a dot, props in JSX,
+  and files in imports. If a name comes from another file, the import is added for you. Undo takes back both. The first time takes a moment.
+- If your project uses several frameworks, a file only gets imports from the packages of its own, such as no `vue` in a Svelte file. Astro and MDX get all.
+- In other languages, you get the words of your open files in the same language.
+- In Markdown and plain text, the list only opens with Ctrl+Space.
+- Install the packages of your project first, for example with `bun install`. Without them, nothing that comes from a package is suggested,
+  such as `$state` in Svelte.
+- To get names from files that are not open, the project needs a `tsconfig.json` or `jsconfig.json`.
+
 ## Scrolling
 
 Both panels scroll the same way:
@@ -383,6 +406,7 @@ themselves, so the menu shows Ctrl+O there.
 - Closing the terminal's window, or a crash, loses unsaved changes without a question.
 - Only UTF-8 files can be saved. Others open with wrong characters, and saving them is refused.
 - There is no Save As.
+- Suggestions show no documentation or types yet. In Vue, Svelte, Astro and MDX, names of tags and attributes are not suggested.
 - Animated pictures do not move. Only SVG files can be edited, and other files that they link to are missing in the picture.
 - AVIF pictures do not work on Linux. On Windows, they need the AV1 Video Extension from the Microsoft Store.
 - An open tab does not pick up changes made to its file by another program or the agent. Close and open it again to see them.

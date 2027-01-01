@@ -1,8 +1,8 @@
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { LanguageServer, type OpenFile } from "./language-server";
-import { ComponentFiles, isComponentFile, type GeneratedFile } from "./component-files";
+import type { LanguageServer, OpenFile } from "./language-server";
+import { isComponentFile, type ComponentFiles, type GeneratedFile } from "./component-files";
 import { isEnclosingKeyword } from "./keywords";
-import { languageServerPath } from "./server-path";
+import { serverFor } from "./shared-server";
 import { offsetOf, positionOf } from "./text-offsets";
 
 export interface TextPosition {
@@ -36,23 +36,6 @@ interface LocationLink {
 /** Generated code can lead to other generated code, and a package's index to components that were not read yet. */
 const MAX_QUESTIONS = 5;
 
-let server: LanguageServer | undefined;
-let components: ComponentFiles | undefined;
-
-function serverFor(root: string): LanguageServer | undefined {
-  if (server?.running && server.root === root) return server;
-  stopLanguageServer();
-  const program = languageServerPath();
-  server = program === undefined ? undefined : new LanguageServer(program, root);
-  components = new ComponentFiles(root);
-  return server;
-}
-
-export function stopLanguageServer(): void {
-  server?.stop();
-  server = undefined;
-}
-
 function contains({ start, end }: TextRange, { line, character }: TextPosition): boolean {
   return line === start.line && line === end.line && character >= start.character && character <= end.character;
 }
@@ -70,9 +53,9 @@ export async function findDefinition(
   path: string,
   position: TextPosition,
 ): Promise<Definition | null> {
-  const running = serverFor(root);
-  const known = components;
-  if (!running || !known) return null;
+  const shared = serverFor(root);
+  if (!shared) return null;
+  const { server: running, components: known } = shared;
   const content = files.find((file) => file.path === path)?.content ?? "";
   let firstOrigin: TextRange | null = null;
   /** The place in generated code that the last answer led to. */
