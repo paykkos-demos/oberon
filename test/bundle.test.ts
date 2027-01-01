@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { onlyArchitecture } from "../scripts/archives";
 import { layoutFor } from "../scripts/layout";
-import { macPlatforms, PATCH, patchedProgram, vmPlatforms } from "../scripts/patched-wezterm";
+import { MAC_PATCH, macPlatforms, patchedProgram, POINTER_PATCH, vmPlatforms } from "../scripts/patched-wezterm";
 import { targets } from "../scripts/targets";
 import { findOwnTerminal, moveToOwnTerminal } from "../src/app/own-terminal";
 import { findBundledServer } from "../src/language/server-path";
@@ -102,7 +102,7 @@ describe("onlyArchitecture", () => {
   });
 
   it("patches the terminal to know the pointer names of OpenTUI and iTerm2", () => {
-    const patch = fs.readFileSync(PATCH, "utf8");
+    const patch = fs.readFileSync(POINTER_PATCH, "utf8");
     for (const names of ['"pointer" | "hand" | "hand1" | "hand2"', '"text" | "xterm"', '"ew-resize"', '"sb_h_double_arrow"', '"ns-resize"', '"sb_v_double_arrow"']) {
       expect(patch).toContain(names);
     }
@@ -111,8 +111,19 @@ describe("onlyArchitecture", () => {
   it("knows where the patched terminal of every app belongs", () => {
     const names = new Set(targets.map(({ wezterm }) => wezterm));
     expect([...names].sort()).toEqual([...macPlatforms, ...vmPlatforms].sort());
-    const folders = [...names].map((name) => path.dirname(path.dirname(patchedProgram(name))));
-    expect(new Set(folders).size).toBe(1);
-    expect(path.basename(folders[0])).toMatch(/^[0-9a-f]{12}$/);
+    const folderOf = (name: (typeof macPlatforms | typeof vmPlatforms)[number]) =>
+      path.basename(path.dirname(path.dirname(patchedProgram(name))));
+    for (const name of names) expect(folderOf(name)).toMatch(/^[0-9a-f]{12}$/);
+    // The virtual machine writes all of its results to one folder. The Mac has a patch of its own.
+    expect(new Set(vmPlatforms.map(folderOf)).size).toBe(1);
+    expect(folderOf("macos-arm64")).not.toBe(folderOf("windows"));
+  });
+
+  it("leaves no way to open tabs or windows of the terminal in the menus of macOS", () => {
+    const patch = fs.readFileSync(MAC_PATCH, "utf8");
+    const entries = [...patch.matchAll(/^\+.*MenuItem::new_with\(\s*(?:\n\+\s*)?&?(?:format!\()?"([^"]+)"/gm)].map(([, title]) => title);
+    expect(entries).toEqual(["About {NAME}", "Hide {NAME}", "Hide Others", "Show All", "Quit {NAME}"]);
+    expect(patch).toMatch(/^-.*sel!\(applicationDockMenu:\)/m);
+    expect(patch).toMatch(/^-.*sel!\(application:openFile:\)/m);
   });
 });

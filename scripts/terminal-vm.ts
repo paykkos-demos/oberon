@@ -41,11 +41,15 @@ async function startMachine(): Promise<void> {
 /** Builds in a virtual machine with Ubuntu, which has the libraries of Linux and a compiler for Windows. */
 export async function buildInVm(platforms: VmPlatform[]): Promise<void> {
   if (process.arch !== "arm64") throw new Error("The virtual machine needs a Mac with Apple silicon.");
-  mkdirSync(builtFolder(), { recursive: true });
+  const [first] = platforms;
+  if (!first) return;
+  // The same folder for all platforms of the virtual machine.
+  const built = builtFolder(first);
+  mkdirSync(built, { recursive: true });
   await installLima();
   await startMachine();
   const script = Bun.file(join(terminalFolder, "build-in-vm.sh"));
-  const output = `/built/${basename(builtFolder())}`;
+  const output = `/built/${basename(built)}`;
   try {
     await $`${limactl} shell --workdir / ${NAME} -- bash -s -- ${RUST} ${output} ${platforms} < ${script}`.env(env);
   } finally {

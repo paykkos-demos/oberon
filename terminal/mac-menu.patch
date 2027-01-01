@@ -1,0 +1,270 @@
+diff --git a/wezterm-gui/src/frontend.rs b/wezterm-gui/src/frontend.rs
+index a5ac9f4..cfeb5df 100644
+--- a/wezterm-gui/src/frontend.rs
++++ b/wezterm-gui/src/frontend.rs
+@@ -210,8 +210,8 @@ impl GuiFrontEnd {
+         config::reload();
+ 
+         // And build the initial menu bar.
+-        // TODO: arrange for this to happen on config reload.
+-        crate::commands::CommandDef::recreate_menubar(&config::configuration());
++        #[cfg(target_os = "macos")]
++        crate::macmenu::create_menubar(&config::configuration());
+ 
+         Ok(front_end)
+     }
+@@ -312,6 +312,10 @@ impl GuiFrontEnd {
+                     KeyAssignment::SpawnCommandInNewWindow(spawn) => {
+                         spawn_command(&spawn, SpawnWhere::NewWindow);
+                     }
++                    #[cfg(target_os = "macos")]
++                    KeyAssignment::SendString(text) => {
++                        crate::macmenu::send_to_first_window(&text);
++                    }
+                     _ => {
+                         log::warn!("unhandled perform: {action:?}");
+                     }
+@@ -534,6 +538,8 @@ pub fn try_new() -> Result<Rc<GuiFrontEnd>, Error> {
+     let config_subscription = config::subscribe_to_config_reload({
+         move || {
+             promise::spawn::spawn_into_main_thread(async {
++                // Oberon's menu bar on macOS does not depend on the config.
++                #[cfg(not(target_os = "macos"))]
+                 crate::commands::CommandDef::recreate_menubar(&config::configuration());
+             })
+             .detach();
+diff --git a/wezterm-gui/src/macmenu.rs b/wezterm-gui/src/macmenu.rs
+new file mode 100644
+index 0000000..b6944dd
+--- /dev/null
++++ b/wezterm-gui/src/macmenu.rs
+@@ -0,0 +1,93 @@
++//! Oberon's menu bar on macOS. It replaces WezTerm's menus, which open tabs, windows and splits
++//! that Oberon does not have.
++use crate::frontend::front_end;
++use crate::inputmap::InputMap;
++use config::keyassignment::KeyAssignment;
++use config::ConfigHandle;
++use mux::Mux;
++use window::os::macos::app::ask_before_terminating;
++use window::os::macos::menu::*;
++use window::{KeyCode, Modifiers, WindowOps};
++
++const NAME: &str = "Oberon";
++/// Oberon sets this variable to 1 while there are unsaved files.
++const UNSAVED: &str = "oberon_unsaved";
++
++/// macOS always shows a menu with the name of the app, so this is the smallest menu bar.
++pub fn create_menubar(config: &ConfigHandle) {
++    let main_menu = Menu::new_with_title("MainMenu");
++    main_menu.assign_as_main_menu();
++
++    main_menu.get_or_create_sub_menu(NAME, |menu| {
++        menu.assign_as_app_menu();
++
++        let about = sel!(orderFrontStandardAboutPanel:);
++        menu.add_item(&MenuItem::new_with(&format!("About {NAME}"), Some(about), ""));
++        menu.add_item(&MenuItem::new_separator());
++
++        menu.add_item(&MenuItem::new_with(&format!("Hide {NAME}"), Some(sel!(hide:)), "h"));
++        let hide_others = MenuItem::new_with("Hide Others", Some(sel!(hideOtherApplications:)), "h");
++        hide_others.set_key_equiv_modifier_mask(
++            NSEventModifierFlags::NSCommandKeyMask | NSEventModifierFlags::NSAlternateKeyMask,
++        );
++        menu.add_item(&hide_others);
++        menu.add_item(&MenuItem::new_with("Show All", Some(sel!(unhideAllApplications:)), ""));
++        menu.add_item(&MenuItem::new_separator());
++
++        // Quitting does what Cmd+Q does in wezterm.lua: it asks Oberon, which may have unsaved files.
++        // Ending WezTerm instead would lose them.
++        if let Some(action) = quit_action(config) {
++            let quit = MenuItem::new_with(
++                &format!("Quit {NAME}"),
++                Some(sel!(weztermPerformKeyAssignment:)),
++                "q",
++            );
++            quit.set_represented_item(RepresentedItem::KeyAssignment(action));
++            menu.add_item(&quit);
++        }
++    });
++
++    ask_before_terminating(may_terminate);
++}
++
++fn quit_action(config: &ConfigHandle) -> Option<KeyAssignment> {
++    InputMap::new(config)
++        .lookup_key(&KeyCode::Char('q'), Modifiers::SUPER, None)
++        .map(|entry| entry.action)
++}
++
++/// Without unsaved files, the app ends at once, so that it does not hold up a logout. Otherwise it
++/// stays, and Oberon asks about them.
++pub fn may_terminate() -> bool {
++    let is_unsaved = Mux::get()
++        .iter_panes()
++        .iter()
++        .any(|pane| pane.copy_user_vars().get(UNSAVED).map_or(false, |value| value == "1"));
++    if !is_unsaved {
++        return true;
++    }
++    let Some(KeyAssignment::SendString(text)) = quit_action(&config::configuration()) else {
++        return true;
++    };
++    unsafe {
++        let app: *mut runtime::Object = msg_send![class!(NSApplication), sharedApplication];
++        let () = msg_send![app, activateIgnoringOtherApps: runtime::YES];
++    }
++    send_to_first_window(&text);
++    false
++}
++
++/// For a menu entry chosen while no window has the focus, such as when the window is minimized.
++/// Shows the window again, because Oberon may have a question.
++pub fn send_to_first_window(text: &str) {
++    let Some(gui_window) = front_end().gui_windows().into_iter().next() else {
++        return;
++    };
++    gui_window.window.focus();
++    let tab = Mux::get().get_active_tab_for_window(gui_window.mux_window_id);
++    if let Some(pane) = tab.and_then(|tab| tab.get_active_pane()) {
++        if let Err(err) = pane.writer().write_all(text.as_bytes()) {
++            log::error!("Cannot send the menu entry to the pane: {err:#}");
++        }
++    }
++}
+diff --git a/wezterm-gui/src/main.rs b/wezterm-gui/src/main.rs
+index 0514c66..eac5177 100644
+--- a/wezterm-gui/src/main.rs
++++ b/wezterm-gui/src/main.rs
+@@ -39,6 +39,8 @@ mod download;
+ mod frontend;
+ mod glyphcache;
+ mod inputmap;
++#[cfg(target_os = "macos")]
++mod macmenu;
+ mod markdown;
+ mod overlay;
+ mod quad;
+diff --git a/wezterm-gui/src/termwindow/mod.rs b/wezterm-gui/src/termwindow/mod.rs
+index 9ddeb94..873fbb2 100644
+--- a/wezterm-gui/src/termwindow/mod.rs
++++ b/wezterm-gui/src/termwindow/mod.rs
+@@ -469,6 +469,11 @@ impl TermWindow {
+     }
+ 
+     fn close_requested(&mut self, window: &Window) {
++        // The red button asks about unsaved files too.
++        #[cfg(target_os = "macos")]
++        if !crate::macmenu::may_terminate() {
++            return;
++        }
+         let mux = Mux::get();
+         match self.config.window_close_confirmation {
+             WindowCloseConfirmation::NeverPrompt => {
+diff --git a/window/src/os/macos/app.rs b/window/src/os/macos/app.rs
+index 800b623..9bc6e62 100644
+--- a/window/src/os/macos/app.rs
++++ b/window/src/os/macos/app.rs
+@@ -1,7 +1,6 @@
+ use crate::connection::ConnectionOps;
+ use crate::macos::menu::RepresentedItem;
+-use crate::macos::{nsstring, nsstring_to_str};
+-use crate::menu::{Menu, MenuItem};
++use crate::macos::nsstring;
+ use crate::{ApplicationEvent, Connection};
+ use cocoa::appkit::NSApplicationTerminateReply;
+ use cocoa::base::id;
+@@ -12,15 +11,27 @@ use objc::declare::ClassDecl;
+ use objc::rc::StrongPtr;
+ use objc::runtime::{Class, Object, Sel, BOOL, NO, YES};
+ use objc::*;
++use std::sync::Mutex;
+ 
+ const CLS_NAME: &str = "WezTermAppDelegate";
+ 
++static MAY_TERMINATE: Mutex<Option<fn() -> bool>> = Mutex::new(None);
++
++/// The function can stop macOS from ending the app: with Quit in the Dock, at logout and at shutdown.
++pub fn ask_before_terminating(may_terminate: fn() -> bool) {
++    MAY_TERMINATE.lock().unwrap().replace(may_terminate);
++}
++
+ extern "C" fn application_should_terminate(
+     _self: &mut Object,
+     _sel: Sel,
+     _app: *mut Object,
+ ) -> u64 {
+     log::debug!("application termination requested");
++    let may_terminate = *MAY_TERMINATE.lock().unwrap();
++    if may_terminate.map_or(false, |may_terminate| !may_terminate()) {
++        return NSApplicationTerminateReply::NSTerminateCancel as u64;
++    }
+     unsafe {
+         match config::configuration().window_close_confirmation {
+             WindowCloseConfirmation::NeverPrompt => terminate_now(),
+@@ -112,36 +123,6 @@ extern "C" fn wezterm_perform_key_assignment(
+     }
+ }
+ 
+-extern "C" fn application_open_file(
+-    this: &mut Object,
+-    _sel: Sel,
+-    _app: *mut Object,
+-    file_name: *mut Object,
+-) {
+-    let launched: BOOL = unsafe { *this.get_ivar("launched") };
+-    if launched == YES {
+-        let file_name = unsafe { nsstring_to_str(file_name) }.to_string();
+-        if let Some(conn) = Connection::get() {
+-            log::debug!("application_open_file {file_name}");
+-            conn.dispatch_app_event(ApplicationEvent::OpenCommandScript(file_name));
+-        }
+-    }
+-}
+-
+-extern "C" fn application_dock_menu(
+-    _self: &mut Object,
+-    _sel: Sel,
+-    _app: *mut Object,
+-) -> *mut Object {
+-    let dock_menu = Menu::new_with_title("");
+-    let new_window_item =
+-        MenuItem::new_with("New Window", Some(sel!(weztermPerformKeyAssignment:)), "");
+-    new_window_item
+-        .set_represented_item(RepresentedItem::KeyAssignment(KeyAssignment::SpawnWindow));
+-    dock_menu.add_item(&new_window_item);
+-    dock_menu.autorelease()
+-}
+-
+ fn get_class() -> &'static Class {
+     Class::get(CLS_NAME).unwrap_or_else(|| {
+         let mut cls = ClassDecl::new(CLS_NAME, class!(NSWindow))
+@@ -162,15 +143,6 @@ fn get_class() -> &'static Class {
+                 sel!(applicationDidFinishLaunching:),
+                 application_did_finish_launching as extern "C" fn(&mut Object, Sel, *mut Object),
+             );
+-            cls.add_method(
+-                sel!(application:openFile:),
+-                application_open_file as extern "C" fn(&mut Object, Sel, *mut Object, *mut Object),
+-            );
+-            cls.add_method(
+-                sel!(applicationDockMenu:),
+-                application_dock_menu
+-                    as extern "C" fn(&mut Object, Sel, *mut Object) -> *mut Object,
+-            );
+             cls.add_method(
+                 sel!(weztermPerformKeyAssignment:),
+                 wezterm_perform_key_assignment as extern "C" fn(&mut Object, Sel, *mut Object),
+diff --git a/window/src/os/macos/mod.rs b/window/src/os/macos/mod.rs
+index a7f00cb..1f0e6fe 100644
+--- a/window/src/os/macos/mod.rs
++++ b/window/src/os/macos/mod.rs
+@@ -4,7 +4,7 @@ use objc::rc::StrongPtr;
+ use objc::runtime::Object;
+ use objc::*;
+ 
+-mod app;
++pub mod app;
+ pub mod bitmap;
+ pub mod clipboard;
+ pub mod connection;

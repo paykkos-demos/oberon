@@ -130,11 +130,34 @@ No WezTerm release lets a program change the mouse pointer (`OSC 22`), so Oberon
 - More names to look for in Linux pointer themes.
 - A compiler flag, without which WezTerm's zlib does not compile with new versions of Xcode.
 
-**Run `bun run build:terminal` once before `bun run build`, and again after changing the patch.** It
+## The menu bar of macOS
+
+WezTerm fills the menu bar with its own menus, which open tabs, windows and splits, and has no setting
+against it. `terminal/mac-menu.patch` replaces them. macOS always shows a menu with the name of the app, so
+this one is left, with **About**, **Hide**, **Hide Others**, **Show All** and **Quit**.
+
+- **Quit** does what Cmd+Q does in `wezterm.lua`: it sends the key to Oberon, which asks about
+  [unsaved files](code-editor.md#leaving-unsaved-files). If the window is minimized, it comes back first.
+- **Quit** in the Dock's menu, a logout and a shutdown do not go through this menu. macOS asks the terminal if it can end,
+  and wants the answer at once. So `useUnsavedSignal` (`src/app/use-unsaved-signal.ts`) tells the terminal whenever there
+  start or stop to be unsaved files, with the variable `oberon_unsaved` (`OSC 1337`, `SetUserVar`). Without unsaved files,
+  the app ends at once. Otherwise the patch says no, shows the window and sends Cmd+Q, so that Oberon asks. A logout or shutdown
+  then stops, as with other Mac apps, and has to be started again.
+- The red button of the window goes the same way (`close_requested` in the patch).
+- If Oberon hangs while there are unsaved files, it cannot answer. Only **Force Quit** ends it then.
+- Only the app's own terminal on macOS gets the variable. On Windows and Linux, the close button of the window ends Oberon without a question.
+- Cmd+C, Cmd+V and the other keys do not need a menu. They come from `wezterm.lua`.
+- **New Window** is gone from the Dock's menu. A file that is opened with Oberon no longer starts a tab of the terminal.
+
+WezTerm has no menus on Windows and Linux. Its tab bar and its own shortcuts are off in `wezterm.lua` on all platforms.
+
+## Building the patched terminal
+
+**Run `bun run build:terminal` once before `bun run build`, and again after changing a patch.** It
 builds the terminal for every platform, or only for the named ones: `macos-arm64`,
 `linux-arm64`, `linux-x64` and `windows`. What is already built is skipped. `bun run build` then uses
 the results. For a missing one, it prints a warning and uses the original WezTerm, whose pointer is
-always an arrow.
+always an arrow, and which has its own menus on macOS.
 
 It needs a Mac with Xcode's command line tools, and Apple silicon for Linux and Windows. Everything
 goes to `~/.cache/oberon-wezterm`, and nothing outside that folder changes. The folder needs about
@@ -142,10 +165,10 @@ goes to `~/.cache/oberon-wezterm`, and nothing outside that folder changes. The 
 
 | File | Job |
 |---|---|
-| `scripts/build-terminal.ts` | Gets WezTerm's source, applies the patch, and starts the builds that are missing |
+| `scripts/build-terminal.ts` | Gets WezTerm's source, applies the patches, and starts the builds that are missing |
 | `scripts/terminal-mac.ts` | Builds the macOS version on the Mac itself |
 | `scripts/terminal-vm.ts` | Starts a virtual machine with Ubuntu for the others, and stops it afterwards |
-| `scripts/patched-wezterm.ts` | Says where the results are. The folder's name comes from the patch |
+| `scripts/patched-wezterm.ts` | Lists the patches and says where the results are. The folder's name comes from the patches, and `mac-menu.patch` only counts for macOS |
 | `terminal/linux-vm.yaml` | The virtual machine, for [Lima](https://lima-vm.io), with its compilers |
 | `terminal/build-in-vm.sh` | Builds inside the virtual machine |
 
@@ -159,9 +182,10 @@ macOS draws a window in the style of the SDK its program was built with. With a 
 bar is transparent, so `scripts/mac-app.ts` marks the program as built with the SDK of WezTerm's own
 releases.
 
-To change the patch, edit the source in `~/.cache/oberon-wezterm/src`, run `git add -N .` there and
+To change a patch, edit the source in `~/.cache/oberon-wezterm/src`. Both patches are applied there, the one for the
+pointer first. Take the other one out while you work on one, with `git apply -R`, then run `git add -N .` and
 write the output of `git diff` to the patch file. Do this before the next `build:terminal`, which
-resets the source. Drop the patch once a WezTerm release supports `OSC 22`.
+resets the source. Drop `mouse-pointer.patch` once a WezTerm release supports `OSC 22`.
 
 ## Limits
 

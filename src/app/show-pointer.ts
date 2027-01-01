@@ -1,4 +1,5 @@
 import type { CliRenderer, MousePointerStyle } from "@opentui/core";
+import { writeBetweenFrames } from "./write-between-frames";
 
 /** iTerm2 only knows the names of the X11 pointers, which OpenTUI does not send. */
 const ITERM_NAMES: Partial<Record<MousePointerStyle, string>> = {
@@ -14,13 +15,10 @@ const waiting = new WeakMap<CliRenderer, string>();
 
 const sequence = (name: string) => `\x1b]22;${name}\x1b\\`;
 
-async function writeBetweenFrames(renderer: CliRenderer): Promise<void> {
-  // A sequence in the middle of a frame would break the frame.
-  do await renderer.idle();
-  while (!renderer.isDestroyed && renderer.getSchedulerState().isRendering);
+function takeWaiting(renderer: CliRenderer): string | undefined {
   const name = waiting.get(renderer);
   waiting.delete(renderer);
-  if (name !== undefined && !renderer.isDestroyed) process.stdout.write(sequence(name));
+  return name === undefined ? undefined : sequence(name);
 }
 
 export function showPointer(renderer: CliRenderer, style: MousePointerStyle): void {
@@ -31,7 +29,7 @@ export function showPointer(renderer: CliRenderer, style: MousePointerStyle): vo
   }
   const isWaiting = waiting.has(renderer);
   waiting.set(renderer, name);
-  if (!isWaiting) void writeBetweenFrames(renderer);
+  if (!isWaiting) void writeBetweenFrames(renderer, () => takeWaiting(renderer));
 }
 
 /** Gives iTerm2 its own pointer back. Call it when the renderer is closed. */

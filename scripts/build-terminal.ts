@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { $ } from "bun";
-import { macPlatforms, PATCH, patchedProgram, SOURCE, vmPlatforms, WORK_FOLDER } from "./patched-wezterm";
+import { macPlatforms, PATCHES, patchedProgram, SOURCE, vmPlatforms, WORK_FOLDER } from "./patched-wezterm";
 import { buildOnMac } from "./terminal-mac";
 import { buildInVm } from "./terminal-vm";
 import { VERSION } from "./wezterm";
@@ -12,7 +12,7 @@ async function patchSource(): Promise<void> {
   }
   await $`git reset -q --hard ${VERSION}`.cwd(SOURCE);
   await $`git clean -qfd`.cwd(SOURCE);
-  await $`git apply ${PATCH}`.cwd(SOURCE);
+  for (const patch of PATCHES) await $`git apply ${patch}`.cwd(SOURCE);
 }
 
 const names = Bun.argv.slice(2);

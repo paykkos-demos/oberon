@@ -160,7 +160,7 @@ drag there are no such moves, so the pointer stays as it was. A menu's click-cat
 pointer of its own, so nothing behind an open menu looks clickable.
 
 The pointer is set with the `OSC 22` sequence. Ghostty and kitty know the names OpenTUI sends. iTerm2
-only knows the older X11 names, so `src/app/show-pointer.ts` writes those itself. It waits for
+only knows the older X11 names, so `src/app/show-pointer.ts` writes those itself. `write-between-frames.ts` waits for
 `renderer.idle()`, because a sequence in the middle of a frame would break the frame. The
 [bundled terminal](standalone-apps.md#the-mouse-pointer) is patched to know both.
 
@@ -343,6 +343,7 @@ Cmd+W on macOS, Ctrl+W elsewhere, File → Exit, `SIGINT` and `SIGTERM` all call
 `renderer.closed`, so the terminal is restored. Ctrl+C is not a quit key
 (`exitOnCtrlC: false`).
 
+- In the macOS app, the red button of the window, **Quit** in the Dock, a logout and a shutdown ask too. See [The menu bar of macOS](standalone-apps.md#the-menu-bar-of-macos).
 - `SIGHUP` calls `shutdown` at once. It means that the window or tab of the terminal was closed, so nobody can answer a question and
   **unsaved changes are lost**.
 - By default, OpenTUI ends the renderer at all these signals itself. `exitSignals` leaves out `SIGINT` and `SIGTERM`, so that the question
