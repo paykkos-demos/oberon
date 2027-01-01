@@ -24,9 +24,11 @@ export function ConnectionView(props: ConnectionViewProps) {
 
   return (
     <box flexDirection="column" flexGrow={1} minHeight={0} paddingX={1} gap={1} overflow="hidden">
-      <text fg={palette.textDim} wrapMode="word" flexShrink={0} selectable={false}>
-        {INFO}
-      </text>
+      {status === "disconnected" && (
+        <text fg={palette.textDim} wrapMode="word" flexShrink={0} selectable={false}>
+          {INFO}
+        </text>
+      )}
       {status === "connected" && (
         <text fg={palette.gitAdded} wrapMode="word" flexShrink={0} selectable={false}>
           Connected to opencode

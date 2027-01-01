@@ -172,6 +172,22 @@ describe("agent mode", () => {
     expect(attempts).toHaveLength(2);
   });
 
+  it("only explains what is needed while there is no connection", async () => {
+    const info = "has to be installed";
+    await clickTab(3);
+    expect(tab().join(" ")).toContain(info);
+    act(() => useAgentStore.setState({ status: "connecting" }));
+    await settle();
+    expect(tab().join(" ")).not.toContain(info);
+    connected(2);
+    await settle();
+    expect(tab().join(" ")).toContain("Connected to opencode");
+    expect(tab().join(" ")).not.toContain(info);
+    act(() => useAgentStore.setState({ status: "disconnected", error: "opencode has stopped.", models: [] }));
+    await settle();
+    expect(tab().join(" ")).toContain(info);
+  });
+
   it("asks for a provider if there are no models", async () => {
     await clickTab(3);
     connected(0);
