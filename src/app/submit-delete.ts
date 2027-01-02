@@ -4,7 +4,7 @@ import { useDeleteStore } from "../file-tree/delete-store";
 import { moveToTrash, trashName } from "../file-tree/trash";
 import { useTreeStore } from "../file-tree/tree-store";
 
-const exists = (file: string) => {
+export const exists = (file: string) => {
   try {
     return fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
   } catch {

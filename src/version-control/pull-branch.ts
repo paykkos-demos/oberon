@@ -3,8 +3,8 @@ import { reasonText } from "./git-status";
 import type { Branch } from "./read-branches";
 import { runGit, runGitAlone } from "./run-git";
 
-/** Whether there is a remote branch to pull from. */
-export const canPull = ({ isCurrent, upstream, state }: Branch) => isCurrent && upstream !== null && state !== "gone";
+/** Whether the last fetch found something to pull into the current branch. */
+export const canPull = ({ isCurrent, state }: Branch) => isCurrent && state !== null && state !== "gone" && state.behind > 0;
 
 export type PullResult = { problem: string } | { hasNews: boolean };
 

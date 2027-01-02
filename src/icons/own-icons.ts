@@ -13,6 +13,10 @@ export const ownIcons: Partial<Record<string, string>> = {
   fetch: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M28.7 20.6A14 14 0 1 1 23.2 5.5L26.3 1.2L29.9 17.2L17.1 14.3L20.1 10.0A8.6 8.6 0 1 0 23.5 19.2z"/></svg>`,
   push: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 1L30.5 16H22v15H10V16H1.5z"/></svg>`,
   pull: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 31L1.5 16H10V1h12v15h8.5z"/></svg>`,
+  // For the list of changed files.
+  add: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M13 3h6v10h10v6H19v10h-6V19H3v-6h10z"/></svg>`,
+  unstage: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M3 13h26v6H3z"/></svg>`,
+  revert: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M12 1.5L1.5 11L12 20.5V14H20A5 5 0 0 1 20 24H8V30H20A11 11 0 0 0 20 8H12z"/></svg>`,
   close: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M8.5 4L16 11.5L23.5 4L28 8.5L20.5 16L28 23.5L23.5 28L16 20.5L8.5 28L4 23.5L11.5 16L4 8.5z"/></svg>`,
   unsaved: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/></svg>`,
   // The arrows before everything that opens and closes.

@@ -198,7 +198,7 @@ describe("deleteBranch", () => {
 describe("pullBranch", () => {
   const pull = async () => {
     const branches = await read();
-    return pullBranch(repo.root, branches.find(canPull)!, branches, new AbortController().signal);
+    return pullBranch(repo.root, branches.find(({ isCurrent }) => isCurrent)!, branches, new AbortController().signal);
   };
   const pushFromOther = (name: string, text: string) => {
     fs.writeFileSync(path.join(repo.other, name), text);
@@ -236,7 +236,10 @@ describe("pullBranch", () => {
     expect(text("shared.ts")).toBe("mine");
   });
 
-  it("is only possible for the current branch with a remote one", async () => {
+  it("is only offered for the current branch, and only if there is something to pull", async () => {
+    expect((await read()).filter(canPull)).toEqual([]);
+    pushFromOther("shared.ts", "theirs");
+    repo.git("fetch", "-q");
     expect((await read()).filter(canPull).map(({ name }) => name)).toEqual(["main"]);
     repo.git("switch", "-q", "feat/local");
     expect((await read()).filter(canPull)).toEqual([]);

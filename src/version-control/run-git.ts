@@ -17,21 +17,24 @@ export const runGit = (args: readonly string[], cwd: string, signal?: AbortSigna
 
 /**
  * For commands that can ask for a password, or run scripts of the user. They cannot reach the terminal, where a question
- * would go across the screen of Oberon, so git fails instead. They also go on if Oberon quits.
+ * would go across the screen of Oberon, so git fails instead. They also go on if Oberon quits. `input` is what git reads from its input.
  */
-export const runGitAlone = (args: readonly string[], cwd: string, signal?: AbortSignal) =>
+export const runGitAlone = (args: readonly string[], cwd: string, signal?: AbortSignal, input?: string) =>
   // On Windows, git would get a window of its own.
-  start(args, { cwd, signal, detached: process.platform !== "win32" });
+  start(args, { cwd, signal, detached: process.platform !== "win32" }, Infinity, input);
 
-function start(args: readonly string[], options: Pick<SpawnOptions, "cwd" | "signal" | "detached">, maxLength = Infinity): Promise<GitOutput> {
+function start(args: readonly string[], options: Pick<SpawnOptions, "cwd" | "signal" | "detached">, maxLength = Infinity, input?: string): Promise<GitOutput> {
   return new Promise((resolve) => {
     // Without the optional locks, this cannot get in the way of a git command the user runs.
     const git = spawn("git", ["--no-optional-locks", ...args], {
       ...options,
       // In English, because the text of an error tells what is wrong.
       env: { ...process.env, LC_ALL: "C", GIT_TERMINAL_PROMPT: "0" },
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: ["pipe", "pipe", "pipe"],
     });
+    // Without an `input`, it is empty. git can end without reading all of it.
+    git.stdin.on("error", () => {});
+    git.stdin.end(input);
     const result: GitOutput = { code: null, output: "", errors: "", problem: null, isCut: false };
     git.stdout.setEncoding("utf8");
     git.stdout.on("data", (text: string) => {

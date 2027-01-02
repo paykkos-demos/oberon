@@ -23,8 +23,14 @@ import { FileListModal } from "../editor/FileListModal";
 import { Modal } from "../shared/Modal";
 import { BranchPicker } from "../version-control/BranchPicker";
 import { DeleteBranchModal } from "../version-control/DeleteBranchModal";
+import { CommitModal } from "../version-control/CommitModal";
+import { useCommitStore } from "../version-control/commit-store";
 import { PushBranchModal } from "../version-control/PushBranchModal";
+import { RevertModal } from "../version-control/RevertModal";
+import { useRevertStore } from "../version-control/revert-store";
 import { useBranchPickerStore } from "../version-control/branch-picker-store";
+import { closeRevert, confirmRevert } from "./change-files";
+import { closeCommit, confirmCommit } from "./commit-changes";
 import { ConflictModal } from "./ConflictModal";
 import { closeBranchPicker, fetchIntoPicker, selectBranch, switchToSelected } from "./pick-branch";
 import { pullCurrent } from "./pull-current";
@@ -70,6 +76,8 @@ function useTopModal(): ReactNode {
   const described = useInfoStore((state) => state.target);
   const isDeletingBranch = useBranchPickerStore((state) => state.deletion !== null);
   const isPushAsked = useBranchPickerStore((state) => state.push !== null);
+  const isRevertAsked = useRevertStore((state) => state.changes.length > 0);
+  const isCommitAsked = useCommitStore((state) => state.isOpen);
   const isLeaving = useUnsavedStore((state) => state.question !== null);
   const isConflict = useConflictStore((state) => state.paths.length > 0);
   const root = useTreeStore((state) => state.root);
@@ -122,6 +130,8 @@ function useTopModal(): ReactNode {
   }
   if (isDeletingBranch) return <DeleteBranchModal onDelete={() => void confirmDeletion()} onClose={abortDeletion} />;
   if (isPushAsked) return <PushBranchModal onPush={() => void confirmPush()} onClose={abortPush} />;
+  if (isRevertAsked) return <RevertModal root={root} onRevert={() => void confirmRevert()} onClose={closeRevert} />;
+  if (isCommitAsked) return <CommitModal onCommit={() => void confirmCommit()} onClose={closeCommit} />;
   if (isConflict) return <ConflictModal root={root} />;
   // The last ones, so they come back with their text after another modal.
   if (isRenaming) return <RenameModal onRename={submitRename} />;

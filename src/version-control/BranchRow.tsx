@@ -23,14 +23,12 @@ const GONE = "!";
 
 const widest = (texts: string[]) => Math.max(0, ...texts.map((text) => Bun.stringWidth(text)));
 const isGone = ({ isRemote, state }: Branch) => !isRemote && state === "gone";
-/** A branch that can be pulled always has the sign, because only a fetch finds out what is new. */
-const pullCount = (branch: Branch) => syncCounts(branch).pull ?? (canPull(branch) ? "" : null);
 
 /** The width of each column, so that they are in line in all rows. */
 export const branchColumns = (branches: readonly Branch[]): BranchColumns => ({
   name: widest(branches.map(({ name }) => name)),
   push: signsWidth(branches.map((branch) => (isGone(branch) ? "" : syncCounts(branch).push))),
-  pull: signsWidth(branches.map(pullCount)),
+  pull: signsWidth(branches.map((branch) => syncCounts(branch).pull)),
   age: widest(branches.map(({ lastCommit }) => ageText(lastCommit))),
 });
 
@@ -115,7 +113,7 @@ export function BranchRow(props: BranchRowProps) {
         {...sign}
         name="pull"
         icon="pull"
-        count={pullCount(branch)}
+        count={syncCounts(branch).pull}
         width={columns.pull}
         tooltip={`Pull from ${branch.upstream}`}
         onPress={canPull(branch) ? onPull : undefined}

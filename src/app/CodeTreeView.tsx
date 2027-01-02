@@ -24,6 +24,8 @@ import { useGitErrors } from "../version-control/use-git-errors";
 import { useGitStatus } from "../version-control/use-git-status";
 import { AgentArea } from "./AgentArea";
 import { AgentTab } from "./AgentTab";
+import { runChangeAction } from "./change-files";
+import { openCommit } from "./commit-changes";
 import { EditorArea } from "./EditorArea";
 import { useFocusStore } from "./focus-store";
 import { fitNavigationWidth } from "../shared/layout";
@@ -125,6 +127,8 @@ export function CodeTreeView() {
                 onRowClick={(key, modifiers) => handleChangeClick(key, modifiers, order)}
                 onPeek={(row) => editor.peekChanges(sourceOf(row))}
                 onOpen={(row) => editor.openChanges(sourceOf(row))}
+                onAction={runChangeAction}
+                onCommit={git.branch === null ? undefined : () => void openCommit()}
                 onEmptyClick={handleEmptyChangeClick}
                 onSelect={() => setFocus("navigation")}
               />

@@ -39,7 +39,7 @@ are single-colored: `rasterize.ts` replaces the colors of the SVG with the one i
 
 ### Icons on buttons
 
-`ButtonIcon` draws the icons in rows and on buttons that are one row high: fetch, push and pull in the [branch picker](version-control.md#branch-picker), the × and ● of the tabs in the code editor, and the arrows of everything that
+`ButtonIcon` draws the icons in rows and on buttons that are one row high: fetch, push and pull in the [branch picker](version-control.md#branch-picker), +, − and ↶ in the [list of changed files](version-control.md#adding-and-reverting), the × and ● of the tabs in the code editor, and the arrows of everything that
 opens and closes, such as folders, groups, search results and blocks of code. A terminal draws every character in one size, and most of them leave much of the row empty. These icons in
 `own-icons.ts` fill their canvas, and the picture has the exact shape of two cells.
 

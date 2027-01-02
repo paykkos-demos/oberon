@@ -122,10 +122,30 @@ Each row shows the file, its folder and a letter:
 | ! | Merge conflict |
 
 Click a file to see its changes in a [peek tab](#peek-tabs). Double-click it, or press Enter, to open them in a tab that stays. Cmd, Ctrl and Shift select several files
-as in the [file tree](#file-tree). There are no other actions for them yet.
+as in the [file tree](#file-tree).
 
 A file that was changed again after it was staged is in both groups. Names that do not fit are
 shortened in the middle.
+
+### Add and revert
+
+Each file has buttons at the end of its row. Those of a group do the same with all its files.
+
+| Button | Result |
+|---|---|
+| + | Adds the changes to **Staged**, for the next commit. For a file with a merge conflict, this means that it is solved |
+| − | Takes them out of **Staged** again. The file itself stays as it is |
+| ↶ | Undoes the changes that are not staged. A window asks first, because they are lost for good. New files go to the trash |
+
+Files with text that is not saved cannot be reverted. Save or undo it first.
+
+### Commit
+
+Press **Commit** below the list to commit everything in **Staged**. A window asks for the message. Enter starts a new line, and Shift+Enter commits. Not every terminal can tell Shift+Enter
+apart; Tab leads to the button everywhere. Click **Message** to close or open the text. If you abort, it is still there the next time.
+
+Tick **Amend the last commit** to replace that commit, for example to change its message or to add a forgotten file. If it is pushed already, a warning appears: the branch could then only be
+pushed with force, which Oberon never does.
 
 ### Changes of a file
 
@@ -170,8 +190,8 @@ a terminal.
 The **↑** is a button that pushes the branch, also one that is not the current branch. A window asks first. The branch goes to a remote branch of the same name, which is created if there is none. If a branch shows
 both ↑ and ↓, pull first.
 
-The **↓** of the current branch is a button too. It is always there, because only a fetch shows whether there is something new. It fetches its remote branch and brings your files up to date. If you and somebody else both have new commits, nothing changes, and a window says so. Merge
-them in a terminal. A branch without a remote one has no such button.
+The **↓** of the current branch is a button that brings your files up to date. It only shows if there is something to pull, so fetch with **↻** first to see what is new. If you and somebody else both have new commits, nothing changes, and a window says so. Merge
+them in a terminal. Other branches show the ↓ only as a sign.
 
 The **×** before a name deletes the branch. A window asks first, and says how many commits would be lost because no other branch has them. Deleting a local branch keeps
 the remote one, and the other way round. A remote branch is gone for everybody. The current branch cannot be deleted.

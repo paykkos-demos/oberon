@@ -19,8 +19,8 @@ import { useChangeSelectionStore } from "../src/version-control/change-selection
 import { NO_SELECTION } from "../src/shared/list-selection";
 import { createTempProject } from "./utils/temp-project";
 
-/** The 24 rows of the window without the status bar and the frame. */
-const VISIBLE_ROWS = 21;
+/** The 24 rows of the window without the status bar, the frame and the button. */
+const VISIBLE_ROWS = 18;
 
 describe("ChangesView", () => {
   let project: string;
@@ -35,10 +35,10 @@ describe("ChangesView", () => {
     await setup.flush();
   };
   const width = () => useNavigationWidthStore.getState().navigationWidth;
-  /** The panel's content, without its frame, the tabs and the icons. */
+  /** The list in the panel, without the frame, the tabs, the icons and the button. */
   const view = () =>
-    setup.captureCharFrame().split("\n").slice(1, 22)
-      .map((line) => line.slice(9, width() - 1).replace(/[▀-▟]+/g, "").replace(/\s+/g, " ").trim())
+    setup.captureCharFrame().split("\n").slice(1, 1 + VISIBLE_ROWS)
+      .map((line) => line.slice(9, width() - 1).replace(/[▀-▟]+|[↶+−]/g, "").replace(/\s+/g, " ").trim())
       .filter((line) => line !== "");
   const waitFor = async (isReady: () => boolean) => {
     for (let i = 0; i < 40 && !isReady(); i++) {
@@ -197,7 +197,7 @@ describe("ChangesView", () => {
     await waitFor(() => view().length === 2);
     expect(view()[1]).toMatch(/^a\S*\.{3}\S*s U$/);
     expect(setup.captureCharFrame()).not.toContain("◀");
-    useNavigationWidthStore.setState({ navigationWidth: 70 });
+    useNavigationWidthStore.setState({ navigationWidth: 76 });
     await settle();
     expect(view()[1]).toBe("a-name-that-is-much-too-long.test.ts alpha/inner U");
   });
