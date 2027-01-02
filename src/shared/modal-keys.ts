@@ -49,6 +49,7 @@ export function handleModalKey(modal: ModalFocus, key: KeyEvent): boolean {
   }
   if (key.name === "escape") return press(stops.find(({ isCancel }) => isCancel));
   if (stop?.onKey?.(key)) return true;
+  if (stop?.isMultiline && ENTER.includes(key.name) && !key.shift) return false;
   // While the focused button is disabled, Enter does nothing.
   if (ENTER.includes(key.name)) return press(stop && !stop.press ? stops.find(({ isDefault }) => isDefault) : stop);
   if (stop?.fieldId !== undefined) return false;

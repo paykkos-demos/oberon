@@ -8,7 +8,7 @@ export interface FileChangeRow {
 }
 
 export type ChangeRow =
-  | { key: string; group: ChangeGroupId; label: string; count: number; open: boolean }
+  | { key: string; group: ChangeGroupId; label: string; changes: readonly FileChange[]; open: boolean }
   | FileChangeRow;
 
 const GROUPS: ReadonlyArray<{ id: ChangeGroupId; label: string }> = [
@@ -26,7 +26,7 @@ export function changeRows(status: GitStatus, collapsed: ReadonlySet<ChangeGroup
     if (changes.length === 0) return [];
     const open = !collapsed.has(id);
     return [
-      { key: id, group: id, label, count: changes.length, open },
+      { key: id, group: id, label, changes, open },
       ...(open ? changes.map((change) => ({ key: `${id}:${change.path}`, inGroup: id, change })) : []),
     ];
   });

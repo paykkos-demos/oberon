@@ -20,6 +20,10 @@ This folder also has the [branch picker](#branch-picker), which opens from the s
 | `change-looks.ts` | The letter and color of each kind of change |
 | `change-of-file.ts` | Finds the change of a file, or the most important one in a folder, for the [tabs of the code editor](code-editor.md#marks-on-a-tab) and the [file tree](file-tree.md#git-changes) |
 | `ChangesView.tsx`, `GroupRow.tsx`, `FileRow.tsx` | The view and its two kinds of rows |
+| `ChangeButtons.tsx`, `change-actions.ts` | The buttons of files and groups, and the git commands behind them |
+| `RevertModal.tsx`, `revert-store.ts` | The question before changes are reverted |
+| `CommitButton.tsx`, `CommitModal.tsx`, `MessageField.tsx` | The button below the list, and the window with the message |
+| `commit.ts`, `commit-store.ts`, `commit-text.ts` | Commits what is staged, the message that is typed, and the texts of the window |
 | `branch-picker-store.ts` | The open branch picker: its branches, the selected one, and what it is doing |
 | `BranchPicker.tsx`, `BranchList.tsx`, `BranchRow.tsx` | The branch picker, one of its two lists, and a row |
 | `read-branches.ts`, `branch-text.ts` | Reads the branches, and turns them into signs, ages and details |
@@ -59,7 +63,7 @@ once on the tab. New files and conflicts are in "Changes".
 
 - There is no sideways scrolling. A row that is too narrow shortens the folder first, and then the
   name, both in the middle.
-- A press on a group row toggles it.
+- A press on a group row toggles it, except on its buttons.
 - File rows are selected as in the file tree, see [Selection](architecture.md#selection). Group rows
   cannot be selected, and a range can span both groups. A row is known by its group and path, so a
   file that is staged is no longer selected. A selected row keeps its color under the pointer.
@@ -68,6 +72,37 @@ once on the tab. New files and conflicts are in "Changes".
 - Only the rows near the visible part are mounted (`src/shared/use-visible-rows.ts`), with empty boxes in place of the others. A
   repository can have thousands of new files, and a row for each would freeze the app. This only
   works because every row is one cell high.
+
+### Adding and reverting
+
+Each file and each group has buttons at the end of its row: ↶ and + in "Changes", and − in "Staged". A group's buttons stand for all its files, also while it is closed.
+`src/app/change-files.ts` runs them. The list follows by itself, and a failure is shown in a modal.
+
+- `targetsOf` decides what is possible. Files with a merge conflict cannot be reverted, and the + of the group leaves them out, because adding one means that its conflict is solved.
+  Other repositories inside the folder cannot be reverted either. A button without any file leaves its place empty, so that all of them are in line.
+- Only changes that are not staged can be reverted. Staged ones have to be taken out first, so that one click never loses both.
+- A revert asks first, with **Abort** preselected. `git restore` brings back the staged version, or else the one of the last commit, and nothing can bring back what was lost. Files that
+  git does not know go to the trash of the system.
+- `confirmRevert` reads the status again, and leaves out every file whose kind of change is not the one the user was asked about.
+- Files with unsaved text in a tab are not reverted. A modal names them.
+- git gets the files through its input, because there can be more than fit into its arguments, and as `:(top,literal)`, because `[id].ts` would stand for other files too.
+- Adding and taking out run one after the other, since git locks the repository for each.
+- A button reacts on release, but only if it was pressed too. The list draws the tooltips (`row-tooltip.ts`), because its scrolling part would cut them off.
+
+### Committing
+
+**Commit** below the list opens a [modal](architecture.md#modals), also if nothing is staged, because the last commit can be amended then. `src/app/commit-changes.ts` connects it.
+
+- `readCommitInfo` reads what the commit would do when the window opens. The button in it is disabled while there are conflicts, no message, or nothing to commit, and the window says why.
+- The message is a text of any length, in the same text element as the code editor. Enter starts a new line, so the stop is `isMultiline` and Shift+Enter commits. `FoldRow` closes it; its first line
+  stays in the title.
+- **Amend the last commit** puts the message of that commit into an empty field, and takes it out again. A text that was typed always stays. If the last commit is on a remote, the
+  window warns, because Oberon never pushes with force.
+- During a merge, the message that git suggests is filled in, and nothing has to be staged. git cannot amend then, so the checkbox is not there.
+- A message that was not used stays for the next time, until another folder is opened.
+- git gets the message through its input. `--cleanup=whitespace` keeps lines that start with #. Hooks run as usual. What they say when they refuse is shown in the window, which
+  stays open. **Abort** also stops a hook that takes too long.
+- Afterwards, `reloadTabs` reads the open files again, because a hook can have changed them.
 
 ## Branch picker
 
@@ -97,8 +132,8 @@ they read as a pair. `syncCounts` has the numbers.
 
 ### Pulling
 
-The row of the current branch is gray: it can be neither switched to nor deleted. It can still be selected, so that the keyboard reaches its buttons. If the branch has a
-remote one, its ↓ is a button, also if nothing is known to pull, because only a fetch finds that out. `src/app/pull-current.ts` runs it.
+The row of the current branch is gray: it can be neither switched to nor deleted. It can still be selected, so that the keyboard reaches its buttons. If the last
+fetch found something to pull, its ↓ is a button. Otherwise it has none, so that the sign never claims that something is new. `src/app/pull-current.ts` runs it.
 
 - `pullBranch` fetches the remote, then runs `git merge --ff-only`, and not `git pull`, which depends on the settings of the user and can leave conflicts behind that Oberon
   cannot solve. If both sides have commits, a modal says so. `--no-overwrite-ignore` protects ignored files, as for a switch.

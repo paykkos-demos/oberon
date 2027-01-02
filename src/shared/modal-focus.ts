@@ -11,6 +11,8 @@ interface StopOptions {
   startsFocused?: boolean;
   /** The id of its text element, which gets the keys. */
   fieldId?: string;
+  /** Whether Enter is for the text. Shift+Enter presses the default button then. */
+  isMultiline?: boolean;
   /** What Enter and Space do. */
   press?: () => void;
   /** For keys of its own. Returns whether it used the key. */
@@ -52,7 +54,7 @@ export function useModalStop(name: string, options: StopOptions) {
   const modal = useContext(ModalFocusContext);
   const ref = useRef<BoxRenderable | null>(null);
   const optionsRef = useRef(options);
-  const { disabled, isDefault, isCancel, startsFocused, fieldId } = options;
+  const { disabled, isDefault, isCancel, startsFocused, fieldId, isMultiline } = options;
   const canPress = options.press !== undefined;
 
   useLayoutEffect(() => {
@@ -65,13 +67,14 @@ export function useModalStop(name: string, options: StopOptions) {
       isCancel,
       startsFocused,
       fieldId,
+      isMultiline,
       box: ref,
       press: canPress ? () => optionsRef.current.press?.() : undefined,
       onKey: (key) => optionsRef.current.onKey?.(key) ?? false,
     };
     modal.setState(({ stops }) => ({ stops: new Map(stops).set(name, stop) }));
     return () => modal.setState(({ stops }) => ({ stops: new Map([...stops].filter(([, each]) => each !== stop)) }));
-  }, [modal, name, disabled, isDefault, isCancel, startsFocused, fieldId, canPress]);
+  }, [modal, name, disabled, isDefault, isCancel, startsFocused, fieldId, isMultiline, canPress]);
 
   const focused = useStore(modal, (state) => focusedStop(state)?.box === ref);
   return { ref, focused, focus: () => modal.setState({ chosen: name }) };

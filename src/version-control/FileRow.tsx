@@ -4,11 +4,14 @@ import { iconSourceForFile } from "../icons";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
 import { CHANGE_LOOKS } from "./change-looks";
+import { ChangeButtons, type ChangeButtonsProps } from "./ChangeButtons";
+import type { ChangeGroupId } from "./change-groups-store";
 import type { FileChange } from "./parse-status";
 
 const INDENT = 2;
 
-interface FileRowProps {
+interface FileRowProps extends ChangeButtonsProps {
+  group: ChangeGroupId;
   change: FileChange;
   background: string;
   selected: boolean;
@@ -16,7 +19,7 @@ interface FileRowProps {
   onClick: (event: MouseEvent) => void;
 }
 
-export function FileRow({ change, background, selected, cursor, onClick }: FileRowProps) {
+export function FileRow({ group, change, background, selected, cursor, onClick, ...buttons }: FileRowProps) {
   useRepaintToken();
   const [hovered, setHovered] = useState(false);
   const { letter, color } = CHANGE_LOOKS[change.kind];
@@ -62,6 +65,7 @@ export function FileRow({ change, background, selected, cursor, onClick }: FileR
       <text fg={color} flexShrink={0} selectable={false}>
         {letter}
       </text>
+      <ChangeButtons {...buttons} group={group} changes={[change]} background={surface} />
     </box>
   );
 }

@@ -428,23 +428,24 @@ describe("The branch picker", () => {
     expect([picker().push, picker().work]).toEqual([null, null]);
   });
 
-  it("pulls the current branch", async () => {
+  it("pulls the current branch, if there is something to pull", async () => {
+    const list = () => lines().slice(find("● main").y, find("× feat/local").y + 1).join("\n");
     await open();
     await run(() => editor().open(at("shared.ts")));
     fs.writeFileSync(path.join(repo.other, "shared.ts"), "pulled");
     repo.gitIn(repo.other, "commit", "-qam", "theirs");
     repo.gitIn(repo.other, "push", "-q");
+    expect(list()).not.toContain("↓");
+    await click("↻");
+    await waitFor(() => picker().done === "Fetched");
+    expect(list()).toContain("↓ 1");
     if (process.env.SHOW_FRAMES) console.log(frame());
-    await click(" ↓  ");
-    await waitFor(() => picker().work === null && picker().done !== null);
-    expect([picker().isOpen, picker().done, error()]).toEqual([true, "Pulled", null]);
-    expect(editor().tabs[0].content).toBe("pulled");
     // With the keyboard.
-    await press(DOWN, TAB);
-    expect(colorsAt({ x: find(" ↓  ").x + 1, y: find(" ↓  ").y })[0]).toBe(palette.highlight);
-    await press(ENTER);
-    await waitFor(() => picker().done === "Nothing new to pull");
+    const url = repo.git("remote", "get-url", "origin");
     repo.git("remote", "set-url", "origin", "/nowhere");
+    await select("● main");
+    await press(TAB);
+    expect(colorsAt(find("↓ 1"))[0]).toBe(palette.highlight);
     await press(ENTER);
     await waitFor(() => error() !== null);
     expect(frame()).toContain("pull failed");
@@ -453,7 +454,13 @@ describe("The branch picker", () => {
     await click("OK");
     await press(DOWN);
     expect(picker().selected).toBe("refs/heads/feat/local");
-  });
+    repo.git("remote", "set-url", "origin", url);
+    await click("↓ 1");
+    await waitFor(() => picker().work === null && picker().done !== null);
+    expect([picker().isOpen, picker().done, error()]).toEqual([true, "Pulled", null]);
+    expect(editor().tabs[0].content).toBe("pulled");
+    expect(list()).not.toContain("↓");
+  }, 10_000);
 
   it("fetches new branches, and says so if that fails", async () => {
     repo.gitIn(repo.other, "switch", "-qc", "feat/new");
