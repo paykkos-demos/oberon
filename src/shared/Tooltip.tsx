@@ -5,12 +5,13 @@ const FRAME_WIDTH = 4;
 
 interface TooltipProps {
   text: string;
-  /** The place of the upper left corner inside the parent. */
+  /** The place inside the parent, from its left or its right side. */
   top: number;
-  left: number;
+  left?: number;
+  right?: number;
 }
 
-export function Tooltip({ text, top, left }: TooltipProps) {
+export function Tooltip({ text, top, left, right }: TooltipProps) {
   const overlayRef = useOverlay();
 
   return (
@@ -19,6 +20,7 @@ export function Tooltip({ text, top, left }: TooltipProps) {
       position="absolute"
       top={top}
       left={left}
+      right={right}
       // Without a width it is squeezed into its parent.
       width={Bun.stringWidth(text) + FRAME_WIDTH}
       border

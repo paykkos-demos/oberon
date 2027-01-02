@@ -15,14 +15,14 @@ const brightnessOf = ({ overlays }: OverlayState) => (overlays.length > 0 ? BACK
 export const getBrightness = () => brightnessOf(useOverlayStore.getState());
 export const useBrightness = () => useOverlayStore(brightnessOf);
 
-/** Dims the app for as long as the component is mounted, except for the box that gets the ref. */
-export function useOverlay() {
+/** Dims the app for as long as the component is mounted, except for the box that gets the ref. That one is dimmed too while it `isCovered` by another. */
+export function useOverlay(isCovered = false) {
   const ref = useRef<BoxRenderable>(null);
   useLayoutEffect(() => {
     const box = ref.current;
-    if (!box) return;
+    if (!box || isCovered) return;
     useOverlayStore.setState(({ overlays }) => ({ overlays: [...overlays, box] }));
     return () => useOverlayStore.setState(({ overlays }) => ({ overlays: overlays.filter((each) => each !== box) }));
-  }, []);
+  }, [isCovered]);
   return ref;
 }

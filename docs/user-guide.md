@@ -151,6 +151,28 @@ checked out. It changes when you switch branches in another program. If the open
 after the path of the folder.
 If git itself fails, for example because it is not installed, a window shows the reason.
 
+### Switch branches
+
+Click the branch to open a window with all local and remote branches. The current one has a **●**. Behind each name is the age of its last commit, and these signs:
+
+| Sign | Meaning |
+|---|---|
+| ↑ | Never pushed. With a number: so many commits are not pushed |
+| ↓ | So many commits are not pulled |
+| ! | The remote branch was deleted |
+
+Click a branch for its details. **Switch** goes to it, and **Abort** closes the window. For a remote branch, Oberon creates the local one.
+Open tabs, the file tree and the search follow. Tabs of files that the branch does not have close, and the undo history of changed files ends.
+
+The **↻** at the top right fetches the newest state of all remotes. It changes none of your files. Oberon cannot ask for a password, so if git needs one, fetch once in
+a terminal.
+
+The **×** before a name deletes the branch. A window asks first, and says how many commits would be lost because no other branch has them. Deleting a local branch keeps
+the remote one, and the other way round. A remote branch is gone for everybody. The current branch cannot be deleted.
+
+While a switch is not possible, the button is disabled, and the reason is above it. If files are in the way, click the row with their names to see all of them. The most common ones are files that are not saved, and changes that are not committed.
+Commit or stash those first, and the button works. If git still refuses, a window says why, and nothing changes. New files that git does not know yet only matter if the other branch has a file in the same place.
+
 ## Zoom
 
 In the standalone apps, these keys change the size of everything in the window:

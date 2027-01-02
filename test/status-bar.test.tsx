@@ -8,11 +8,13 @@ import { createRoot } from "@opentui/react";
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
 import { CodeTreeView } from "../src/app/CodeTreeView";
 import { useFocusStore } from "../src/app/focus-store";
+import { closeBranchPicker } from "../src/app/pick-branch";
 import { StatusBar } from "../src/app/StatusBar";
 import { shortPath } from "../src/shared/short-path";
 import { useTreeStore } from "../src/file-tree/tree-store";
 import { App } from "../src/app/App";
 import { useViewStore } from "../src/app/view-store";
+import { useBranchPickerStore } from "../src/version-control/branch-picker-store";
 import { GIT_ERROR_DELAY_MS } from "../src/version-control/use-git-errors";
 import { fakeCommands } from "./utils/fake-commands";
 import { createTempProject } from "./utils/temp-project";
@@ -73,10 +75,10 @@ describe("StatusBar", () => {
 
   it("stays empty until git has answered", async () => {
     const firstRow = () => setup.captureCharFrame().split("\n")[0].trim();
-    act(() => root.render(<StatusBar branch={null} folder="/work" error={null} isRead={false} />));
+    act(() => root.render(<StatusBar branch={null} folder="/work" error={null} isRead={false} onBranch={() => {}} />));
     await setup.flush();
     expect(firstRow()).toBe("");
-    act(() => root.render(<StatusBar branch={null} folder="/work" error={null} isRead />));
+    act(() => root.render(<StatusBar branch={null} folder="/work" error={null} isRead onBranch={() => {}} />));
     await setup.flush();
     expect(firstRow()).toBe("/work no git repository");
   });
@@ -120,5 +122,7 @@ describe("StatusBar", () => {
     await setup.mockMouse.click(6, 19);
     await setup.flush();
     expect(useFocusStore.getState().focused).toBe("editor");
+    expect(useBranchPickerStore.getState().isOpen).toBe(true);
+    act(closeBranchPicker);
   });
 });

@@ -11,10 +11,13 @@ export const NO_REPOSITORY: GitResult = { branch: null, staged: [], unstaged: []
 
 const MAX_ERROR_LENGTH = 300;
 
-function failed(message: string): GitResult {
+/** The reason that git gave, short enough for a modal. */
+export function reasonText(message: string): string {
   const text = message.trim() || "It gave no reason.";
-  return { ...NO_REPOSITORY, error: text.length > MAX_ERROR_LENGTH ? `${text.slice(0, MAX_ERROR_LENGTH)}…` : text };
+  return text.length > MAX_ERROR_LENGTH ? `${text.slice(0, MAX_ERROR_LENGTH)}…` : text;
 }
+
+const failed = (message: string): GitResult => ({ ...NO_REPOSITORY, error: reasonText(message) });
 
 export async function readGitStatus(root: string, signal?: AbortSignal): Promise<GitResult> {
   const args = ["status", "--porcelain=v2", "--branch", "--untracked-files=all", "-z"];
