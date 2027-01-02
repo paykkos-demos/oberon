@@ -27,6 +27,8 @@ export interface TreeState {
   remove: (items: readonly string[], remove: () => Promise<void>) => Promise<void>;
   /** Opens a folder for good, if it is closed, and reads it again without waiting for its watcher. */
   openAndRead: (dir: string) => void;
+  /** Reads everything again after many changes at once, and forgets the folders that are gone. */
+  refresh: () => void;
   /** Leaves the folders opened for the peek tab open for good. */
   keepPeekFolders: () => void;
 }
@@ -142,6 +144,17 @@ export const useTreeStore = create<TreeState>((set) => {
       for (const folder of [...peekFolders]) if (isInside(dir, folder)) peekFolders.delete(folder);
       openPaths.add(dir);
       load(dir);
+      loadAndWatchOpenFolders();
+      set(snapshot());
+    },
+    refresh: () => {
+      for (const dir of [...openPaths].filter((each) => each !== root && !fs.existsSync(each))) {
+        openPaths.delete(dir);
+        peekFolders.delete(dir);
+      }
+      // A folder that was deleted and created again needs a new watcher.
+      watchers.watchOnly(new Set());
+      contents.clear();
       loadAndWatchOpenFolders();
       set(snapshot());
     },

@@ -1,9 +1,7 @@
-import path from "node:path";
 import type { ButtonProps } from "../shared/Button";
 import { Modal } from "../shared/Modal";
-import { isInside } from "../shared/moved-path";
 import { PathList } from "../shared/PathList";
-import { inOneLine, shortPath } from "../shared/short-path";
+import { listedPath } from "../shared/short-path";
 import { palette } from "../shared/theme";
 
 interface FileListModalProps {
@@ -18,7 +16,7 @@ interface FileListModalProps {
 
 /** Asks something about files, and lists all of them. */
 export function FileListModal({ label, text, paths, root, error = null, buttons }: FileListModalProps) {
-  const rows = paths.map((file) => inOneLine(isInside(file, root) ? path.relative(root, file) : shortPath(file)));
+  const rows = paths.map((file) => listedPath(file, root));
   return (
     <Modal label={label} buttons={buttons}>
       <text fg={palette.textDim} wrapMode="word" flexShrink={0} selectable={false}>

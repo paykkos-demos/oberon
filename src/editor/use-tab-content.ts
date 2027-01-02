@@ -27,26 +27,30 @@ export function useTabContent(options: TabContentOptions): void {
   const savePosition = useCallback(() => {
     const path = loadedPathRef.current;
     const textarea = textareaRef.current;
-    if (path === null || !textarea) return;
+    if (path === null || !textarea) return null;
     const { offsetX, offsetY } = textarea.editorView.getViewport();
     const { row, col } = textarea.logicalCursor;
-    latest.current.onScrollOffset(path, { x: offsetX, y: offsetY });
-    latest.current.onCaret(path, { row, col });
+    const position = { scroll: { x: offsetX, y: offsetY }, caret: { row, col } };
+    latest.current.onScrollOffset(path, position.scroll);
+    latest.current.onCaret(path, position.caret);
+    return position;
   }, [latest, loadedPathRef, textareaRef]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     const isSameTab = activeId !== undefined && activeId === loadedIdRef.current;
+    // The file was read again, such as after a switch to another branch.
+    const isReload = activePath !== null && activePath === loadedPathRef.current && activeId !== loadedIdRef.current;
     loadedIdRef.current = activeId;
-    if (activePath === loadedPathRef.current) return;
+    if (activePath === loadedPathRef.current && !isReload) return;
     if (isSameTab) {
       // Only the file was renamed, so the text, the caret and the view are already right.
       loadedPathRef.current = activePath;
       return;
     }
 
-    savePosition();
+    const last = savePosition();
     textarea.releaseViewport();
     textarea.restoreFolds([]);
     textarea.editBuffer.setText(content);
@@ -55,12 +59,14 @@ export function useTabContent(options: TabContentOptions): void {
 
     const { carets, scrollOffsets, folds, paintLoaded } = latest.current;
     textarea.restoreFolds(folds[activePath] ?? []);
-    const caret = carets[activePath];
-    if (caret) textarea.setCursor(caret.row, caret.col);
-    const scroll = scrollOffsets[activePath];
+    // The props do not have the position yet that was just saved.
+    const caret = isReload ? last?.caret : carets[activePath];
+    // After a switch to another branch, the text can be shorter than before.
+    if (caret) textarea.setCursor(Math.min(caret.row, textarea.lineCount - 1), caret.col);
+    const scroll = isReload ? last?.scroll : scrollOffsets[activePath];
     if (scroll) textarea.restoreScroll(scroll.x, scroll.y);
     paintLoaded(activePath, content);
   }, [activeId, activePath, content, latest, loadedPathRef, savePosition, textareaRef]);
 
-  useEffect(() => savePosition, [savePosition]);
+  useEffect(() => () => void savePosition(), [savePosition]);
 }

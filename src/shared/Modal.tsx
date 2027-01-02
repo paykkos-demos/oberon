@@ -6,7 +6,7 @@ import { useModalStore } from "./modal-store";
 import { useOverlay } from "./overlay-store";
 import { palette } from "./theme";
 
-const MAX_WIDTH = 60;
+const DEFAULT_MAX_WIDTH = 60;
 const MARGIN = 2;
 
 interface ModalProps {
@@ -18,13 +18,17 @@ interface ModalProps {
   fieldId?: string;
   /** Leaves out the empty row at the top, for a content that has one itself. */
   startsAtTop?: boolean;
+  maxWidth?: number;
+  /** Whether another modal is above this one. */
+  isCovered?: boolean;
   /** The only way to close the modal. */
   buttons: ButtonProps[];
 }
 
 /** A question that has to be answered before anything else. A click outside or a key does not close it. */
-export function Modal({ label, text, children, fieldId, startsAtTop = false, buttons }: ModalProps) {
-  const overlayRef = useOverlay();
+export function Modal(props: ModalProps) {
+  const { label, text, children, fieldId, startsAtTop = false, maxWidth = DEFAULT_MAX_WIDTH, isCovered, buttons } = props;
+  const overlayRef = useOverlay(isCovered);
   const { width } = useAppArea();
 
   useLayoutEffect(() => {
@@ -57,7 +61,7 @@ export function Modal({ label, text, children, fieldId, startsAtTop = false, but
         titleAlignment="center"
         backgroundColor={palette.panel}
         flexDirection="column"
-        width={Math.min(MAX_WIDTH, width - 2 * MARGIN)}
+        width={Math.min(maxWidth, width - 2 * MARGIN)}
         maxHeight="100%"
         paddingX={2}
         paddingTop={startsAtTop ? 0 : 1}

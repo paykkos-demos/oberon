@@ -76,6 +76,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
 | `test/status-bar.test.tsx` | The branch below the panels |
+| `test/branches.test.ts` | Reading branches, fetching, everything that stands in the way of a switch, the switch, and deleting, in temporary repositories |
+| `test/branch-picker.test.tsx` | The branch picker in the whole app: lists, the disabled button and its reason, deleting, errors above it, and tabs and tree after a switch |
 | `test/file-tree.test.tsx` | Scrollbars, hover, sideways scrolling |
 | `test/tokenize.test.ts` | Markdown, JSX, HTML, XML, Vue, Svelte, Astro and MDX, and that tokens cover every line exactly |
 | `test/tag-names.test.tsx` | Which tags belong together, and highlighting them in the editor |

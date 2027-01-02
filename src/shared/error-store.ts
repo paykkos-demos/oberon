@@ -4,6 +4,8 @@ export interface AppError {
   /** What failed, as the title of the modal. */
   label: string;
   text: string;
+  /** The full paths of the files it is about. */
+  paths?: readonly string[];
 }
 
 interface ErrorState {

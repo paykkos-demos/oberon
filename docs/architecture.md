@@ -69,6 +69,7 @@ Hover, drags and timers stay local to the component.
 | `file-tree/info-store.ts` | The item whose details are shown, the details, and the sum of a folder so far |
 | `search/search-store.ts` | What is searched for, the undo history of each field, the active field, and which results are hidden |
 | `version-control/change-selection.ts` | The selection in the list of changed files |
+| `version-control/branch-picker-store.ts` | Whether the branch picker is open, its branches, the selected one, and what it is doing |
 | `version-control/change-groups-store.ts` | Which groups of changed files are collapsed |
 | `editor/editor-store.ts` | Open tabs with their text, the text on disk, the undo history, the zoom of a picture and the changes of a file, the active tab, the peek tab, scroll and caret per file, a position to jump to, and a text that undo or redo brought back |
 | `editor/unsaved-store.ts` | The files with unsaved changes that the user is asked about, and what comes after the answer |
@@ -141,7 +142,7 @@ the pointer and during a drag it takes `surfaceHover` and shows `↔` or `↕`.
 ## Status bar
 
 `StatusBar` is the row below both panels. It shows the branch from
-[`useGitStatus`](version-control.md#git-status). It is not a panel: a click on it does not change the
+[`useGitStatus`](version-control.md#git-status). A click on the branch opens the [branch picker](version-control.md#branch-picker). The bar is not a panel: a click on it does not change the
 focus. Outside a repository it shows the open folder and "no git repository" instead, or "git error" if git [failed](version-control.md#git-status). The path is shortened if it does not fit.
 Until git has answered (`isRead`), the bar is empty, so that the text does not flash when a folder opens.
 
@@ -174,9 +175,9 @@ rest is dimmed, but only its buttons close it. A disabled button does nothing. `
 - While `isModalOpen`, the key handlers drop all keys except the one that quits. Pasted text is dropped too.
 - A modal with a text field passes its `id` as `fieldId`. That field then gets the keys and pasted text, also undo and the clipboard, and
   has the context menu of texts. Enter and Escape still do not close the modal.
-- `Modals` in `src/app/` decides which one is shown, never more than one. It closes open menus, because a modal can come up at any time.
+- `Modals` in `src/app/` decides which one is shown, never more than one, except for the [branch picker](version-control.md#branch-picker): it stays below the others, and gets `isCovered`, which dims it too. `Modals` closes open menus, because a modal can come up at any time.
 - The question about [unsaved changes](code-editor.md#leaving-unsaved-files) goes before all others, because quitting works while another modal is open.
-- For an error that the user should know about, call `showError` of `src/shared/error-store.ts`. The modal has only an OK button.
+- For an error that the user should know about, call `showError` of `src/shared/error-store.ts`. The modal has only an OK button, and lists the files in `paths`.
 
 ## Dimming behind overlays
 

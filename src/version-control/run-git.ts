@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, type SpawnOptions } from "node:child_process";
 
 export interface GitOutput {
   /** Null if git did not run to its end. */
@@ -12,14 +12,24 @@ export interface GitOutput {
 }
 
 /** Runs git in a folder. The signal ends it. */
-export function runGit(args: readonly string[], cwd: string, signal?: AbortSignal, maxLength = Infinity): Promise<GitOutput> {
+export const runGit = (args: readonly string[], cwd: string, signal?: AbortSignal, maxLength = Infinity) =>
+  start(args, { cwd, signal }, maxLength);
+
+/**
+ * For commands that can ask for a password, or run scripts of the user. They cannot reach the terminal, where a question
+ * would go across the screen of Oberon, so git fails instead. They also go on if Oberon quits.
+ */
+export const runGitAlone = (args: readonly string[], cwd: string, signal?: AbortSignal) =>
+  // On Windows, git would get a window of its own.
+  start(args, { cwd, signal, detached: process.platform !== "win32" });
+
+function start(args: readonly string[], options: Pick<SpawnOptions, "cwd" | "signal" | "detached">, maxLength = Infinity): Promise<GitOutput> {
   return new Promise((resolve) => {
     // Without the optional locks, this cannot get in the way of a git command the user runs.
     const git = spawn("git", ["--no-optional-locks", ...args], {
-      cwd,
+      ...options,
       // In English, because the text of an error tells what is wrong.
-      env: { ...process.env, LC_ALL: "C" },
-      signal,
+      env: { ...process.env, LC_ALL: "C", GIT_TERMINAL_PROMPT: "0" },
       stdio: ["ignore", "pipe", "pipe"],
     });
     const result: GitOutput = { code: null, output: "", errors: "", problem: null, isCut: false };

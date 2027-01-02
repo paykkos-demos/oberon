@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useConversationStore } from "../agent/conversation-store";
 import { useModelMenuStore } from "../agent/model-menu-store";
 import { openPermission } from "../agent/open-requests";
@@ -19,15 +19,43 @@ import { RenameModal } from "../file-tree/RenameModal";
 import { useContextMenuStore } from "../menus/context-menu-store";
 import { useMenuBarStore } from "../menus/menu-bar-store";
 import { useErrorStore } from "../shared/error-store";
+import { FileListModal } from "../editor/FileListModal";
 import { Modal } from "../shared/Modal";
+import { BranchPicker } from "../version-control/BranchPicker";
+import { DeleteBranchModal } from "../version-control/DeleteBranchModal";
+import { useBranchPickerStore } from "../version-control/branch-picker-store";
 import { ConflictModal } from "./ConflictModal";
+import { closeBranchPicker, fetchIntoPicker, selectBranch, switchToSelected } from "./pick-branch";
+import { abortDeletion, askToDelete, confirmDeletion } from "./remove-branch";
 import { submitDelete } from "./submit-delete";
 import { submitNewItem } from "./submit-new-item";
 import { submitRename } from "./submit-rename";
 import { UnsavedModal } from "./UnsavedModal";
 
-/** The modal of the app, if one is needed. There is never more than one. */
+/** The modals of the app. There is never more than one, except for the branch picker, which stays below another one. */
 export function Modals() {
+  const isPicking = useBranchPickerStore((state) => state.isOpen);
+  const root = useTreeStore((state) => state.root);
+  const modal = useTopModal();
+  return (
+    <>
+      {isPicking && (
+        <BranchPicker
+          root={root}
+          isCovered={modal !== null}
+          onSelect={selectBranch}
+          onDelete={(branch) => void askToDelete(branch)}
+          onFetch={() => void fetchIntoPicker()}
+          onSwitch={() => void switchToSelected()}
+          onClose={closeBranchPicker}
+        />
+      )}
+      {modal}
+    </>
+  );
+}
+
+function useTopModal(): ReactNode {
   const { items, isResetAsked, reset, askReset } = useConversationStore();
   const permission = openPermission(items);
   const { error, closeError } = useErrorStore();
@@ -35,6 +63,7 @@ export function Modals() {
   const isCreating = useNewItemStore((state) => state.target !== null);
   const deleted = useDeleteStore((state) => state.targets);
   const described = useInfoStore((state) => state.target);
+  const isDeletingBranch = useBranchPickerStore((state) => state.deletion !== null);
   const isLeaving = useUnsavedStore((state) => state.question !== null);
   const isConflict = useConflictStore((state) => state.paths.length > 0);
   const root = useTreeStore((state) => state.root);
@@ -76,7 +105,11 @@ export function Modals() {
   }
   // The key clears the checkbox for the next request.
   if (permission) return <PermissionModal key={permission.id} permission={permission} />;
-  if (error) return <Modal {...error} buttons={[{ label: "OK", onActivate: closeError }]} />;
+  if (error) {
+    const buttons = [{ label: "OK", onActivate: closeError }];
+    return error.paths ? <FileListModal {...error} paths={error.paths} root={root} error={null} buttons={buttons} /> : <Modal {...error} buttons={buttons} />;
+  }
+  if (isDeletingBranch) return <DeleteBranchModal onDelete={() => void confirmDeletion()} onClose={abortDeletion} />;
   if (isConflict) return <ConflictModal root={root} />;
   // The last ones, so they come back with their text after another modal.
   if (isRenaming) return <RenameModal onRename={submitRename} />;

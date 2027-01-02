@@ -29,6 +29,7 @@ import { useFocusStore } from "./focus-store";
 import { DIVIDER_SIZE, fitNavigationWidth } from "../shared/layout";
 import { SearchTab } from "./SearchTab";
 import { StatusBar } from "./StatusBar";
+import { openBranchPicker } from "./pick-branch";
 import { useNavigationWidthStore } from "./navigation-width-store";
 import { useCodeTreeKeys } from "./use-code-tree-keys";
 import { usePixelSize } from "./use-pixel-size";
@@ -150,7 +151,7 @@ export function CodeTreeView() {
           <AgentArea width={contentWidth} isShown={isAgent} />
         </box>
       </box>
-      <StatusBar branch={git.branch} folder={tree.root} error={git.error} isRead={git.isRead} />
+      <StatusBar branch={git.branch} folder={tree.root} error={git.error} isRead={git.isRead} onBranch={openBranchPicker} />
       <ModelMenu />
     </box>
   );

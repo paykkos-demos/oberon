@@ -11,11 +11,13 @@ interface IconButtonProps {
   isUnderlined?: boolean;
   /** Shown as a tooltip. */
   label: string;
+  /** For a button at the right side, where the tooltip would not fit otherwise. */
+  hasTooltipToLeft?: boolean;
   active: boolean;
   onPress: () => void;
 }
 
-export function IconButton({ icon, isUnderlined = false, label, active, onPress }: IconButtonProps) {
+export function IconButton({ icon, isUnderlined = false, label, hasTooltipToLeft = false, active, onPress }: IconButtonProps) {
   const [hovered, setHovered] = useState(false);
   const tooltip = useTooltip();
   const background = active ? palette.marked : hovered ? palette.surfaceHover : undefined;
@@ -49,7 +51,7 @@ export function IconButton({ icon, isUnderlined = false, label, active, onPress 
       >
         {icon}
       </text>
-      {tooltip.visible && <Tooltip text={label} top={1} left={0} />}
+      {tooltip.visible && <Tooltip text={label} top={1} {...(hasTooltipToLeft ? { right: 0 } : { left: 0 })} />}
     </box>
   );
 }

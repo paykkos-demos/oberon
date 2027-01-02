@@ -3,6 +3,8 @@
 The third tab of the [navigation panel](navigation-panel.md): the files with git changes. They can be
 selected, and open in a tab with their [changes](changes.md). There are no other actions yet.
 
+This folder also has the [branch picker](#branch-picker), which opens from the status bar.
+
 | File in `src/version-control/` | Role |
 |---|---|
 | `use-git-status.ts` | Reads the status again and again |
@@ -18,6 +20,13 @@ selected, and open in a tab with their [changes](changes.md). There are no other
 | `change-looks.ts` | The letter and color of each kind of change |
 | `change-of-file.ts` | Finds the change of a file, or the most important one in a folder, for the [tabs of the code editor](code-editor.md#marks-on-a-tab) and the [file tree](file-tree.md#git-changes) |
 | `ChangesView.tsx`, `GroupRow.tsx`, `FileRow.tsx` | The view and its two kinds of rows |
+| `branch-picker-store.ts` | The open branch picker: its branches, the selected one, and what it is doing |
+| `BranchPicker.tsx`, `BranchList.tsx`, `BranchRow.tsx` | The branch picker, one of its two lists, and a row |
+| `read-branches.ts`, `branch-text.ts` | Reads the branches, and turns them into signs, ages and details |
+| `DeleteBranchButton.tsx`, `DeleteBranchModal.tsx`, `delete-branch.ts` | Deletes a branch after a question |
+| `SwitchReason.tsx` | Why a switch is not possible, and the files that are in the way |
+| `fetch-branches.ts` | Runs `git fetch` |
+| `switch-problem.ts`, `switch-branch.ts` | What stands in the way of a switch, and the switch itself |
 
 ## Git status
 
@@ -56,3 +65,60 @@ once on the tab. New files and conflicts are in "Changes".
 - Only the rows near the visible part are mounted (`src/shared/use-visible-rows.ts`), with empty boxes in place of the others. A
   repository can have thousands of new files, and a row for each would freeze the app. This only
   works because every row is one cell high.
+
+## Branch picker
+
+A click on the branch in the [status bar](architecture.md#status-bar) always opens it, also with uncommitted changes, so that the
+branches can be looked up at any time. **Switch** is disabled while a switch is not possible, and the reason is above the buttons. `src/app/pick-branch.ts` connects it to the editor, the
+file tree and the agent.
+
+It is a [modal](architecture.md#modals) with two lists of a fixed size. Names are never shortened, so the lists also scroll sideways. The branches are read with one
+`git for-each-ref` when it opens, after a fetch, and before and after each try to switch.
+
+- git does not store when a branch was pushed, so the lists show the age of the last commit.
+- The signs compare a local branch with its upstream, as git knew it at the last fetch. `compareByName` finds the remote branch of one that was pushed without an
+  upstream.
+- The button at the top right runs `git fetch --all`. It does not prune, so branches that were deleted on the remote stay until the user prunes them, unless
+  `fetch.prune` is set. Closing the picker ends the fetch.
+- `runGitAlone` runs everything that can ask for a password or start a hook. It has no terminal, because a question of ssh or git would go across the screen.
+  git then fails, and the modal says to fetch once in a terminal.
+
+### Deleting
+
+Each row starts with ×, except for the current branch, whose ● is in its place. It is before the name, so that a long name does not push it out of view. `BranchList` draws
+its tooltip, because the scrolling part would cut it off. `src/app/remove-branch.ts` runs the rest.
+
+- A modal above the picker asks first. `countOwnCommits` counts the commits that no other branch or tag has, because those are lost. Therefore Oberon uses `git branch -D`,
+  and not `-d`, which only compares with the upstream or the current branch.
+- If the branch got other commits since the question, it stays. For a remote branch, the remote checks that (`--force-with-lease`).
+- A remote branch is deleted with `git push`, which also runs the `pre-push` hook of the user. **Abort** stops waiting, but the remote may have deleted it already.
+- Deleting one never touches the other: the remote branch stays when its local one is deleted, and the other way round.
+
+### Switching
+
+`check` in `pick-branch.ts` looks for a problem when the picker opens, when a branch is selected, and then like the [git status](#git-status) after each
+change on disk and every second. So the button works as soon as the reason is gone. Without a selected branch, only what counts for all branches is checked. The first
+problem is shown in `SwitchReason`. It names up to three files in one row, and a click on that row opens a list of all of them, five rows high:
+
+1. The agent is working, or a tab has unsaved changes.
+2. A rebase, merge, cherry-pick, revert or bisect is in progress, or a lock file of git exists.
+3. A file that git knows has changes, staged or not. Stashed changes and new files are no problem.
+4. No branch is checked out, and no branch has its last commits.
+5. The selected branch is the current one, or another worktree has it checked out.
+6. A remote branch is selected whose local one exists already, or cannot be created, such as `feat/a` beside a branch `feat`.
+7. The branch would replace files that git does not know or ignores (`filesInTheWay`).
+
+The button only works once `checked` in the store is the selected branch. `switchToSelected` then reads the branches and checks once more, because something can have changed
+since. What it finds, and what git still refuses, is shown in a modal above the picker, with all files.
+
+A switch that fails leaves nothing half done:
+
+- `--no-overwrite-ignore` keeps git from replacing ignored files such as `.env`, which it does by default. New files it never replaces.
+- For a remote branch, the local one is created before the switch and deleted again if that fails. `git switch --create` would notice only after changing the files
+  that the name is not possible.
+- A hook can make git fail after the switch. Therefore `switchBranch` looks at the current branch and not only at the exit code.
+
+After a switch, `followBranch` updates everything without waiting for the watchers: the file tree reads its open folders again, `reloadTabs` reads the files of all tabs and
+closes those of files that are gone, the language server starts anew, and the search runs again. A changed file gets a new tab `id`, which
+makes the editor load it. It keeps the caret and the scroll position, but not its folded blocks and its undo history, which belong to the old text. The git status
+follows by itself.
