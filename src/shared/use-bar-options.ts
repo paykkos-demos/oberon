@@ -65,5 +65,5 @@ export function useBarOptions({ verticalBarRef, horizontalBarRef, focused, surfa
     }
   }, [hover, focused, verticalBarRef, horizontalBarRef]);
 
-  return { vertical, horizontal };
+  return { vertical, horizontal, hover };
 }

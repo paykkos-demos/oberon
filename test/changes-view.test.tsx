@@ -136,7 +136,7 @@ describe("ChangesView", () => {
     await waitFor(() => view().length === 6);
     await clickRow("b.ts");
     expect(selected()).toEqual(["staged:b.ts"]);
-    expect(backgroundAt(30, rowOf("b.ts"))).toBe(palette.surfaceHover);
+    expect(backgroundAt(30, rowOf("b.ts"))).toBe(palette.surfaceSelected);
     await clickRow("n1.ts", { shift: true });
     expect(selected()).toEqual(["staged:b.ts", "unstaged:README.md", "unstaged:n1.ts"]);
     await clickRow("README.md", { ctrl: true });
@@ -166,7 +166,7 @@ describe("ChangesView", () => {
     expect(useChangeSelectionStore.getState().cursor).toBe("unstaged:f198.txt");
   });
 
-  it("opens nothing on a click with Shift, Cmd or Ctrl, and only colors groups under the pointer", async () => {
+  it("opens nothing on a click with Shift, Cmd or Ctrl, and colors the row under the pointer", async () => {
     write("b.ts");
     await waitFor(() => view().length === 2);
     const y = rowOf("b.ts");
@@ -177,9 +177,18 @@ describe("ChangesView", () => {
     await setup.mockMouse.moveTo(30, y - 1);
     await settle();
     expect(backgroundAt(30, y - 1)).toBe(palette.surfaceHover);
+    const group = setup.captureSpans().lines[y - 1].spans.filter(({ text }) => /▾|Changes/.test(text));
+    expect(group.length).toBeGreaterThan(0);
+    for (const { fg } of group) expect(rgbToHex(fg)).toBe(palette.highlight);
     await setup.mockMouse.moveTo(30, y);
     await settle();
     expect(backgroundAt(30, y - 1)).toBe(palette.surfaceFocus);
+    expect(backgroundAt(30, y)).toBe(palette.surfaceSelected);
+    write("c.ts");
+    await waitFor(() => view().length === 3);
+    await setup.mockMouse.moveTo(30, rowOf("c.ts"));
+    await settle();
+    expect(backgroundAt(30, rowOf("c.ts"))).toBe(palette.surfaceHover);
   });
 
   it("shortens long names instead of scrolling sideways", async () => {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { TextAttributes, type MouseEvent } from "@opentui/core";
 import { iconSourceForFile } from "../icons";
 import { useRepaintToken } from "../shared/repaint-store";
@@ -17,8 +18,9 @@ interface FileRowProps {
 
 export function FileRow({ change, background, selected, cursor, onClick }: FileRowProps) {
   useRepaintToken();
+  const [hovered, setHovered] = useState(false);
   const { letter, color } = CHANGE_LOOKS[change.kind];
-  const surface = selected ? palette.surfaceHover : background;
+  const surface = selected ? palette.surfaceSelected : hovered ? palette.surfaceHover : background;
 
   return (
     <box
@@ -28,6 +30,8 @@ export function FileRow({ change, background, selected, cursor, onClick }: FileR
       flexShrink={0}
       paddingLeft={INDENT}
       backgroundColor={surface}
+      onMouseOver={() => setHovered(true)}
+      onMouseOut={() => setHovered(false)}
       onMouseUp={(event) => {
         if (event.button === 0) onClick(event);
       }}

@@ -68,6 +68,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/agent-mode.test.tsx` | The agent tab, choosing a model, the output and the input |
 | `test/changes-view.test.tsx` | The list of changed files: groups, live updates, short names, long lists |
 | `test/change-tabs.test.tsx`, `test/read-diff.test.ts` | The tabs with changes: opening, copying, going from one to the next, following the disk, and every kind of change |
+| `test/modal-keys.test.tsx` | The keys in a modal: moving the focus, pressing, scrolling, disabled buttons, and typing when one comes up |
 | `test/rename.test.tsx`, `test/rename-on-disk.test.ts` | The rename modal, tabs and folders that follow, allowed names, and that nothing is replaced |
 | `test/new-item.test.tsx`, `test/create-on-disk.test.ts` | The New submenu, the modals for a new file or folder, and that nothing is replaced |
 | `test/delete.test.tsx`, `test/trash.test.ts` | The list and the modal for deleting, tabs, failures, and the commands for the trash |
@@ -76,8 +77,8 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/mouse-pointer.test.tsx` | The mouse pointer over every kind of element |
 | `test/scroll-area.test.tsx` | That the shared scrollbars stay hidden until they are needed |
 | `test/status-bar.test.tsx` | The branch below the panels |
-| `test/branches.test.ts` | Reading branches, fetching, everything that stands in the way of a switch, the switch, and deleting, in temporary repositories |
-| `test/branch-picker.test.tsx` | The branch picker in the whole app: lists, the disabled button and its reason, deleting, errors above it, and tabs and tree after a switch |
+| `test/branches.test.ts` | Reading branches, fetching, everything that stands in the way of a switch, the switch, pulling, pushing and deleting, in temporary repositories |
+| `test/branch-picker.test.tsx` | The branch picker in the whole app: lists, the disabled button and its reason, deleting, the keyboard, errors above it, and tabs and tree after a switch |
 | `test/file-tree.test.tsx` | Scrollbars, hover, sideways scrolling |
 | `test/tokenize.test.ts` | Markdown, JSX, HTML, XML, Vue, Svelte, Astro and MDX, and that tokens cover every line exactly |
 | `test/tag-names.test.tsx` | Which tags belong together, and highlighting them in the editor |
@@ -103,6 +104,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/autocomplete.test.tsx` | Suggestions in the whole app |
 | `test/go-to-definition.test.tsx` | Go to definition and the info about a name, in the whole app |
 | `test/build-targets.test.ts` | That every build target has its native packages, and that the source uses nothing the build leaves out |
+| `test/button-icon.test.tsx` | The drawn icons on buttons: their size, dimming, and the characters without pictures |
 | `test/icons.test.ts` | Icon choice, that every icon has an image, caching |
 | `test/geometry.test.ts` | Scrollbar thumb size and colors, how tabs wrap |
 | `test/welcome-folders.test.tsx`, `test/recent-folders.test.ts` | Choosing a folder on the welcome screen, and saving the recent folders |

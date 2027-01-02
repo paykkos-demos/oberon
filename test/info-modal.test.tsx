@@ -83,19 +83,21 @@ describe("The info modal", () => {
   });
   afterAll(() => useEditorStore.getState().closeAll());
 
-  it("shows a file, and only its button closes it", async () => {
+  it("shows a file, and only its button closes it, by a click or a key", async () => {
     await showInfo("b.ts");
     for (const text of ["file info", "TypeScript file", "Location", "13 bytes", "Changed", "Permissions"]) expect(frame()).toContain(text);
-    setup.renderer.stdin.emit("data", Buffer.from("\r"));
-    await settle(90);
-    setup.renderer.stdin.emit("data", Buffer.from("\x1b"));
-    await settle(90);
     await setup.mockMouse.click(1, 28);
     await settle();
     expect(info().target).toBe(at("b.ts"));
     await click("Close");
     expect(info().target).toBeNull();
     expect(frame()).not.toContain("file info");
+    for (const key of ["\r", "\x1b"]) {
+      await showInfo("b.ts");
+      setup.renderer.stdin.emit("data", Buffer.from(key));
+      await settle(90);
+      expect(info().target).toBeNull();
+    }
   });
 
   it("adds up a folder, also the open one", async () => {

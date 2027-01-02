@@ -175,7 +175,8 @@ A rename also changes the path of the active tab, but not its `id`. So the tree 
 ## Rows
 
 A row is an indicator (▸, ▾ or blank), an icon and a name, indented two columns per
-level.
+level. The arrows are [drawn](icons-and-images.md#icons-on-buttons), and one grows when the pointer is on it. The row under the pointer has the color of hover, and a selected one always that
+of the selection (`surfaceSelected`).
 
 OpenTUI reports no click count, so `useRowClicks` treats two clicks within 400 ms as a
 double-click. The first click opens a peek tab, which can close folders and move the rows. The

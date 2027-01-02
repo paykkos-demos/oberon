@@ -37,6 +37,22 @@ are single-colored: `rasterize.ts` replaces the colors of the SVG with the one i
 `iconSourceForInfo` draws the large icon in the [info modal](file-tree.md#info), with the colors of the tree. The icon is as large as on a tab
 (`TAB_HEIGHT`) in a [higher picture](file-tree.md#info), and the folder has the same scale as on its tab. The file icons fill about as much of their canvas as the other tab icons, so they need no scale.
 
+### Icons on buttons
+
+`ButtonIcon` draws the icons in rows and on buttons that are one row high: fetch, push and pull in the [branch picker](version-control.md#branch-picker), the × and ● of the tabs in the code editor, and the arrows of everything that
+opens and closes, such as folders, groups, search results and blocks of code. A terminal draws every character in one size, and most of them leave much of the row empty. These icons in
+`own-icons.ts` fill their canvas, and the picture has the exact shape of two cells.
+
+- They fill three quarters of the row (`SCALE`), and all of it with `isHot`: under the pointer, or with the focus of the keyboard. They are orange then, like the arrows of the scrollbars. Labels take
+  the same color from `iconColor` in `src/shared/icon-color.ts`.
+- The arrows of what opens and closes are 20% smaller in both states (`ARROW_SCALE`).
+- The background is that of the panel, from `SurfaceContext`. Where the row or button has another one, it has to be passed.
+- The picture is decoded before it is shown. `<image>` decodes a PNG later, so the arrows beside the code would flicker while scrolling.
+- Every arrow has an empty cell between it and what follows, because it fills both of its cells under the pointer.
+- `IconButton` takes one as `picture`.
+- In a terminal without pictures, the characters from `CHARACTERS` are shown instead, because an icon made of two blocks says nothing.
+- `useOwnBrightness` keeps it bright in a modal, and dims it while another modal is above.
+
 Icons are drawn darker while a menu or tooltip is open, see
 [Dimming](architecture.md#dimming-behind-overlays). An icon inside an overlay passes `brightness: 1` to stay bright.
 

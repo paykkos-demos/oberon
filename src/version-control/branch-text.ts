@@ -1,4 +1,5 @@
 import { palette } from "../shared/theme";
+import type { PushTarget } from "./push-branch";
 import type { Branch } from "./read-branches";
 
 const MINUTE = 60_000;
@@ -30,6 +31,9 @@ export function stateSign({ isRemote, state }: Branch): string {
   return [state.ahead > 0 ? `↑${state.ahead}` : "", state.behind > 0 ? `↓${state.behind}` : ""].join("");
 }
 
+/** Behind the icon for pushing: how many commits are not pushed. Empty for a branch that was never pushed. */
+export const pushCount = ({ state }: Branch) => (state !== null && state !== "gone" ? String(state.ahead) : "");
+
 export const BRANCH_LEGEND = "↑ not pushed  ↓ not pulled  ! remote deleted  ago: last commit";
 
 export const SIGN_COLOR = palette.gitModified;
@@ -42,6 +46,12 @@ function stateText({ isRemote, state, upstream }: Branch): string {
   if (state === "gone") return `${upstream} was deleted`;
   const parts = [state.ahead > 0 ? `${commits(state.ahead)} not pushed` : "", state.behind > 0 ? `${commits(state.behind)} not pulled` : ""];
   return parts.filter((part) => part !== "").join(", ") || `same as ${upstream}`;
+}
+
+/** What a push does. */
+export function pushText({ name, upstream, state }: Branch, target: PushTarget): string {
+  const what = state !== null && state !== "gone" && upstream === target.name ? `${commits(state.ahead)} of ${name}` : name;
+  return `Push ${what} to ${target.name}? ${target.isNew ? "This creates the remote branch. " : ""}Everybody with access to the remote can see it then.`;
 }
 
 /** What is deleted, and what is lost with it. */

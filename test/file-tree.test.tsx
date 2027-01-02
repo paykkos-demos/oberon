@@ -205,7 +205,10 @@ describe("FileTree", () => {
       const { x } = bar();
       await wheel("right", 100);
       // Row 2 is the second file. The frame and an empty cell are left of it, an empty cell and the bar right.
-      expect(cells()[2].slice(2, x - 1).every(({ bg }) => bg === palette.surfaceHover)).toBe(true);
+      expect(cells()[2].slice(2, x - 1).every(({ bg }) => bg === palette.surfaceSelected)).toBe(true);
+      await act(() => setup!.mockMouse.moveTo(5, 1));
+      await settle();
+      expect(cells()[1].slice(2, x - 1).every(({ bg }) => bg === palette.surfaceHover)).toBe(true);
     });
 
     it("keeps the sideways position when the cursor moves", async () => {

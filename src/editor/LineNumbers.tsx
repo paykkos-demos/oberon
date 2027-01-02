@@ -1,3 +1,4 @@
+import { BUTTON_ICON_WIDTH } from "../icons/ButtonIcon";
 import { textPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import { FoldButton } from "./FoldButton";
@@ -5,7 +6,7 @@ import type { FoldMark } from "./fold-marks";
 import type { VisibleLines } from "./use-viewport-sync";
 
 const PADDING = 1;
-const MARK_WIDTH = 1;
+const MARK_WIDTH = BUTTON_ICON_WIDTH;
 /** Between the mark and the longest number. */
 const MARK_GAP = 1;
 
@@ -29,7 +30,7 @@ export function LineNumbers({ lines, marks, focused, surface, onToggleFold }: Li
         return (
           <box key={row} flexDirection="row" height={1}>
             {mark ? (
-              <FoldButton key={line} isFolded={mark.isFolded} focused={focused} onToggle={() => onToggleFold(line)} />
+              <FoldButton key={line} isFolded={mark.isFolded} focused={focused} surface={surface} onToggle={() => onToggleFold(line)} />
             ) : (
               <box width={MARK_WIDTH} />
             )}

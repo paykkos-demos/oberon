@@ -129,14 +129,22 @@ describe("Delete", () => {
     expect(useSelectionStore.getState().selected.size).toBe(0);
   });
 
-  it("deletes nothing on Abort, and no key confirms", async () => {
+  it("deletes nothing on Abort or Escape", async () => {
     await startDelete("b.ts");
     expect(frame()).toContain("Move 1 item to");
-    await send(ENTER, ESCAPE);
-    expect(deletion().targets).toEqual([at("b.ts")]);
     await click("Abort");
     expect(deletion().targets).toEqual([]);
+    await startDelete("b.ts");
+    await send(ESCAPE);
+    expect(deletion().targets).toEqual([]);
     expect(fs.readdirSync(bin)).toEqual([]);
+  });
+
+  it("has Delete preselected, because the trash keeps everything", async () => {
+    await startDelete("b.ts");
+    await send(ENTER);
+    for (let i = 0; i < 40 && deletion().targets.length > 0; i++) await settle();
+    expect(fs.readdirSync(bin)).toEqual(["b.ts"]);
   });
 
   it("is not offered for the open folder, also within a selection", async () => {

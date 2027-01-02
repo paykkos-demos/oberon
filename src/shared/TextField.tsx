@@ -9,7 +9,7 @@ import "./HistoryInput";
 /** With less space than this, the buttons move below the field. */
 const MIN_WIDTH = 12;
 
-interface TextFieldProps {
+export interface TextFieldProps {
   /** The id of the text element. */
   id: string;
   /** What `restored` calls the field. */

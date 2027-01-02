@@ -20,6 +20,7 @@ import { useTreeStore } from "../src/file-tree/tree-store";
 import { useNavigationStore } from "../src/navigation/navigation-store";
 import { useErrorStore } from "../src/shared/error-store";
 import { palette } from "../src/shared/theme";
+import { TOOLTIP_DELAY_MS } from "../src/shared/use-tooltip";
 import { createAppRenderer } from "./utils/app-renderer";
 import { fakeCommands } from "./utils/fake-commands";
 import { createTempProject } from "./utils/temp-project";
@@ -135,6 +136,22 @@ describe("Saving", () => {
     expect(tabRow()).not.toContain("●");
   });
 
+  it("always shows × on a saved tab, with a tooltip over the code", async () => {
+    await run(() => [at("README.md"), at("b.ts")].forEach(editor().open));
+    await settle();
+    await setup.mockMouse.moveTo(1, 1);
+    await settle();
+    expect(tabRow().match(/×/g)).toHaveLength(2);
+    const close = find("×");
+    await setup.mockMouse.moveTo(close.x, close.y);
+    await settle(TOOLTIP_DELAY_MS + 100);
+    expect(frame()).toContain("│ Close │");
+    await setup.mockMouse.click(close.x, close.y);
+    await settle();
+    expect(frame()).not.toContain("│ Close │");
+    expect(editor().tabs).toHaveLength(1);
+  });
+
   it("shows the git status on the tab, with its color", async () => {
     await run(() => editor().open(at("b.ts")));
     await settle(400);
@@ -181,8 +198,15 @@ describe("Saving", () => {
     fs.writeFileSync(at("b.ts"), "theirs");
     await send(CTRL_S);
     expect(words()).toContain("changed by another program");
-    await send(ENTER, ESCAPE, CTRL_S);
+    await send(CTRL_S);
     await click("Abort");
+    // Abort is preselected.
+    for (const key of [ENTER, ESCAPE]) {
+      await send(CTRL_S);
+      expect(useConflictStore.getState().paths).toEqual([at("b.ts")]);
+      await send(key);
+      expect(useConflictStore.getState().paths).toEqual([]);
+    }
     expect(read("b.ts")).toBe("theirs");
     expect(unsaved()).toEqual(["b.ts"]);
     await send(CTRL_S);
@@ -223,13 +247,18 @@ describe("Saving", () => {
     expect(words()).toContain("2 files have unsaved changes");
     for (const row of ["b.ts", path.join("alpha", "one.ts")]) expect(useUnsavedStore.getState().question?.paths).toContain(at(row));
     expect(frame()).toContain(path.join("alpha", "one.ts"));
-    // Neither another try, nor a signal, nor a key answers the question.
-    await send(QUIT, ENTER, ESCAPE);
+    // Neither another try nor a signal answers the question.
+    await send(QUIT);
     await run(() => requestExit(() => exits++));
     expect(exits).toBe(0);
     await click("Abort");
     expect(frame()).not.toContain("unsaved changes");
     expect([exits, unsaved().length]).toEqual([0, 2]);
+    await send(QUIT, ESCAPE);
+    expect([useUnsavedStore.getState().question, exits]).toEqual([null, 0]);
+    // Save all is preselected.
+    await send(QUIT, ENTER);
+    expect([exits, unsaved()]).toEqual([1, []]);
   });
 
   it("quits after saving all, or without saving", async () => {

@@ -102,22 +102,22 @@ describe("Folding in the editor", () => {
 
   it("marks every block, and folds and opens it with a click", async () => {
     expect(shown(7)).toEqual([
-      "▾  1 function a() {", "   2   one();", "   3   two();", "   4 }", "   5 const mid = 1;", "▾  6 class B {", "▾  7   run() {",
+      " ▾  1 function a() {", "    2   one();", "    3   two();", "    4 }", "    5 const mid = 1;", " ▾  6 class B {", " ▾  7   run() {",
     ]);
     await toggle("function a");
-    expect(shown(4)).toEqual(["▸  1 function a() { ⋯", "   4 }", "   5 const mid = 1;", "▾  6 class B {"]);
+    expect(shown(4)).toEqual([" ▸  1 function a() { ⋯", "    4 }", "    5 const mid = 1;", " ▾  6 class B {"]);
     expect(content()).toBe(CODE);
     await toggle("function a");
-    expect(shown(2)).toEqual(["▾  1 function a() {", "   2   one();"]);
+    expect(shown(2)).toEqual([" ▾  1 function a() {", "    2   one();"]);
     expect(store().folds[file]).toEqual([]);
   });
 
   it("keeps an inner block folded while the outer one is", async () => {
     await toggle("run()");
     await toggle("class B");
-    expect(shown(7).slice(5)).toEqual(["▸  6 class B { ⋯", "  10 }"]);
+    expect(shown(7).slice(5)).toEqual([" ▸  6 class B { ⋯", "   10 }"]);
     await toggle("class B");
-    expect(shown(8).slice(5)).toEqual(["▾  6 class B {", "▸  7   run() { ⋯", "   9   }"]);
+    expect(shown(8).slice(5)).toEqual([" ▾  6 class B {", " ▸  7   run() { ⋯", "    9   }"]);
   });
 
   it("opens a block with a click on the mark behind its first line", async () => {
@@ -128,7 +128,7 @@ describe("Folding in the editor", () => {
     const span = setup.captureSpans().lines[rowOf("⋯")].spans.find(({ text }) => text.includes("⋯"));
     expect(span && rgbToHex(span.bg)).toBe(palette.surfaceHover);
     await click(x, rowOf("⋯"));
-    expect(shown(2)[1]).toBe("   2   one();");
+    expect(shown(2)[1]).toBe("    2   one();");
   });
 
   it("has a hand over the marks and a hover effect", async () => {
@@ -140,7 +140,7 @@ describe("Folding in the editor", () => {
     await setup.mockMouse.moveTo(2, 2);
     await settle();
     const span = setup.captureSpans().lines[2].spans.find(({ text }) => text.includes("▸"));
-    expect(span && rgbToHex(span.bg)).toBe(palette.surfaceHover);
+    expect(span && [rgbToHex(span.fg), rgbToHex(span.bg)]).toEqual([palette.highlight, palette.surfaceHover]);
   });
 
   it("places the caret and types in the right line below a folded block", async () => {
@@ -150,7 +150,7 @@ describe("Folding in the editor", () => {
     await type("x");
     expect(content()).toBe(CODE.replace("mid", "xmid"));
     expect(caretRow()).toEqual({ x: rows()[rowOf("xmid")].indexOf("mid"), y: rowOf("xmid") });
-    expect(shown(2)).toEqual(["▸  1 function a() { ⋯", "   4 }"]);
+    expect(shown(2)).toEqual([" ▸  1 function a() { ⋯", "    4 }"]);
   });
 
   it("moves the caret over folded lines", async () => {
@@ -204,7 +204,7 @@ describe("Folding in the editor", () => {
     await send("\r");
     await painted();
     expect(store().folds[file]).toEqual([{ start: 6, end: 9 }]);
-    expect(shown(8).slice(6)).toEqual(["▸  7 class B { ⋯", "  11 }"]);
+    expect(shown(8).slice(6)).toEqual([" ▸  7 class B { ⋯", "   11 }"]);
     await run(() => store().stepHistory("undo"));
     expect(store().folds[file]).toEqual([{ start: 5, end: 8 }]);
 
@@ -247,7 +247,7 @@ describe("Folding in the editor", () => {
     await type("x");
     await toggle("function a");
     await run(() => store().stepHistory("undo"));
-    expect(shown(3)[2]).toBe("   3   two();");
+    expect(shown(3)[2]).toBe("    3   two();");
     await toggle("function a");
     await run(() => store().openAt(file, { line: 2, character: 2 }));
     expect(caretRow()?.y).toBe(rowOf("two"));
@@ -267,7 +267,7 @@ describe("Folding in the editor", () => {
     expect(caretRow()).toBeNull();
     for (let i = 0; i < 60; i++) await setup.mockMouse.scroll(10, 6, "up");
     await settle();
-    expect(shown(2)).toEqual(["▸  1 function a() { ⋯", "   4 }"]);
+    expect(shown(2)).toEqual([" ▸  1 function a() { ⋯", "    4 }"]);
     await clickText("function a");
     await send(...Array<string>(20).fill(DOWN));
     expect(caretRow()?.y).toBe(rowOf("tail11"));
@@ -279,13 +279,13 @@ describe("Folding in the editor", () => {
   it("keeps the folded blocks of each tab", async () => {
     await toggle("function a");
     await run(() => store().open(other));
-    expect(shown(3)).toEqual(["▾ 1 def f():", "  2     hidden_py", "  3"]);
+    expect(shown(3)).toEqual([" ▾ 1 def f():", "   2     hidden_py", "   3"]);
     await toggle("def f");
-    expect(shown(3)).toEqual(["▸ 1 def f(): ⋯", "  3", "  4 last"]);
+    expect(shown(3)).toEqual([" ▸ 1 def f(): ⋯", "   3", "   4 last"]);
     await run(() => store().activate(file));
-    expect(shown(2)).toEqual(["▸  1 function a() { ⋯", "   4 }"]);
+    expect(shown(2)).toEqual([" ▸  1 function a() { ⋯", "    4 }"]);
     await run(() => store().activate(other));
-    expect(shown(1)).toEqual(["▸ 1 def f(): ⋯"]);
+    expect(shown(1)).toEqual([" ▸ 1 def f(): ⋯"]);
     await run(() => store().close(other));
     expect(store().folds).toEqual({ [file]: [{ start: 0, end: 2 }] });
   });
@@ -295,7 +295,7 @@ describe("Folding in the editor", () => {
     await setup.dispose();
     await mount("x\ndef:\n  one\n  two");
     await toggle("def");
-    expect(shown(3)).toEqual(["1 x".padStart(5), "▸ 2 def: ⋯", ""]);
+    expect(shown(3)).toEqual(["1 x".padStart(6), " ▸ 2 def: ⋯", ""]);
     await clickText("def");
     await send(DOWN);
     expect(caretRow()?.y).toBe(3);
@@ -310,6 +310,6 @@ describe("Folding in the editor", () => {
       setup.resize(width, height);
       await settle();
     }
-    expect(shown(2)).toEqual(["▸  1 function a() { ⋯", "   4 }"]);
+    expect(shown(2)).toEqual([" ▸  1 function a() { ⋯", "    4 }"]);
   });
 });

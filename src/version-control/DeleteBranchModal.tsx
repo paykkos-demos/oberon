@@ -22,7 +22,7 @@ export function DeleteBranchModal({ onDelete, onClose }: DeleteBranchModalProps)
       buttons={[
         { label: isDeleting ? "Deleting…" : "Delete", disabled: isDeleting || ownCommits === "counting", onActivate: onDelete },
         // A remote can take long to answer.
-        { label: "Abort", disabled: isDeleting && !branch.isRemote, onActivate: onClose },
+        { label: "Abort", isDefault: true, isCancel: true, disabled: isDeleting && !branch.isRemote, onActivate: onClose },
       ]}
     >
       <text fg={palette.textDim} wrapMode="word" flexShrink={0} selectable={false}>

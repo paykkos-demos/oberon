@@ -1,10 +1,10 @@
+import { iconColor } from "./icon-color";
 import { palette } from "./theme";
 
 export type ScrollBarPart = "start" | "end" | "thumb";
 
 export function partColor(part: ScrollBarPart, hovered: ScrollBarPart | null, focused: boolean): string {
-  if (part === hovered) return palette.highlight;
-  return focused ? palette.accent : palette.textDim;
+  return iconColor(part === hovered, focused ? palette.accent : palette.textDim);
 }
 
 export function thumbSpan(

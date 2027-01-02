@@ -153,7 +153,7 @@ If git itself fails, for example because it is not installed, a window shows the
 
 ### Switch branches
 
-Click the branch to open a window with all local and remote branches. The current one has a **●**. Behind each name is the age of its last commit, and these signs:
+Click the branch to open a window with all local and remote branches. The current one is gray and has a **●**. Behind each name is the age of its last commit, and these signs:
 
 | Sign | Meaning |
 |---|---|
@@ -166,6 +166,12 @@ Open tabs, the file tree and the search follow. Tabs of files that the branch do
 
 The **↻** at the top right fetches the newest state of all remotes. It changes none of your files. Oberon cannot ask for a password, so if git needs one, fetch once in
 a terminal.
+
+The **↑** is a button that pushes the branch, also one that is not the current branch. A window asks first. The branch goes to a remote branch of the same name, which is created if there is none. If a branch shows
+both ↑ and ↓, pull first.
+
+**↓ pull** behind the current branch fetches its remote branch and brings your files up to date. If you and somebody else both have new commits, nothing changes, and a window says so. Merge
+them in a terminal. A branch without a remote one has no such button.
 
 The **×** before a name deletes the branch. A window asks first, and says how many commits would be lost because no other branch has them. Deleting a local branch keeps
 the remote one, and the other way round. A remote branch is gone for everybody. The current branch cannot be deleted.
@@ -279,8 +285,8 @@ files change on disk.
 
 ## Code editor
 
-Each file opens in its own tab. Click a tab to switch to it. Point at a tab and click
-its × to close it. The file tree selects the file of the tab you switch to, opens the folders
+Each file opens in its own tab. Click a tab to switch to it. Click the × of a tab
+to close it. The file tree selects the file of the tab you switch to, opens the folders
 above it and scrolls to it. A tab remembers its scroll position and caret until it is closed.
 
 Scrolling does not move the caret. The view goes back to the caret when you type,
@@ -472,6 +478,22 @@ The rest of the app is dimmed while a menu or a tooltip is open, but not for the
 
 Left and Right switch between the two menus. Use Up, Down, Enter and Escape, or the mouse. Terminals such as iTerm2 keep Cmd+O for
 themselves, so the menu shows Ctrl+O there.
+
+## Windows with a question
+
+They work with the mouse or the keyboard. The element that gets the keys is orange.
+
+| Key | What it does |
+|---|---|
+| Tab, Shift+Tab or the arrow keys | Go to another button or element |
+| Enter or Space | Press it |
+| Enter in a text field or a list of branches | Press the main button, such as Create or Switch |
+| Up, Down | Scroll a long list of files, or select a branch |
+| Tab or Right in a list of branches | Go to the buttons of the selected branch, such as pull and push |
+| Delete or Backspace in a list of branches | Ask to delete the selected branch |
+| Escape | Abort, or close the window |
+
+The button that is orange at first is the most likely one, such as Save. If the other button cannot be undone, it is Abort. Questions of the agent start with Deny, and wait until you stop typing.
 
 ## Current limits
 

@@ -7,6 +7,8 @@ export const palette = {
   panel: "#16161e",
   surfaceFocus: "#1f2335",
   surfaceHover: "#2a2f45",
+  /** Behind selected files. Not the color of hover, so that both can be told apart. */
+  surfaceSelected: "#142d5e",
   /** Text fields, which have no frame. */
   field: "#0c0d14",
   /** Active buttons, and the text that was searched for. Only `markedText` is readable on it. */

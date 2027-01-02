@@ -19,11 +19,13 @@ export interface IconOptions {
   outline?: string;
   /** Width divided by height. The glyph stays in the middle. Without it, the canvas keeps the shape it has in the SVG. */
   aspect?: number;
+  /** Where the middle of the glyph is, from 0 at the top to 1 at the bottom. */
+  centerY?: number;
   /** 1 for an icon on an overlay, which is not dimmed. Without it, the icon follows the app. */
   brightness?: number;
 }
 
-function expandViewBox(svg: string, fill: number, aspect: number | undefined): string {
+function expandViewBox(svg: string, fill: number, aspect: number | undefined, centerY: number): string {
   const match = /viewBox="([^"]*)"/.exec(svg);
   if (!match || !(fill > 0)) return svg;
   const parts = match[1].trim().split(/[\s,]+/).map(Number);
@@ -32,12 +34,12 @@ function expandViewBox(svg: string, fill: number, aspect: number | undefined): s
   if (width <= 0 || height <= 0) return svg;
   // Some canvases are wider than high, with a lot of space at the sides. The glyph must not be stretched.
   const padX = ((height * (aspect ?? width / height)) / fill - width) / 2;
-  const padY = (height * (1 / fill - 1)) / 2;
+  const canvasHeight = height / fill;
   const expanded = [
     minX - padX,
-    minY - padY,
+    minY + height / 2 - centerY * canvasHeight,
     width + 2 * padX,
-    height + 2 * padY,
+    canvasHeight,
   ]
     .map((n) => n.toFixed(4))
     .join(" ");
@@ -70,9 +72,9 @@ function darkened(svg: string, brightness: number): string {
 export function iconPng(
   iconName: string,
   height: number,
-  { background = iconBackground, scale = 1, color, outline, aspect, brightness = getBrightness() }: IconOptions = {},
+  { background = iconBackground, scale = 1, color, outline, aspect, centerY = 0.5, brightness = getBrightness() }: IconOptions = {},
 ): Uint8Array | undefined {
-  const cacheKey = `${iconName}:${height}:${background}:${scale}:${color ?? ""}:${outline ?? ""}:${aspect ?? ""}:${brightness}#${getRepaintToken()}`;
+  const cacheKey = `${iconName}:${height}:${background}:${scale}:${color ?? ""}:${outline ?? ""}:${aspect ?? ""}:${centerY}:${brightness}#${getRepaintToken()}`;
   const cached = pngCache.get(cacheKey);
   if (cached) return cached;
 
@@ -85,7 +87,7 @@ export function iconPng(
   }
 
   try {
-    const canvas = expandViewBox(svg, scale, aspect);
+    const canvas = expandViewBox(svg, scale, aspect, centerY);
     const icon = outline === undefined ? canvas : outlined(canvas, outline, height);
     const png = new Resvg(darkened(icon, brightness), {
       fitTo: { mode: "width", value: Math.round(height * (aspect ?? 1)) },

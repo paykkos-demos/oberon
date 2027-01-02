@@ -216,11 +216,47 @@ describe("New", () => {
     const field = setup.renderer.root.findDescendantById(NEW_ITEM_FIELD_ID)!;
     expect([caret.visible, caret.x - 1, caret.y - 1]).toEqual([true, field.x, field.y]);
     await type("x");
-    await send(ENTER, ESCAPE);
-    expect(newItem().target).not.toBeNull();
     await click("Abort");
     expect(newItem().target).toBeNull();
+    await startNew("alpha", "File");
+    await type("x");
+    await send(ESCAPE);
+    expect(newItem().target).toBeNull();
     expect(fs.readdirSync(at("alpha")).sort()).toEqual(["inner", "one.ts"]);
+  });
+
+  it("creates on Enter, but not with a bad name", async () => {
+    await startNew("alpha", "File");
+    await send(ENTER);
+    await type("a/b");
+    await send(ENTER);
+    expect(newItem().target).not.toBeNull();
+    await send(ALL);
+    await type("two.ts");
+    await send(ENTER);
+    expect(newItem().target).toBeNull();
+    expect(fs.existsSync(at("alpha/two.ts"))).toBe(true);
+  });
+
+  it("gives the keys to the field only while it has the focus", async () => {
+    await startNew("alpha", "File");
+    const field = () => setup.renderer.root.findDescendantById(NEW_ITEM_FIELD_ID)!;
+    await type("x");
+    await send("\t");
+    await type("y");
+    expect([newItem().name, setup.renderer.getCursorState().visible]).toEqual(["x", false]);
+    await send("\x1b[Z");
+    await type("z");
+    expect([newItem().name, setup.renderer.getCursorState().visible]).toEqual(["xz", true]);
+    await send("\t");
+    // Without the margin of the app, as in all frames here.
+    await setup.mockMouse.click(field().x - 1, field().y - 1);
+    await settle();
+    expect(setup.renderer.getCursorState().visible).toBe(true);
+    // Create, Abort.
+    await send("\t", "\t", ENTER);
+    expect(newItem().target).toBeNull();
+    expect(fs.existsSync(at("alpha/xz"))).toBe(false);
   });
 
   it("keeps the folder of a peek tab open", async () => {

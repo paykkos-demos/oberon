@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { handPointer } from "../shared/mouse-pointer";
+import { FoldRow } from "../shared/FoldRow";
 import { PathList } from "../shared/PathList";
 import { listedPath } from "../shared/short-path";
 import { palette } from "../shared/theme";
@@ -13,30 +13,13 @@ const MAX_ROWS = 4;
 
 /** The files of a problem: some names in one row, or all of them in a list after a click. */
 function Files({ rows, open, onToggle }: { rows: readonly string[]; open: boolean; onToggle: () => void }) {
-  const [hovered, setHovered] = useState(false);
   const more = rows.length - MAX_NAMES;
   const names = rows.slice(0, MAX_NAMES).join(", ") + (more > 0 ? ` and ${more} more` : "");
-  const title = open ? `▾ ${rows.length === 1 ? "1 file" : `${rows.length} files`}` : `▸ ${names}`;
+  const title = !open ? names : rows.length === 1 ? "1 file" : `${rows.length} files`;
 
   return (
     <>
-      <box
-        ref={handPointer}
-        height={1}
-        maxWidth="100%"
-        flexShrink={0}
-        alignSelf="flex-start"
-        backgroundColor={hovered ? palette.surfaceHover : undefined}
-        onMouseOver={() => setHovered(true)}
-        onMouseOut={() => setHovered(false)}
-        onMouseDown={(event) => {
-          if (event.button === 0) onToggle();
-        }}
-      >
-        <text fg={hovered ? palette.text : palette.textDim} wrapMode="none" truncate selectable={false}>
-          {title}
-        </text>
-      </box>
+      <FoldRow name="files" title={title} open={open} color={palette.textDim} onToggle={onToggle} />
       {open && (
         <box flexDirection="column" flexShrink={1} minHeight={0} paddingLeft={2}>
           <PathList rows={rows} width={Math.max(...rows.map((row) => Bun.stringWidth(row)))} maxRows={MAX_ROWS} />

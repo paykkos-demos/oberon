@@ -6,7 +6,7 @@ import type { HeldViewportEditor } from "./HeldViewportEditor";
 const MARK = " ⋯ ";
 const colors = {
   mark: RGBA.fromHex(palette.muted),
-  hovered: RGBA.fromHex(palette.text),
+  hovered: RGBA.fromHex(palette.highlight),
   hoveredSurface: RGBA.fromHex(palette.surfaceHover),
 };
 

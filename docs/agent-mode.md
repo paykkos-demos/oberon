@@ -86,6 +86,7 @@ change files. Rules that forbid something stay. The session passes its rules on 
 
 `PermissionModal` shows the request in a [modal](architecture.md#modals). **Allow** answers opencode with "once", and the agent goes on.
 A denial has a message for the agent, so that it goes on without the change. Without one, it would stop.
+**Deny** is preselected, and the modal takes no key while the user is [still typing](architecture.md#keys-in-a-modal).
 If the answer cannot be sent, the request counts as closed, or the modal would lock the app.
 
 With **Allow everything for this session** ticked, Allow calls `allowAll`. It sets `isAllAllowed`, answers everything that is open, and from then

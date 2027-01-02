@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { TextAttributes } from "@opentui/core";
+import { ButtonIcon } from "../icons/ButtonIcon";
+import { iconColor } from "../shared/icon-color";
 import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 
@@ -28,13 +30,11 @@ export function GroupRow({ label, count, open, onToggle }: GroupRowProps) {
         if (event.button === 0) onToggle();
       }}
     >
-      <text fg={palette.text} flexShrink={0} selectable={false}>
-        {open ? "▾" : "▸"}
-      </text>
-      <text fg={palette.text} flexGrow={1} wrapMode="none" selectable={false} attributes={TextAttributes.BOLD}>
+      <ButtonIcon name={open ? "open" : "closed"} color={palette.text} background={hovered ? palette.surfaceHover : undefined} isHot={hovered} />
+      <text fg={iconColor(hovered, palette.text)} flexGrow={1} wrapMode="none" selectable={false} attributes={TextAttributes.BOLD}>
         {label}
       </text>
-      <text fg={hovered ? palette.text : palette.textDim} flexShrink={0} selectable={false}>
+      <text fg={iconColor(hovered, palette.textDim)} flexShrink={0} selectable={false}>
         {String(count)}
       </text>
     </box>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { handPointer } from "../shared/mouse-pointer";
+import { FoldRow } from "../shared/FoldRow";
 import { PathList } from "../shared/PathList";
 import { inOneLine } from "../shared/short-path";
 import { palette } from "../shared/theme";
@@ -54,27 +54,10 @@ function ContributorList({ path, isDirectory }: { path: string; isDirectory: boo
 
 /** Who committed to an item, hidden until the title is pressed. */
 export function ContributorsSection({ open, onToggle, ...item }: ContributorsSectionProps) {
-  const [hovered, setHovered] = useState(false);
-
   return (
     // In a low window, the list gives way before the details do.
     <box flexDirection="column" flexShrink={100} minHeight={open ? 3 : 1}>
-      <box
-        ref={handPointer}
-        height={1}
-        flexShrink={0}
-        alignSelf="flex-start"
-        backgroundColor={hovered ? palette.surfaceHover : undefined}
-        onMouseOver={() => setHovered(true)}
-        onMouseOut={() => setHovered(false)}
-        onMouseDown={(event) => {
-          if (event.button === 0) onToggle();
-        }}
-      >
-        <text fg={palette.text} selectable={false}>
-          {`${open ? "▾" : "▸"} Contributors`}
-        </text>
-      </box>
+      <FoldRow name="contributors" title="Contributors" open={open} color={palette.text} onToggle={onToggle} />
       {open && (
         <box flexDirection="column" flexShrink={1} minHeight={0} paddingLeft={2}>
           <ContributorList {...item} />
