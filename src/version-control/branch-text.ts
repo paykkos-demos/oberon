@@ -23,18 +23,15 @@ export function ageText(date: Date, now = Date.now()): string {
   return unit ? `${Math.floor(age / unit[0])}${unit[1]} ago` : "now";
 }
 
-/** The sign of a local branch that differs from its remote one, or an empty text. `BRANCH_LEGEND` explains it. */
-export function stateSign({ isRemote, state }: Branch): string {
-  if (isRemote) return "";
-  if (state === null) return "↑";
-  if (state === "gone") return "!";
-  return [state.ahead > 0 ? `↑${state.ahead}` : "", state.behind > 0 ? `↓${state.behind}` : ""].join("");
+/** How many commits a branch has to push and to pull. Empty if it was never pushed, and null if there is nothing. `BRANCH_LEGEND` explains it. */
+export function syncCounts({ isRemote, state }: Branch): { push: string | null; pull: string | null } {
+  if (isRemote || state === "gone") return { push: null, pull: null };
+  if (state === null) return { push: "", pull: null };
+  const count = (commits: number) => (commits > 0 ? String(commits) : null);
+  return { push: count(state.ahead), pull: count(state.behind) };
 }
 
-/** Behind the icon for pushing: how many commits are not pushed. Empty for a branch that was never pushed. */
-export const pushCount = ({ state }: Branch) => (state !== null && state !== "gone" ? String(state.ahead) : "");
-
-export const BRANCH_LEGEND = "↑ not pushed  ↓ not pulled  ! remote deleted  ago: last commit";
+export const BRANCH_LEGEND = "↑ push  ↓ pull  with the number of commits  ! remote deleted  ago: last commit";
 
 export const SIGN_COLOR = palette.gitModified;
 

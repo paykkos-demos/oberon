@@ -62,7 +62,7 @@ export function BranchList(props: BranchListProps) {
     return true;
   };
   const [tooltip, setTooltip] = useState<RowTooltip | null>(null);
-  const columns = useMemo(() => branchColumns(branches, pushable), [branches, pushable]);
+  const columns = useMemo(() => branchColumns(branches), [branches]);
 
   return (
     <box

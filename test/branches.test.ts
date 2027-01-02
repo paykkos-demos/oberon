@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
-import { ageText, branchDetails, stateSign } from "../src/version-control/branch-text";
+import { ageText, branchDetails, syncCounts } from "../src/version-control/branch-text";
 import { countOwnCommits, deleteBranch } from "../src/version-control/delete-branch";
 import { canPull, pullBranch } from "../src/version-control/pull-branch";
 import { pushBranch, pushTarget } from "../src/version-control/push-branch";
@@ -42,18 +42,18 @@ describe("readBranches", () => {
   });
 
   it("tells what is not pushed, not pulled, never pushed and deleted", async () => {
-    expect(stateSign(await find("feat/local"))).toBe("↑");
+    expect(syncCounts(await find("feat/local"))).toEqual({ push: "", pull: null });
     repo.git("commit", "-q", "--allow-empty", "-m", "a");
     repo.git("commit", "-q", "--allow-empty", "-m", "b");
     repo.gitIn(repo.other, "commit", "-q", "--allow-empty", "-m", "c");
     repo.gitIn(repo.other, "push", "-q");
-    expect(stateSign(await find("main"))).toBe("↑2");
+    expect(syncCounts(await find("main"))).toEqual({ push: "2", pull: null });
     expect(await fetchBranches(repo.root, new AbortController().signal)).toBeNull();
     const main = await find("main");
-    expect(stateSign(main)).toBe("↑2↓1");
+    expect(syncCounts(main)).toEqual({ push: "2", pull: "1" });
     expect(branchDetails(main)[1]).toStartWith("current branch, 2 commits not pushed, 1 commit not pulled, last commit ");
     repo.git("update-ref", "-d", "refs/remotes/origin/main");
-    expect(stateSign(await find("main"))).toBe("!");
+    expect((await find("main")).state).toBe("gone");
   });
 
   it("finds the remote branch of one that was pushed without an upstream", async () => {
@@ -61,7 +61,7 @@ describe("readBranches", () => {
     expect(await find("feat/local")).toMatchObject({ upstream: "origin/feat/local", state: { ahead: 0, behind: 0 } });
     repo.git("switch", "-q", "feat/local");
     repo.git("commit", "-q", "--allow-empty", "-m", "a");
-    expect(stateSign(await find("feat/local"))).toBe("↑1");
+    expect(syncCounts(await find("feat/local"))).toEqual({ push: "1", pull: null });
   });
 
   it("says why it failed", async () => {
@@ -175,7 +175,7 @@ describe("deleteBranch", () => {
     repo.git("push", "-qu", "origin", "feat/local");
     expect(await deleteBranch(repo.root, await find("origin/feat/local"))).toBeNull();
     expect(onRemote("feat/local")).toBe(false);
-    expect(stateSign(await find("feat/local"))).toBe("!");
+    expect((await find("feat/local")).state).toBe("gone");
   });
 
   it("keeps a branch with commits that the user was not told about", async () => {
