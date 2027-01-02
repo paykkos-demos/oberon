@@ -158,7 +158,7 @@ Click the branch to open a window with all local and remote branches. The curren
 | Sign | Meaning |
 |---|---|
 | ↑ | Never pushed. With a number: so many commits are not pushed |
-| ↓ | So many commits are not pulled |
+| ↓ | With a number: so many commits are not pulled |
 | ! | The remote branch was deleted |
 
 Click a branch for its details. **Switch** goes to it, and **Abort** closes the window. For a remote branch, Oberon creates the local one.
@@ -170,7 +170,7 @@ a terminal.
 The **↑** is a button that pushes the branch, also one that is not the current branch. A window asks first. The branch goes to a remote branch of the same name, which is created if there is none. If a branch shows
 both ↑ and ↓, pull first.
 
-**↓ pull** behind the current branch fetches its remote branch and brings your files up to date. If you and somebody else both have new commits, nothing changes, and a window says so. Merge
+The **↓** of the current branch is a button too. It is always there, because only a fetch shows whether there is something new. It fetches its remote branch and brings your files up to date. If you and somebody else both have new commits, nothing changes, and a window says so. Merge
 them in a terminal. A branch without a remote one has no such button.
 
 The **×** before a name deletes the branch. A window asks first, and says how many commits would be lost because no other branch has them. Deleting a local branch keeps

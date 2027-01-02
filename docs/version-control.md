@@ -27,6 +27,7 @@ This folder also has the [branch picker](#branch-picker), which opens from the s
 | `SwitchReason.tsx` | Why a switch is not possible, and the files that are in the way |
 | `pull-branch.ts` | Pulls the current branch |
 | `push-branch.ts`, `PushBranchModal.tsx` | Where a branch is pushed to, and pushing it after a question |
+| `SyncSign.tsx` | The ↑ and ↓ of a branch, as a button or only as a sign |
 | `RowButton.tsx`, `row-tooltip.ts` | The buttons in the rows, with a [drawn icon](icons-and-images.md#icons-on-buttons), and the place of their tooltips |
 | `fetch-branches.ts`, `FetchButton.tsx` | Runs `git fetch` |
 | `switch-problem.ts`, `switch-branch.ts` | What stands in the way of a switch, and the switch itself |
@@ -89,10 +90,15 @@ Both lists are [stops](architecture.md#keys-in-a-modal) for the keyboard. Up, Do
 goes on to the buttons of the selected row, and only of that one. Up and Down lead back to the rows. `selectBranch` waits a
 moment before it starts git, so that a held key does not check every branch on the way.
 
+### Signs for pushing and pulling
+
+`SyncSign` draws both, in two columns side by side: ↑ and then ↓, each with the number of commits. They have the same size, color and hover effect, whether they can be pressed or not, so that
+they read as a pair. `syncCounts` has the numbers.
+
 ### Pulling
 
 The row of the current branch is gray: it can be neither switched to nor deleted. It can still be selected, so that the keyboard reaches its buttons. If the branch has a
-remote one, **↓ pull** is in the row. `src/app/pull-current.ts` runs it.
+remote one, its ↓ is a button, also if nothing is known to pull, because only a fetch finds that out. `src/app/pull-current.ts` runs it.
 
 - `pullBranch` fetches the remote, then runs `git merge --ff-only`, and not `git pull`, which depends on the settings of the user and can leave conflicts behind that Oberon
   cannot solve. If both sides have commits, a modal says so. `--no-overwrite-ignore` protects ignored files, as for a switch.

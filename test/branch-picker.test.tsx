@@ -397,6 +397,27 @@ describe("The branch picker", () => {
     expect(picker().selected).toBe("refs/heads/main");
   }, 10_000);
 
+  it("shows what to push and to pull in the same way, side by side", async () => {
+    repo.git("push", "-qu", "origin", "feat/local");
+    repo.git("commit", "-q", "--allow-empty", "-m", "mine");
+    repo.gitIn(repo.other, "commit", "-q", "--allow-empty", "-m", "theirs");
+    repo.gitIn(repo.other, "push", "-q");
+    repo.git("fetch", "-q");
+    await open();
+    if (process.env.SHOW_FRAMES) console.log(frame());
+    const { x, y } = find("↑ 1    ↓ 1");
+    expect(y).toBe(find("● main").y);
+    expect(colorsAt({ x, y })).toEqual([palette.gitModified, palette.panel]);
+    expect(colorsAt({ x: x + 7, y })).toEqual(colorsAt({ x, y }));
+    // It has to be pulled first, so only that is a button.
+    await setup.mockMouse.moveTo(x, y);
+    await settle();
+    expect(colorsAt({ x, y })).toEqual([palette.gitModified, palette.surfaceHover]);
+    await setup.mockMouse.moveTo(x + 7, y);
+    await settle();
+    expect(colorsAt({ x: x + 7, y })).toEqual([palette.highlight, palette.surfaceHover]);
+  });
+
   it("says why a push failed", async () => {
     await open();
     repo.git("remote", "set-url", "origin", "/nowhere");
@@ -414,13 +435,13 @@ describe("The branch picker", () => {
     repo.gitIn(repo.other, "commit", "-qam", "theirs");
     repo.gitIn(repo.other, "push", "-q");
     if (process.env.SHOW_FRAMES) console.log(frame());
-    await click("↓ pull");
+    await click(" ↓  ");
     await waitFor(() => picker().work === null && picker().done !== null);
     expect([picker().isOpen, picker().done, error()]).toEqual([true, "Pulled", null]);
     expect(editor().tabs[0].content).toBe("pulled");
     // With the keyboard.
     await press(DOWN, TAB);
-    expect(colorsAt(find("↓ pull"))[0]).toBe(palette.highlight);
+    expect(colorsAt({ x: find(" ↓  ").x + 1, y: find(" ↓  ").y })[0]).toBe(palette.highlight);
     await press(ENTER);
     await waitFor(() => picker().done === "Nothing new to pull");
     repo.git("remote", "set-url", "origin", "/nowhere");
