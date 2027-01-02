@@ -276,7 +276,7 @@ last one. The people with the most commits come first. Click it again to hide th
 
 **Info** is not offered while several items are selected. The window shows the item as it was when you opened it. **Close** closes it.
 
-Files with git changes have a color and the same letter as in [Version control](#version-control), and folders with such files a color and a •.
+Files with git changes have a color and the same letter as in [Version control](#version-control), and folders with such files a color.
 That is about what is saved on the disk. Changes that you have not saved yet only show as ● on the tab.
 
 The cursor's row has blue text, unless it is selected and has git changes. Selected rows have a raised background. Files that git

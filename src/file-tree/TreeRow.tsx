@@ -13,8 +13,6 @@ import type { TreeEntry } from "./read-directory";
 import { GAP, ICON_WIDTH, INDENT, INDICATOR_WIDTH } from "./row-layout";
 
 const ICON_HEIGHT = 1;
-/** Stands for changes in a folder. Smaller than the dot for unsaved changes on a tab. */
-const FOLDER_MARK = "•";
 
 interface TreeRowProps {
   entry: TreeEntry;
@@ -46,6 +44,8 @@ export function TreeRow({
   const surface = selected ? palette.surfaceSelected : hovered ? palette.surfaceHover : background;
 
   const look = change && CHANGE_LOOKS[change];
+  /** A folder only has the color. A sign behind its name would look like a second arrow. */
+  const letter = entry.isDirectory ? undefined : look?.letter;
   // The background already marks a selected row, such as that of the active tab, so its name can keep the color of git.
   const nameColor =
     cursor && !(look && selected) ? palette.accent : (look?.color ?? (entry.ignored && !hovered ? palette.muted : palette.text));
@@ -95,15 +95,15 @@ export function TreeRow({
       <text
         fg={iconColor(isArrowHovered, nameColor)}
         minWidth={Bun.stringWidth(entry.name)}
-        flexGrow={look ? 0 : 1}
+        flexGrow={letter ? 0 : 1}
         flexShrink={0}
         wrapMode="none"
       >
         {entry.name}
       </text>
-      {look && (
+      {look && letter && (
         <text fg={look.color} flexShrink={0} selectable={false}>
-          {entry.isDirectory ? FOLDER_MARK : look.letter}
+          {letter}
         </text>
       )}
     </box>

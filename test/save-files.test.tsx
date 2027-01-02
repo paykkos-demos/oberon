@@ -172,7 +172,7 @@ describe("Saving", () => {
     expect(frame()).not.toContain("one.ts M");
     await send(CTRL_S);
     await settle(1300);
-    expect(frame()).toMatch(/▾ .. alpha •/);
+    expect(frame()).toMatch(/▾ .. alpha +[│█▀▄▐]/);
     expect(colorOf("alpha")).toBe(palette.gitModified);
     // Also in the selected row of the active tab.
     expect(frame().match(/one\.ts M/g)).toHaveLength(2);
