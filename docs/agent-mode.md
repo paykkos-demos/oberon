@@ -121,7 +121,7 @@ the navigation panel is collapsed. The editor and `AgenticView` both stay mounte
 `visible`, so text, caret and scroll position survive.
 
 - Both are panels of their own in the focus store: `agent-output` and `agent-input`.
-- The [bar between them](architecture.md#panel-sizes) changes the height of the input, which starts with four lines. The output takes the
+- Dragging the [borders between them](architecture.md#panel-sizes) changes the height of the input, which starts with four lines. The output takes the
   rest. `fitInputHeight` limits a drag, so that the output keeps three lines and the input four. In a low window,
   the layout shrinks the input to the same limits, and the chosen height comes back with the space.
 - `AgenticView` has `flexBasis={0}`, so its height comes from the window. Otherwise, a change of the width would size it by the

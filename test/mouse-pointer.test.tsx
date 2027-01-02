@@ -95,17 +95,19 @@ describe("mouse pointer", () => {
     expect(await over({ x: arrow.x, y: inEditor("▲").y + 1 })).toBe("pointer");
   });
 
-  it("is a resize pointer on the bar between the panels, and stays one during a drag", async () => {
+  it("is a resize pointer on the borders between the panels, and stays one during a drag", async () => {
+    expect(await over({ x: DEFAULT_NAVIGATION_WIDTH - 1, y: 10 })).toBe("ew-resize");
     expect(await over({ x: DEFAULT_NAVIGATION_WIDTH, y: 10 })).toBe("ew-resize");
     await setup.mockMouse.pressDown(DEFAULT_NAVIGATION_WIDTH, 10);
     await setup.mockMouse.emitMouseEvent("drag", 60, 10);
     await settle();
     expect(pointer).toBe("ew-resize");
     await setup.mockMouse.release(DEFAULT_NAVIGATION_WIDTH, 10);
+    await settle();
     expect(await over({ x: 80, y: 10 })).toBe("text");
   });
 
-  it("points up and down on the bar in agent mode, and is a text cursor in the input", async () => {
+  it("points up and down on the borders in agent mode, and is a text cursor in the input", async () => {
     const { connect } = useAgentStore.getState();
     act(() => {
       useAgentStore.setState({ connect: () => Promise.resolve() });

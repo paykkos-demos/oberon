@@ -224,33 +224,31 @@ describe("NavigationPanel", () => {
       act(() => useNavigationWidthStore.setState({ navigationWidth: 55 }));
       await settle();
       await clickTab(0);
-      expect(lines()[0]).toStartWith(`╭${"─".repeat(8)}╮ ╭`);
+      expect(lines()[0]).toStartWith(`╭${"─".repeat(8)}╮╭`);
       expect(lines()[0]).toEndWith("╮");
       expect(lines()[0]).toHaveLength(100);
       expect(frame()).not.toContain("README.md");
       expect([0, 1, 2, 3].map(tabColor).every((color) => color === palette.panel)).toBe(true);
 
       await clickTab(2);
-      expect(editorLeft()).toBe(56);
+      expect(editorLeft()).toBe(55);
       expect(lines()[0]).toContain(" version control ");
       await clickTab(2);
-      expect(editorLeft()).toBe(11);
+      expect(editorLeft()).toBe(10);
       expect(frame()).not.toContain("Changes");
       await clickTab(0);
-      expect(editorLeft()).toBe(56);
+      expect(editorLeft()).toBe(55);
       expect(frame()).toContain("README.md");
     });
 
     it("cannot be resized, and leaves the tree's keys alone", async () => {
       await clickTab(0);
-      await point(10, 15);
-      expect(frame()).not.toContain("↔");
-      await setup.mockMouse.pressDown(10, 15);
+      await setup.mockMouse.pressDown(9, 15);
       await setup.mockMouse.emitMouseEvent("drag", 40, 15);
       await setup.mockMouse.release(40, 15);
       setup.mockInput.pressArrow("down");
       await settle();
-      expect(editorLeft()).toBe(11);
+      expect(editorLeft()).toBe(10);
       expect(useSelectionStore.getState().cursor).toBeNull();
     });
 

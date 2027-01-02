@@ -52,7 +52,7 @@ describe("StatusBar", () => {
 
   it("shows the branch in one row below both panels, and follows a switch", async () => {
     expect(lastRow()).toEndWith(`feat/one${" ".repeat(100 - lastRow().indexOf("feat/one") - 8)}`);
-    expect(lines()[18]).toMatch(/^╰─+╯ ╰─+╯$/);
+    expect(lines()[18]).toMatch(/^╰─+╯╰─+╯$/);
     switchTo("feat/two");
     await waitFor(() => lastRow().includes("feat/two"));
     expect(lastRow()).toContain("feat/two");
@@ -64,7 +64,7 @@ describe("StatusBar", () => {
     act(() => useTreeStore.getState().openFolder(plain));
     await waitFor(() => lastRow().includes("no git"));
     expect(lastRow().trim()).toBe(`${plain} no git repository`);
-    expect(lines()[18]).toMatch(/^╰─+╯ ╰─+╯$/);
+    expect(lines()[18]).toMatch(/^╰─+╯╰─+╯$/);
 
     const long = path.join(plain, "a".repeat(100));
     fs.mkdirSync(long);

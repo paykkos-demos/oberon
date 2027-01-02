@@ -32,8 +32,8 @@ The navigation panel is on the left and the code editor on the right. One of the
 shown by an orange border. Click or scroll in a panel to focus it. There is no key for
 switching focus.
 
-Drag the bar between the panels to change their widths. It looks like the background until
-you point at it, then it shows ↔. The width is not kept after you quit.
+Drag the borders between the panels to change their widths. They light up when
+you point at them. The width is not kept after you quit.
 
 ## Navigation panel
 
@@ -81,7 +81,7 @@ Once it is connected, choose a **Model**. The list has all models that opencode 
 opencode is configured to use.
 
 As long as you are in agent mode, an **output** and an **input** panel replace the code editor, also when you hide
-the content of the tab. Go to another tab to see your files again. Drag the bar between
+the content of the tab. Go to another tab to see your files again. Drag the borders between
 them to change their heights. 
 
 Write into the input and press **Send**. Enter makes a new line. Shift+Enter presses the button, which turns orange while

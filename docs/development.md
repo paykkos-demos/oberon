@@ -89,7 +89,7 @@ a callback that should not restart an effect, pass it through `useLatest`
 | `test/theme.test.tsx` | The contrast of all colors, also in frames of the whole app |
 | `test/token-style.test.ts` | Token to style mapping |
 | `test/app.test.tsx` | The whole app: keys, mouse, focus, menus, tabs |
-| `test/panel-divider.test.tsx` | Hovering and dragging the bar between the panels, minimum widths |
+| `test/panel-divider.test.tsx` | Hovering and dragging the borders between the panels, minimum widths |
 | `test/stores.test.ts` | Selection, editor and menu stores |
 | `test/tree-store.test.ts` | Reading, sorting, watching and hiding files, glob patterns |
 | `test/links.test.ts`, `test/editor-links.test.tsx` | Finding, highlighting and opening links |

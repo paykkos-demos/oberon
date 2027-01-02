@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import type { BoxRenderable } from "@opentui/core";
-import { DIVIDER_SIZE } from "../shared/layout";
 import { PanelDivider } from "../shared/PanelDivider";
 import { AgentPanel } from "./AgentPanel";
 import { fitInputHeight, MIN_INPUT_HEIGHT, MIN_OUTPUT_HEIGHT } from "./input-height-store";
@@ -48,7 +47,7 @@ export function AgenticView(props: AgenticViewProps) {
 
   const dragTo = (y: number) => {
     const view = viewRef.current;
-    if (view) onInputHeight(fitInputHeight(view.screenY + view.height - y - DIVIDER_SIZE, view.height));
+    if (view) onInputHeight(fitInputHeight(view.screenY + view.height - y, view.height));
   };
 
   return (

@@ -86,7 +86,7 @@ describe("the margin around the app", () => {
     expect(useMenuBarStore.getState().open).toBe(false);
   });
 
-  it("does not move the bar between the panels away from the pointer", async () => {
+  it("does not move the borders between the panels away from the pointer", async () => {
     const bar = 1 + DEFAULT_NAVIGATION_WIDTH;
     await setup.mockMouse.drag(bar, 12, bar + 7, 12);
     expect(useNavigationWidthStore.getState().navigationWidth).toBe(DEFAULT_NAVIGATION_WIDTH + 7);

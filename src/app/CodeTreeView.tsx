@@ -26,7 +26,7 @@ import { AgentArea } from "./AgentArea";
 import { AgentTab } from "./AgentTab";
 import { EditorArea } from "./EditorArea";
 import { useFocusStore } from "./focus-store";
-import { DIVIDER_SIZE, fitNavigationWidth } from "../shared/layout";
+import { fitNavigationWidth } from "../shared/layout";
 import { SearchTab } from "./SearchTab";
 import { StatusBar } from "./StatusBar";
 import { openBranchPicker } from "./pick-branch";
@@ -47,7 +47,7 @@ export function CodeTreeView() {
   const { margin, width } = useAppArea();
   const isCollapsed = navigation.activeTab === null;
   const navigationWidth = isCollapsed ? COLLAPSED_WIDTH : fitNavigationWidth(wantedWidth, width);
-  const contentWidth = Math.max(0, width - navigationWidth - DIVIDER_SIZE);
+  const contentWidth = Math.max(0, width - navigationWidth);
   const isAgent = isAgentMode(navigation);
 
   const connection = useAgentStore();
@@ -132,9 +132,7 @@ export function CodeTreeView() {
             agent: <AgentTab active={isAgent} />,
           }}
         />
-        {isCollapsed ? (
-          <box width={DIVIDER_SIZE} flexShrink={0} />
-        ) : (
+        {!isCollapsed && (
           <PanelDivider orientation="vertical" onDrag={(x) => setNavigationWidth(fitNavigationWidth(x - margin, width))} />
         )}
         {/* Both stay mounted, so each keeps its text, caret and scroll position. */}
