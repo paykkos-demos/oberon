@@ -13,10 +13,11 @@ export function PermissionModal({ permission }: { permission: PermissionItem }) 
   return (
     <Modal
       label="permission"
+      waitsForQuiet
       text={permissionText(permission)}
       buttons={[
         { label: "Allow", onActivate: () => (isForAll ? allowAll() : decide(permission.id, "once")) },
-        { label: "Deny", onActivate: () => decide(permission.id, "reject") },
+        { label: "Deny", isDefault: true, isCancel: true, onActivate: () => decide(permission.id, "reject") },
       ]}
     >
       <Checkbox label="Allow everything for this session" checked={isForAll} onChange={setForAll} />

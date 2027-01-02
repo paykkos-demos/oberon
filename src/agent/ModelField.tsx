@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { BoxRenderable } from "@opentui/core";
+import { ButtonIcon } from "../icons/ButtonIcon";
+import { iconColor } from "../shared/icon-color";
 import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import type { ModelMenuAnchor } from "./model-menu-store";
@@ -15,7 +17,8 @@ interface ModelFieldProps {
 export function ModelField({ value, open, onOpen }: ModelFieldProps) {
   const [hovered, setHovered] = useState(false);
   const boxRef = useRef<BoxRenderable | null>(null);
-  const color = hovered || open ? palette.text : palette.textDim;
+  const color = iconColor(hovered, open ? palette.text : palette.textDim);
+  const background = hovered && !open ? palette.surfaceHover : palette.field;
 
   return (
     <box flexDirection="column" flexShrink={0}>
@@ -31,7 +34,7 @@ export function ModelField({ value, open, onOpen }: ModelFieldProps) {
         gap={1}
         height={1}
         paddingX={1}
-        backgroundColor={hovered && !open ? palette.surfaceHover : palette.field}
+        backgroundColor={background}
         onMouseOver={() => setHovered(true)}
         onMouseOut={() => setHovered(false)}
         // On release: the menu closes on a release outside, so it must not open before this one.
@@ -43,9 +46,7 @@ export function ModelField({ value, open, onOpen }: ModelFieldProps) {
         <text fg={color} flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} wrapMode="none" truncate selectable={false}>
           {value}
         </text>
-        <text fg={color} flexShrink={0} selectable={false}>
-          ▾
-        </text>
+        <ButtonIcon name="open" color={color} background={background} isHot={hovered} />
       </box>
     </box>
   );

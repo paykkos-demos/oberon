@@ -25,7 +25,10 @@ This folder also has the [branch picker](#branch-picker), which opens from the s
 | `read-branches.ts`, `branch-text.ts` | Reads the branches, and turns them into signs, ages and details |
 | `DeleteBranchButton.tsx`, `DeleteBranchModal.tsx`, `delete-branch.ts` | Deletes a branch after a question |
 | `SwitchReason.tsx` | Why a switch is not possible, and the files that are in the way |
-| `fetch-branches.ts` | Runs `git fetch` |
+| `pull-branch.ts` | Pulls the current branch |
+| `push-branch.ts`, `PushBranchModal.tsx` | Where a branch is pushed to, and pushing it after a question |
+| `RowButton.tsx`, `row-tooltip.ts` | The buttons in the rows, with a [drawn icon](icons-and-images.md#icons-on-buttons), and the place of their tooltips |
+| `fetch-branches.ts`, `FetchButton.tsx` | Runs `git fetch` |
 | `switch-problem.ts`, `switch-branch.ts` | What stands in the way of a switch, and the switch itself |
 
 ## Git status
@@ -58,8 +61,7 @@ once on the tab. New files and conflicts are in "Changes".
 - A press on a group row toggles it.
 - File rows are selected as in the file tree, see [Selection](architecture.md#selection). Group rows
   cannot be selected, and a range can span both groups. A row is known by its group and path, so a
-  file that is staged is no longer selected. Like in the file tree, file rows have no hover color: it
-  would look the same as the selection.
+  file that is staged is no longer selected. A selected row keeps its color under the pointer.
 - A click opens the [changes](changes.md) of a file in a peek tab, a double-click or Enter in one that stays. With Shift, Cmd or Ctrl, a click only selects.
   Neither takes the focus from the list.
 - Only the rows near the visible part are mounted (`src/shared/use-visible-rows.ts`), with empty boxes in place of the others. A
@@ -83,9 +85,31 @@ It is a [modal](architecture.md#modals) with two lists of a fixed size. Names ar
 - `runGitAlone` runs everything that can ask for a password or start a hook. It has no terminal, because a question of ssh or git would go across the screen.
   git then fails, and the modal says to fetch once in a terminal.
 
+Both lists are [stops](architecture.md#keys-in-a-modal) for the keyboard. Up, Down, Page Up, Page Down, Home and End select a branch in them, and Delete or Backspace asks to delete it. Tab or Right
+goes on to the buttons of the selected row, and only of that one. Up and Down lead back to the rows. `selectBranch` waits a
+moment before it starts git, so that a held key does not check every branch on the way.
+
+### Pulling
+
+The row of the current branch is gray: it can be neither switched to nor deleted. It can still be selected, so that the keyboard reaches its buttons. If the branch has a
+remote one, **↓ pull** is in the row. `src/app/pull-current.ts` runs it.
+
+- `pullBranch` fetches the remote, then runs `git merge --ff-only`, and not `git pull`, which depends on the settings of the user and can leave conflicts behind that Oberon
+  cannot solve. If both sides have commits, a modal says so. `--no-overwrite-ignore` protects ignored files, as for a switch.
+- Files that are not saved and a working agent stand in the way, as for a switch. Changes that are not committed only do if git refuses.
+- Closing the picker ends the fetch, but not the merge. The editor follows afterwards as after a switch (`follow-branch.ts`).
+
+### Pushing
+
+If a local branch has something to push, its ↑ is a button, also if it is not the current branch. Without hover and focus, the buttons have the background of their row. `src/app/push-selected.ts` asks first, because others can see the commits then, and runs `pushBranch`.
+
+- `pushTarget` decides where to: always to a remote branch of the same name, which becomes the upstream. A branch that started from `origin/main` has that as its
+  upstream at first, and would otherwise be pushed there. A new branch goes to `origin`, or to the first remote if there is no `origin`.
+- Nothing is ever forced. A branch that also lacks commits of its remote one has no button, because it has to be pulled first. If the branch got other commits since the question, nothing is pushed.
+
 ### Deleting
 
-Each row starts with ×, except for the current branch, whose ● is in its place. It is before the name, so that a long name does not push it out of view. `BranchList` draws
+Each row starts with ×, except for the current branch, which has ● in its place. It is before the name, so that a long name does not push it out of view. `BranchList` draws
 its tooltip, because the scrolling part would cut it off. `src/app/remove-branch.ts` runs the rest.
 
 - A modal above the picker asks first. `countOwnCommits` counts the commits that no other branch or tag has, because those are lost. Therefore Oberon uses `git branch -D`,

@@ -3,6 +3,7 @@ import type { BoxRenderable } from "@opentui/core";
 import { handPointer } from "../shared/mouse-pointer";
 import { palette } from "../shared/theme";
 import { useTooltip } from "../shared/use-tooltip";
+import type { RowTooltip } from "./row-tooltip";
 
 export const DELETE_WIDTH = 3;
 
@@ -10,14 +11,13 @@ interface DeleteBranchButtonProps {
   /** Whether its row is selected. */
   selected: boolean;
   onPress: () => void;
-  /** The list draws the tooltip, because its scrolling part would cut it off. Gets the button's row on the screen, or null to hide it. */
-  onTooltip: (screenY: number | null) => void;
+  onTooltip: (tooltip: RowTooltip | null) => void;
 }
 
 export function DeleteBranchButton({ selected, onPress, onTooltip }: DeleteBranchButtonProps) {
   const [hovered, setHovered] = useState(false);
   const boxRef = useRef<BoxRenderable | null>(null);
-  const tooltip = useTooltip(() => onTooltip(boxRef.current?.screenY ?? null));
+  const tooltip = useTooltip(() => onTooltip(boxRef.current && { text: "Delete this branch (Delete)", button: boxRef.current }));
   const leave = () => {
     tooltip.hide();
     onTooltip(null);

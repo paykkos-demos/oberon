@@ -11,7 +11,7 @@ export interface TabBarTab {
 }
 
 const TAB_NAME_MAX = 24;
-const TAB_CHROME_WIDTH = 9;
+const TAB_CHROME_WIDTH = 10;
 /** The letter and the gap before it. */
 const CHANGE_WIDTH = 2;
 

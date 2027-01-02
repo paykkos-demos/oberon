@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CONTENT_MARGIN } from "../shared/layout";
+import { SurfaceContext } from "../shared/surface-context";
 import { palette } from "../shared/theme";
 import type { ActivityBadgeProps } from "./ActivityBadge";
 import { NAVIGATION_TABS, type NavigationTabId } from "./navigation-tabs";
@@ -76,7 +77,7 @@ export function NavigationPanel({
           paddingX={CONTENT_MARGIN}
           visible={id === activeTab}
         >
-          {contents[id]}
+          <SurfaceContext value={surface}>{contents[id]}</SurfaceContext>
         </box>
       ))}
     </box>

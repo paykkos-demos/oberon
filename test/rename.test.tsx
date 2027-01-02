@@ -113,14 +113,17 @@ describe("Rename", () => {
     expect(editor().tabs).toEqual([]);
   });
 
-  it("changes nothing on Abort, and only the buttons close it", async () => {
+  it("changes nothing on Abort or Escape, and a click outside does not close it", async () => {
     await startRename("b.ts");
     await type("x");
-    await send("\r");
     await setup.mockMouse.click(1, 28);
     await settle();
     expect(rename().target?.path).toBe(at("b.ts"));
     await click("Abort");
+    expect(rename().target).toBeNull();
+    await startRename("b.ts");
+    await type("x");
+    await send("\x1b");
     expect(rename().target).toBeNull();
     expect(fs.existsSync(at("b.ts"))).toBe(true);
     await type("y");

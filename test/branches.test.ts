@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { ageText, branchDetails, stateSign } from "../src/version-control/branch-text";
 import { countOwnCommits, deleteBranch } from "../src/version-control/delete-branch";
+import { canPull, pullBranch } from "../src/version-control/pull-branch";
+import { pushBranch, pushTarget } from "../src/version-control/push-branch";
 import { fetchBranches } from "../src/version-control/fetch-branches";
 import { readBranches, type Branch } from "../src/version-control/read-branches";
 import { switchBranch } from "../src/version-control/switch-branch";
@@ -190,6 +192,89 @@ describe("deleteBranch", () => {
   it("says why git refuses", async () => {
     repo.git("worktree", "add", "-q", path.join(path.dirname(repo.root), "tree"), "feat/local");
     expect(await deleteBranch(repo.root, await find("feat/local"))).toContain("worktree");
+  });
+});
+
+describe("pullBranch", () => {
+  const pull = async () => {
+    const branches = await read();
+    return pullBranch(repo.root, branches.find(canPull)!, branches, new AbortController().signal);
+  };
+  const pushFromOther = (name: string, text: string) => {
+    fs.writeFileSync(path.join(repo.other, name), text);
+    repo.gitIn(repo.other, "add", "-A");
+    repo.gitIn(repo.other, "commit", "-qm", "theirs");
+    repo.gitIn(repo.other, "push", "-q");
+  };
+  const text = (name: string) => fs.readFileSync(path.join(repo.root, name), "utf8");
+
+  it("gets new commits, and says if there are none", async () => {
+    expect(await pull()).toEqual({ hasNews: false });
+    pushFromOther("shared.ts", "theirs");
+    expect(await pull()).toEqual({ hasNews: true });
+    expect(text("shared.ts")).toBe("theirs");
+  });
+
+  it("changes nothing if both sides have commits", async () => {
+    pushFromOther("new.ts", "theirs");
+    repo.git("commit", "-q", "--allow-empty", "-m", "mine");
+    const before = repo.git("rev-parse", "HEAD");
+    expect(await pull()).toEqual({ problem: expect.stringContaining("both have commits") as string });
+    expect([repo.git("rev-parse", "HEAD"), repo.git("status", "--porcelain")]).toEqual([before, ""]);
+  });
+
+  it("never replaces changed or ignored files", async () => {
+    repo.write(".git/info/exclude", "secret.txt\n");
+    repo.write("secret.txt", "mine");
+    pushFromOther("secret.txt", "theirs");
+    expect(await pull()).toHaveProperty("problem");
+    expect(text("secret.txt")).toBe("mine");
+    fs.rmSync(path.join(repo.root, "secret.txt"));
+    repo.write("shared.ts", "mine");
+    pushFromOther("shared.ts", "theirs");
+    expect(await pull()).toEqual({ problem: expect.stringContaining("shared.ts") as string });
+    expect(text("shared.ts")).toBe("mine");
+  });
+
+  it("is only possible for the current branch with a remote one", async () => {
+    expect((await read()).filter(canPull).map(({ name }) => name)).toEqual(["main"]);
+    repo.git("switch", "-q", "feat/local");
+    expect((await read()).filter(canPull)).toEqual([]);
+  });
+});
+
+describe("pushBranch", () => {
+  const targetOf = async (name: string) => pushTarget(await find(name), await read(), ["origin"]);
+  const push = async (name: string) => pushBranch(repo.root, await find(name), (await targetOf(name))!, new AbortController().signal);
+
+  it("pushes a new branch, and sets its upstream", async () => {
+    expect(await targetOf("main")).toBeNull();
+    expect(pushTarget(await find("feat/local"), await read(), [])).toBeNull();
+    expect(await targetOf("feat/local")).toEqual({ remote: "origin", name: "origin/feat/local", isNew: true });
+    expect(await push("feat/local")).toBeNull();
+    expect(await find("feat/local")).toMatchObject({ upstream: "origin/feat/local", state: { ahead: 0, behind: 0 } });
+    expect(await targetOf("feat/local")).toBeNull();
+  });
+
+  it("never pushes to a branch of another name", async () => {
+    repo.git("switch", "-qc", "feat/new", "--track", "origin/main");
+    repo.git("commit", "-q", "--allow-empty", "-m", "mine");
+    const main = repo.git("ls-remote", "origin", "refs/heads/main");
+    expect(await targetOf("feat/new")).toMatchObject({ name: "origin/feat/new", isNew: true });
+    expect(await push("feat/new")).toBeNull();
+    expect(repo.git("ls-remote", "origin", "refs/heads/main")).toBe(main);
+    expect((await find("feat/new")).upstream).toBe("origin/feat/new");
+  });
+
+  it("forces nothing if the remote has other commits", async () => {
+    repo.gitIn(repo.other, "commit", "-q", "--allow-empty", "-m", "theirs");
+    repo.gitIn(repo.other, "push", "-q");
+    repo.git("commit", "-q", "--allow-empty", "-m", "mine");
+    const before = repo.git("ls-remote", "origin", "refs/heads/main");
+    expect(await push("main")).toContain("Pull them first");
+    expect(repo.git("ls-remote", "origin", "refs/heads/main")).toBe(before);
+    repo.git("fetch", "-q");
+    expect(await targetOf("main")).toBeNull();
   });
 });
 

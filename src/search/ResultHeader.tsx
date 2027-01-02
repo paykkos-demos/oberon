@@ -24,7 +24,7 @@ export function ResultHeader({ summary, hasError, hasResults, areAllCollapsed, o
         <box flexDirection="row" flexShrink={0} justifyContent="center">
           <IconButton
             // The same arrows as in the rows of the files.
-            icon={areAllCollapsed ? "▸▸" : "▾▾"}
+            picture={areAllCollapsed ? "allClosed" : "allOpen"}
             label={areAllCollapsed ? "Expand all" : "Collapse all"}
             active={false}
             onPress={onToggleAll}

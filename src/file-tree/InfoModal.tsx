@@ -17,7 +17,7 @@ export function InfoModal({ target }: { target: string }) {
 
   return (
     // The picture in the header has an empty row above and below its icon.
-    <Modal label={isDirectory ? "folder info" : "file info"} startsAtTop buttons={[{ label: "Close", onActivate: close }]}>
+    <Modal label={isDirectory ? "folder info" : "file info"} startsAtTop buttons={[{ label: "Close", isDefault: true, isCancel: true, onActivate: close }]}>
       <box flexDirection="column" flexShrink={1} minHeight={0} overflow="hidden">
         <InfoHeader file={target} isDirectory={isDirectory} type={info?.type ?? "Unknown"} />
         {info &&

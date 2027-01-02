@@ -29,7 +29,7 @@
 | `use-viewport-sync.ts` | Reads the viewport and keeps the scrollbars in step |
 | `editor-panel-props.ts` | The panel's props |
 | `LineNumbers.tsx`, `FoldButton.tsx` | The gutter, and the marks for folding in it |
-| `TabBar.tsx`, `Tab.tsx`, `tab-rows.ts` | The tabs and how they wrap |
+| `TabBar.tsx`, `Tab.tsx`, `TabCloseButton.tsx`, `tab-rows.ts` | The tabs and how they wrap |
 | `TabPicture.tsx` | The [picture](pictures.md) of a tab, instead of its text |
 | `TabChanges.tsx` | The [changes](changes.md) of a file, instead of its text |
 | `editor-store.ts`, `editor-tab.ts` | Open tabs, and reading a file into one |
@@ -75,9 +75,10 @@ opens in the tree, see [Following the active tab](file-tree.md#following-the-act
 
 ### Marks on a tab
 
-They are the defaults of VS Code.
+Apart from the ×, they are the defaults of VS Code.
 
-- A tab with unsaved changes shows ● at its right end. The pointer turns the dot into ×, but only when it is on the dot itself.
+- The × is on every tab, and not only on the one under the pointer. It is a [drawn icon](icons-and-images.md#icons-on-buttons) and has a tooltip.
+- A tab with unsaved changes shows ● in its place. The pointer turns the dot into ×, but only when it is on the dot itself.
 - A file with git changes shows the letter of the [list of changed files](version-control.md#the-list) behind its name, and the name has the same
   color. git only knows the saved text. `changeFinder` in `src/version-control/change-of-file.ts` finds the change of a path. If a file is in both groups, the
   one that is not staged counts.
@@ -148,7 +149,7 @@ All text fields work this way:
 They share `undo-history.ts`, `use-edit-history.ts` and `report-edit.ts` in `src/shared/`. A new text field needs an element that
 implements `HistoryElement`, a store with `stepHistory`, a place in `targetStore` in `src/app/undo.ts`, and an `id` that
 `focusedText` in `src/app/text-commands.ts` knows. For a single line, use `TextField` from `src/shared/`, which also has a label. In a
-[modal](architecture.md#modals), pass the `id` as `fieldId`.
+[modal](architecture.md#modals), use `ModalTextField`.
  For the keys and the menu, see [Undo and redo keys](architecture.md#undo-and-redo-keys).
 
 ## Cut, copy and paste

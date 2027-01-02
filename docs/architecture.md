@@ -76,6 +76,7 @@ Hover, drags and timers stay local to the component.
 | `editor/conflict-store.ts` | The files that another program has changed, before they are saved over |
 | `shared/modal-store.ts` | How many modals are open, and the text field of the open one |
 | `shared/error-store.ts` | The error shown in a modal |
+| `shared/surface-context.ts` | The color behind the content of a panel, for pictures in it |
 | `shared/overlay-store.ts` | The open menus and tooltips, see [Dimming](#dimming-behind-overlays) |
 | `menus/menu-bar-store.ts` | Whether a menu of the menu bar is open, which one, and its highlighted entry |
 | `menus/context-menu-store.ts` | The same for the context menu, with its target rows and position, and its open submenu |
@@ -169,15 +170,42 @@ only knows the older X11 names, so `src/app/show-pointer.ts` writes those itself
 
 `Modal` in `src/shared/` asks something that has to be answered first: a label, a text and buttons. It is an overlay, so the
 rest is dimmed, but only its buttons close it. A disabled button does nothing. `Checkbox` in
-`src/shared/` is a box to tick, for a choice that goes with a button.
+`src/shared/` is a box to tick, for a choice that goes with a button, and `FoldRow` the title of a part that opens.
 
 - Its outer box covers the window and takes every click.
-- While `isModalOpen`, the key handlers drop all keys except the one that quits. Pasted text is dropped too.
-- A modal with a text field passes its `id` as `fieldId`. That field then gets the keys and pasted text, also undo and the clipboard, and
-  has the context menu of texts. Enter and Escape still do not close the modal.
+- While `isModalOpen`, the key handlers give all keys except the one that quits to the modal. Pasted text is dropped.
+- `ModalTextField` is a text field for modals. While it has the focus, it gets the other keys and pasted text, also undo and the clipboard. It has the context menu of texts.
 - `Modals` in `src/app/` decides which one is shown, never more than one, except for the [branch picker](version-control.md#branch-picker): it stays below the others, and gets `isCovered`, which dims it too. `Modals` closes open menus, because a modal can come up at any time.
 - The question about [unsaved changes](code-editor.md#leaving-unsaved-files) goes before all others, because quitting works while another modal is open.
 - For an error that the user should know about, call `showError` of `src/shared/error-store.ts`. The modal has only an OK button, and lists the files in `paths`.
+
+### Keys in a modal
+
+| Key | What it does |
+|---|---|
+| Tab, Shift+Tab | Go to the next or previous element, in a circle |
+| Arrow keys | The same, but only up to the first and last one. Up and Down scroll a list (`PathList`) instead, if there is one that does not fit |
+| Enter, Space | Press the focused element. From a text field or a list of branches, Enter presses the button that `isDefault` |
+| Escape | Press the button that `isCancel` |
+
+- `useModalStop` (`src/shared/modal-focus.ts`) makes an element reachable, and says whether it has the focus. Each modal has a store for that, so the branch picker keeps its
+  focus while another modal is above it. The order is that on the screen, with the buttons inside a list right after the list. A disabled stop is skipped. The focus is orange, as in the panels. This is not the focus of the focus store.
+- `useAppKeys` calls `handleModalKey` (`src/shared/modal-keys.ts`) for the top modal.
+- The button that `isDefault` has the focus at first. It is the one the user most likely wants, but never one that loses something for good:
+
+| Modal | Preselected | Why |
+|---|---|---|
+| Delete files | Delete | The trash keeps them |
+| Unsaved changes | Save | Nothing is lost |
+| New file, rename | The text field, and Enter creates or renames | |
+| Branches | The local branches, and Enter switches | |
+| Changed on disk, push or delete a branch, reset the session | Abort or No | The other button cannot be undone |
+| Permission | Deny | Allow can run anything |
+
+- While the preselected button is disabled, such as during the reading of folders, Enter does nothing. The focus does not go to another button, or it would change under the finger of the user.
+- A held key that repeats presses nothing, in terminals that report it.
+- A modal that comes up by itself, for a permission or an error, has `waitsForQuiet`: it drops all keys until none was pressed for half a second (`quiet-keys.ts`).
+  Otherwise, somebody who is typing in the editor would answer it with a space.
 
 ## Dimming behind overlays
 
@@ -364,9 +392,13 @@ the layout of the same frame. It does so only when the horizontal bar comes or g
 |---|---|
 | `ScrollArea.tsx` | The layout |
 | `use-bar-options.ts` | Colors, hover and focus |
+| `BarArrows.tsx` | The drawn arrows |
 | `scroll-bar-element.ts` | Size, hit test and the slim horizontal track |
 | `scroll-bar.ts` | Colors of the parts, and the size of the thumb |
 | `use-scroll-box-bars.ts` | Connects the bars to a `<scrollbox>` |
+
+The arrows are [drawn icons](icons-and-images.md#icons-on-buttons), which grow under the pointer. `BarArrows` puts them into OpenTUI's arrows with a portal, so clicks, holding an arrow down and
+hiding the bar work as before. The left and right arrow are in line with the middle of the slim thumb. The characters of OpenTUI are behind them, and are visible in a terminal without pictures. The arrows cannot be reached with the keyboard.
 
 The bars of OpenTUI keep the first `onChange` they get, so `ScrollArea` always calls the newest function of the panel.
 
@@ -382,6 +414,8 @@ report a change. Until the first `syncBar`, the bars are hidden.
 | Focused panel | `highlight` | `surfaceFocus` | `text` |
 | Unfocused panel | `borderDim` | `panel` | `textDim` |
 | Hovered item | | `surfaceHover` | `text` |
+| Hovered icon and its label | | `surfaceHover` | `highlight`, from `iconColor` |
+| Selected file | | `surfaceSelected` | |
 
 **Contrast.** The theme follows WCAG 2 level AA: text has a contrast of at least 4.5 to its background, and borders, scrollbar thumbs and other marks one
 of 3. `test/theme.test.tsx` checks the pairs, and the colors of whole frames. A new color, or a color on another surface, has to be added there.

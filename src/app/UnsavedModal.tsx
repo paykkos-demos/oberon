@@ -27,9 +27,9 @@ export function UnsavedModal({ root }: { root: string }) {
       root={root}
       error={error}
       buttons={[
-        { label: isOne ? "Save" : "Save all", onActivate: saveAndLeave },
+        { label: isOne ? "Save" : "Save all", isDefault: true, onActivate: saveAndLeave },
         { label: "Don't save", onActivate: discardAndLeave },
-        { label: "Abort", onActivate: close },
+        { label: "Abort", isCancel: true, onActivate: close },
       ]}
     />
   );

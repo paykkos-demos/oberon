@@ -32,7 +32,7 @@ function contrast(a: string, b: string): number {
 }
 
 type Name = keyof typeof palette;
-const SURFACES: Name[] = ["background", "panel", "surfaceFocus", "surfaceHover", "field"];
+const SURFACES: Name[] = ["background", "panel", "surfaceFocus", "surfaceHover", "surfaceSelected", "field"];
 const PAIRS: Array<{ colors: Name[]; on: Name[]; least: number }> = [
   { colors: ["text", "textDim", "muted", "accent", "highlight", "gitModified", "gitAdded", "gitDeleted"], on: SURFACES, least: TEXT },
   { colors: ["text", "textDim", "muted", "gitAdded", "gitDeleted"], on: ["diffAdded", "diffRemoved"], least: TEXT },

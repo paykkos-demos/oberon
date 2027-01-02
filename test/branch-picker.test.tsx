@@ -122,14 +122,6 @@ describe("The branch picker", () => {
     expect([picker().isOpen, repo.branch(), useFocusStore.getState().focused]).toEqual([false, "main", "editor"]);
   });
 
-  it("cannot switch to the current branch, and says so", async () => {
-    await open();
-    await select("● main");
-    await waitFor(() => frame().includes("main is already the current branch."));
-    await click("Switch");
-    expect([picker().isOpen, picker().work, error()]).toEqual([true, null, null]);
-  });
-
   it("brings tabs, tree and status bar to the new branch", async () => {
     await run(() => useTreeStore.getState().toggle(at("only-main")));
     await run(() => {
@@ -257,11 +249,11 @@ describe("The branch picker", () => {
     expect(colorsAt(button)).toEqual([palette.gitDeleted, palette.surfaceHover]);
     await settle(TOOLTIP_DELAY_MS + 100);
     if (process.env.SHOW_FRAMES) console.log(frame());
-    expect(frame()).toContain("│ Delete this branch │");
+    expect(frame()).toContain("│ Delete this branch (Delete) │");
     await setup.mockMouse.click(button.x, button.y);
     await waitFor(() => frame().includes("1 commit is only in this branch"));
     if (process.env.SHOW_FRAMES) console.log(frame());
-    expect(frame()).not.toContain("Delete this branch");
+    expect(frame()).not.toContain("Delete this branch (");
     // The button of the question, which is above the one of the picker.
     const y = lines().findIndex((line) => line.includes("Abort"));
     await setup.mockMouse.click(lines()[y].indexOf("Abort"), y);
@@ -293,6 +285,153 @@ describe("The branch picker", () => {
     await waitFor(() => picker().deletion === null);
     expect([error(), repo.git("ls-remote", "origin", "refs/heads/feat/remote")]).toEqual([null, ""]);
     expect(frame()).toContain("remote (1)");
+  });
+
+  const press = async (...keys: string[]) => {
+    for (const key of keys) {
+      setup.renderer.stdin.emit("data", Buffer.from(key));
+      await settle(90);
+    }
+  };
+  const [ENTER, ESCAPE, TAB, BACK_TAB] = ["\r", "\x1b", "\t", "\x1b[Z"];
+  const [UP, DOWN, RIGHT, DELETE] = ["\x1b[A", "\x1b[B", "\x1b[C", "\x1b[3~"];
+  const frameColor = (label: string) => colorsAt({ x: find(label).x - 3, y: find(label).y })[0];
+
+  it("switches with the keyboard", async () => {
+    await open();
+    expect([frameColor("local (2)"), frameColor("remote (2)")]).toEqual([palette.highlight, palette.borderDim]);
+    await press(DOWN);
+    expect(picker().selected).toBe("refs/heads/main");
+    await press(DOWN, DOWN);
+    expect(picker().selected).toBe("refs/heads/feat/local");
+    // Past the push button of the selected row.
+    await press(RIGHT, RIGHT, UP);
+    expect(picker().selected).toBe("refs/remotes/origin/main");
+    expect(frameColor("remote (2)")).toBe(palette.highlight);
+    await press(BACK_TAB, DOWN, DOWN);
+    await waitFor(() => picker().checked === "refs/heads/feat/local");
+    await press(ENTER);
+    await waitFor(() => !picker().isOpen);
+    expect(repo.git("branch", "--show-current")).toBe("feat/local");
+  });
+
+  it("asks before the Delete key deletes, with Abort preselected, and goes back to the list", async () => {
+    await open();
+    // The current branch stays.
+    await press(DOWN, DELETE);
+    expect(picker().deletion).toBeNull();
+    await press(DOWN, DELETE);
+    await waitFor(() => frame().includes("1 commit is only in this branch"));
+    await press(ENTER);
+    expect([picker().isOpen, picker().deletion]).toEqual([true, null]);
+    await press(DELETE);
+    await waitFor(() => frame().includes("1 commit is only in this branch"));
+    await press(BACK_TAB, ENTER);
+    await waitFor(() => picker().deletion === null);
+    expect(repo.git("branch", "--list", "feat/local")).toBe("");
+    // The focus is at the local list, left of the other one.
+    await press(RIGHT, DOWN);
+    expect(picker().selected).toStartWith("refs/remotes/origin/");
+    await press(ESCAPE);
+    expect(picker().isOpen).toBe(false);
+  });
+
+  it("opens and scrolls the files with the keyboard", async () => {
+    for (let i = 0; i < 9; i++) repo.write(`file${i}.ts`, "");
+    repo.git("add", ".");
+    await open();
+    await waitFor(() => frame().includes("and 6 more"));
+    await press(TAB, TAB);
+    expect(colorsAt(find("▸ file0.ts"))[0]).toBe(palette.highlight);
+    await press(ENTER);
+    expect(colorsAt(find("▾ 9 files"))[0]).toBe(palette.highlight);
+    await press(DOWN, DOWN, DOWN, DOWN);
+    expect(frame()).toContain("file8.ts");
+    await press(" ");
+    expect(frame()).toContain("and 6 more");
+  });
+
+  it("grays out the current branch, which cannot be switched to", async () => {
+    await open();
+    expect(colorsAt({ x: find("● main").x + 3, y: find("● main").y })).toEqual([palette.muted, palette.panel]);
+    await select("● main");
+    await waitFor(() => frame().includes("main is already the current branch."));
+    await click("Switch");
+    expect([picker().isOpen, picker().work, error()]).toEqual([true, null, null]);
+  });
+
+  it("pushes with the sign of a branch, after a question", async () => {
+    const isPushed = () => repo.git("ls-remote", "origin", "refs/heads/feat/local") !== "";
+    await open();
+    const found = find(" ↑  ");
+    const sign = { x: found.x + 1, y: found.y };
+    expect(sign.y).toBe(find("× feat/local").y);
+    expect(colorsAt(sign)).toEqual([palette.gitModified, palette.panel]);
+    await click("feat/local");
+    await setup.mockMouse.moveTo(1, 1);
+    await settle();
+    expect(colorsAt(sign)).toEqual([palette.markedText, palette.marked]);
+    await setup.mockMouse.moveTo(sign.x, sign.y);
+    await settle();
+    expect(colorsAt(sign)).toEqual([palette.highlight, palette.surfaceHover]);
+    await settle(TOOLTIP_DELAY_MS + 100);
+    if (process.env.SHOW_FRAMES) console.log(frame());
+    expect(frame()).toContain("│ Push this branch │");
+    await setup.mockMouse.click(sign.x, sign.y);
+    await settle();
+    if (process.env.SHOW_FRAMES) console.log(frame());
+    expect(frame().replace(/[│\s]+/g, " ")).toContain("Push feat/local to origin/feat/local? This creates the remote branch.");
+    expect(frame()).not.toContain("Push this branch");
+    // Abort is preselected.
+    await press(ENTER);
+    expect([picker().push, picker().isOpen, isPushed()]).toEqual([null, true, false]);
+    // With the keyboard: the row, its button, and Push.
+    await press(DOWN, DOWN, RIGHT);
+    expect(colorsAt({ x: find(" ↑  ").x + 1, y: find(" ↑  ").y })[0]).toBe(palette.highlight);
+    await press(ENTER, BACK_TAB, ENTER);
+    await waitFor(() => picker().done === "Pushed");
+    expect([picker().push, error(), isPushed()]).toEqual([null, null, true]);
+    expect(frame()).toContain("remote (3)");
+    // The button is gone, so the list has the focus again.
+    await press(UP);
+    expect(picker().selected).toBe("refs/heads/main");
+  }, 10_000);
+
+  it("says why a push failed", async () => {
+    await open();
+    repo.git("remote", "set-url", "origin", "/nowhere");
+    await click(" ↑  ");
+    await press(BACK_TAB, ENTER);
+    await waitFor(() => error() !== null);
+    expect(frame()).toContain("push failed");
+    expect([picker().push, picker().work]).toEqual([null, null]);
+  });
+
+  it("pulls the current branch", async () => {
+    await open();
+    await run(() => editor().open(at("shared.ts")));
+    fs.writeFileSync(path.join(repo.other, "shared.ts"), "pulled");
+    repo.gitIn(repo.other, "commit", "-qam", "theirs");
+    repo.gitIn(repo.other, "push", "-q");
+    if (process.env.SHOW_FRAMES) console.log(frame());
+    await click("↓ pull");
+    await waitFor(() => picker().work === null && picker().done !== null);
+    expect([picker().isOpen, picker().done, error()]).toEqual([true, "Pulled", null]);
+    expect(editor().tabs[0].content).toBe("pulled");
+    // With the keyboard.
+    await press(DOWN, TAB);
+    expect(colorsAt(find("↓ pull"))[0]).toBe(palette.highlight);
+    await press(ENTER);
+    await waitFor(() => picker().done === "Nothing new to pull");
+    repo.git("remote", "set-url", "origin", "/nowhere");
+    await press(ENTER);
+    await waitFor(() => error() !== null);
+    expect(frame()).toContain("pull failed");
+    expect(picker().work).toBeNull();
+    // Down in a button goes on in the list.
+    await click("OK");
+    await press(DOWN);
+    expect(picker().selected).toBe("refs/heads/feat/local");
   });
 
   it("fetches new branches, and says so if that fails", async () => {

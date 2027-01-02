@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import type { ScrollBoxRenderable } from "@opentui/core";
+import { useModalScroll } from "./modal-focus";
 import { ScrollArea } from "./ScrollArea";
+import { scrollRows } from "./scroll-rows";
 import { palette } from "./theme";
 import { NO_BARS, useScrollBoxBars } from "./use-scroll-box-bars";
 import { useVisibleRows } from "./use-visible-rows";
@@ -11,10 +13,11 @@ const MIN_HEIGHT = 2;
 
 const ignoreSelect = () => {};
 
-/** A flat list of paths, or other lines of text, that scrolls in both directions. It only takes the height it needs. */
+/** A flat list of paths, or other lines of text, in a modal. It scrolls in both directions. It only takes the height it needs. */
 export function PathList({ rows, width, maxRows = DEFAULT_MAX_ROWS }: { rows: readonly string[]; width: number; maxRows?: number }) {
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const bars = useScrollBoxBars(scrollRef);
+  useModalScroll((key) => scrollRef.current !== null && scrollRows(scrollRef.current, key));
   const { start, end } = useVisibleRows(scrollRef, rows.length);
 
   return (

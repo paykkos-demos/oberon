@@ -22,9 +22,11 @@ export function TabBar({ width, focused, tabs, activePath, peekPath, onActivate,
       backgroundColor={focused ? palette.surfaceFocus : palette.panel}
       flexShrink={0}
       minHeight={1}
+      // The tooltip of a × reaches over the code, and over the rows of tabs below.
+      zIndex={1}
     >
       {rows.map((row, index) => (
-        <box key={row[0].path} flexDirection="row" alignItems="flex-start">
+        <box key={row[0].path} flexDirection="row" alignItems="flex-start" zIndex={rows.length - index}>
           {row.map((tab) => (
             <Tab
               key={tab.path}

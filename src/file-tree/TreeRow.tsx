@@ -1,5 +1,8 @@
+import { useState } from "react";
 import type { MouseEvent } from "@opentui/core";
 import { iconSourceForDirectory, iconSourceForFile } from "../icons";
+import { ButtonIcon } from "../icons/ButtonIcon";
+import { iconColor } from "../shared/icon-color";
 import { handPointer } from "../shared/mouse-pointer";
 import { isPrimaryClick } from "../shared/primary-modifier";
 import { useRepaintToken } from "../shared/repaint-store";
@@ -37,13 +40,15 @@ export function TreeRow({
   onSelect,
 }: TreeRowProps) {
   useRepaintToken();
+  const [hovered, setHovered] = useState(false);
+  const [isArrowHovered, setArrowHovered] = useState(false);
 
-  const surface = selected ? palette.surfaceHover : background;
+  const surface = selected ? palette.surfaceSelected : hovered ? palette.surfaceHover : background;
 
   const look = change && CHANGE_LOOKS[change];
   // The background already marks a selected row, such as that of the active tab, so its name can keep the color of git.
   const nameColor =
-    cursor && !(look && selected) ? palette.accent : (look?.color ?? (entry.ignored ? palette.muted : palette.text));
+    cursor && !(look && selected) ? palette.accent : (look?.color ?? (entry.ignored && !hovered ? palette.muted : palette.text));
   const indicatorColor = cursor ? palette.accent : palette.text;
 
   const source = entry.isDirectory
@@ -57,13 +62,16 @@ export function TreeRow({
       paddingLeft={entry.depth * INDENT}
       gap={GAP}
       backgroundColor={surface}
+      onMouseOver={() => setHovered(true)}
+      onMouseOut={() => setHovered(false)}
       onMouseUp={(event) => onMouseUp(entry, event)}
     >
-      <text
+      <box
         ref={entry.isDirectory ? handPointer : undefined}
-        fg={indicatorColor}
         width={INDICATOR_WIDTH}
         flexShrink={0}
+        onMouseOver={() => setArrowHovered(true)}
+        onMouseOut={() => setArrowHovered(false)}
         onMouseUp={(e) => {
           if (!entry.isDirectory || e.button !== 0) return;
           if (e.modifiers.shift || isPrimaryClick(e.modifiers)) return;
@@ -72,8 +80,10 @@ export function TreeRow({
           e.stopPropagation();
         }}
       >
-        {entry.isDirectory ? (open ? "▾" : "▸") : " "}
-      </text>
+        {entry.isDirectory && (
+          <ButtonIcon name={open ? "open" : "closed"} color={indicatorColor} background={surface} isHot={isArrowHovered} />
+        )}
+      </box>
       <image
         source={source}
         protocol="auto"
@@ -83,7 +93,7 @@ export function TreeRow({
         flexShrink={0}
       />
       <text
-        fg={nameColor}
+        fg={iconColor(isArrowHovered, nameColor)}
         minWidth={Bun.stringWidth(entry.name)}
         flexGrow={look ? 0 : 1}
         flexShrink={0}

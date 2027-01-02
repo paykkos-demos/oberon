@@ -73,7 +73,9 @@ feature under `src/`: `agent`, `app`, `changes`, `editor`, `file-tree`, `highlig
 - Every overlay calls `useOverlay`, so that the rest of the app is dimmed.
 - The list of suggestions in the code editor is no menu or overlay: typing goes on, so it neither dims the app nor owns the keyboard.
   The same goes for the info about the name under the pointer.
-- A modal is an overlay that only its own buttons close. Use `Modal` from `src/shared/`, and show it in `Modals`.
+- A modal is an overlay that only its own buttons close, by a click or a key. Use `Modal` from `src/shared/`, and show it in `Modals`.
+- Everything in a modal works with the keyboard too: give new elements `useModalStop`. One button `isCancel`, for Escape. One `isDefault`, which is
+  preselected, and never one that loses something for good. See `docs/architecture.md`.
 
 ### Colors and hover
 - All interface colors come from `palette` in `src/shared/theme.ts`. Focused and
@@ -81,6 +83,8 @@ feature under `src/`: `agent`, `app`, `changes`, `editor`, `file-tree`, `highlig
 - Text needs a contrast of 4.5 to its background, borders and marks 3 (WCAG AA). Add new pairs of colors to `test/theme.test.tsx`.
 - Every element that reacts to the mouse has a hover effect: `palette.surfaceHover`
   with `palette.text`. An active or open element keeps its own color instead.
+- An icon under the pointer, and the label that belongs to it, take `palette.highlight` instead of `palette.text`, through `iconColor`. Drawn icons
+  (`ButtonIcon`) grow too. A button that deletes takes `gitDeleted`.
 - A scrollbar's hovered thumb or arrow takes `palette.highlight`, in both focus states.
   Without hover, thumbs and arrows never share the track's color.
 - The mouse pointer follows one rule, set with the refs in `src/shared/mouse-pointer.ts`: a hand over

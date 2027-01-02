@@ -1,9 +1,6 @@
 import { useConversationStore } from "../agent/conversation-store";
-import { reloadTabs } from "../editor/reload-tabs";
 import { unsavedPaths } from "../editor/save-tabs";
 import { useTreeStore } from "../file-tree/tree-store";
-import { stopLanguageServer } from "../language/shared-server";
-import { useSearchStore } from "../search/search-store";
 import { useErrorStore } from "../shared/error-store";
 import { CLOSED_PICKER, useBranchPickerStore } from "../version-control/branch-picker-store";
 import { fetchBranches } from "../version-control/fetch-branches";
@@ -11,9 +8,13 @@ import { followFolder } from "../version-control/follow-folder";
 import { readBranches, type Branch } from "../version-control/read-branches";
 import { switchBranch } from "../version-control/switch-branch";
 import { switchProblem, type SwitchProblem } from "../version-control/switch-problem";
+import { followBranch } from "./follow-branch";
 
 /** Ends what the open picker still waits for, except for a switch. */
 let session = new AbortController();
+
+/** Aborted once the picker that is open now closes. */
+export const pickerSignal = () => session.signal;
 
 const picker = useBranchPickerStore;
 const openRoot = () => useTreeStore.getState().root;
@@ -35,9 +36,15 @@ async function check(signal: AbortSignal): Promise<void> {
   picker.setState((last) => (last.checked === selected && Bun.deepEquals(last.problem, problem) ? last : { problem, checked: selected }));
 }
 
+/** Long enough that a held arrow key does not start git for every branch on the way. */
+const CHECK_DELAY_MS = 80;
+
 export function selectBranch(ref: string): void {
+  const { signal } = session;
   picker.setState({ selected: ref });
-  void check(session.signal);
+  setTimeout(() => {
+    if (!signal.aborted && picker.getState().selected === ref) void check(signal);
+  }, CHECK_DELAY_MS);
 }
 
 /** Reads the branches into the open picker. A selected branch that is gone is no longer selected. */
@@ -48,9 +55,10 @@ async function readIntoPicker(signal: AbortSignal): Promise<readonly Branch[]> {
     picker.setState({ branches: [], error: result.error, selected: null });
     return [];
   }
-  const { branches } = result;
+  const { branches, remotes } = result;
   picker.setState(({ selected }) => ({
     branches,
+    remotes,
     error: null,
     selected: branches.some(({ ref }) => ref === selected) ? selected : null,
   }));
@@ -85,31 +93,23 @@ export function closeBranchPicker(): void {
 export async function fetchIntoPicker(): Promise<void> {
   if (picker.getState().work !== null) return;
   const { signal } = session;
-  picker.setState({ work: "fetching", isFetched: false });
+  picker.setState({ work: "fetching", done: null });
   const problem = await fetchBranches(openRoot(), signal);
   if (signal.aborted) return;
   await readIntoPicker(signal);
   if (signal.aborted) return;
-  picker.setState({ work: null, isFetched: problem === null });
+  picker.setState({ work: null, done: problem === null ? "Fetched" : null });
   if (problem !== null) useErrorStore.getState().showError({ label: "fetch failed", text: problem });
 }
 
 /** What stands in the way inside of Oberon, which git cannot know. */
-function ownProblem(): SwitchProblem | null {
+export function ownProblem(): SwitchProblem | null {
   if (useConversationStore.getState().isRunning) {
     return { text: "The agent is still working, and may be changing files. Wait until it is done, or stop it first." };
   }
   const paths = unsavedPaths();
   if (paths.length === 0) return null;
   return { text: `${paths.length === 1 ? "This file has" : `${paths.length} files have`} changes that are not saved. Save or undo them first.`, paths };
-}
-
-/** Everything that shows files has to follow at once, without waiting for the watchers. The git status follows by itself. */
-function followBranch(): void {
-  useTreeStore.getState().refresh();
-  reloadTabs();
-  stopLanguageServer();
-  if (useSearchStore.getState().options.query !== "") useSearchStore.getState().searchAgain();
 }
 
 async function trySwitch(ref: string): Promise<SwitchProblem | null> {

@@ -14,7 +14,7 @@ export function ConflictModal({ root }: { root: string }) {
       root={root}
       buttons={[
         { label: "Overwrite", onActivate: overwriteConflicts },
-        { label: "Abort", onActivate: close },
+        { label: "Abort", isDefault: true, isCancel: true, onActivate: close },
       ]}
     />
   );

@@ -1,7 +1,9 @@
 import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import type { ScrollBarRenderable } from "@opentui/core";
+import { BarArrows } from "./BarArrows";
 import { setPointer } from "./mouse-pointer";
 import { partAt } from "./scroll-bar-element";
+import { SurfaceContext } from "./surface-context";
 import { useBarOptions } from "./use-bar-options";
 import { useLatest } from "./use-latest";
 
@@ -59,7 +61,7 @@ export function ScrollArea({
     <box flexDirection="row" flexGrow={1} minHeight={0}>
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={0}>
         <box flexDirection="row" flexGrow={1} minHeight={0}>
-          {children}
+          <SurfaceContext value={surface}>{children}</SurfaceContext>
         </box>
         <scroll-bar
           ref={horizontalBarRef}
@@ -80,6 +82,8 @@ export function ScrollArea({
         onChange={(position: number) => latest.current.onScrollVertical(position)}
         {...options.vertical}
       />
+      <BarArrows barRef={verticalBarRef} hovered={options.hover.y} focused={focused} surface={surface} />
+      <BarArrows barRef={horizontalBarRef} hovered={options.hover.x} focused={focused} surface={surface} />
     </box>
   );
 }

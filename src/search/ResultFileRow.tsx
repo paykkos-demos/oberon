@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { iconSourceForFile } from "../icons";
+import { ButtonIcon } from "../icons/ButtonIcon";
+import { iconColor } from "../shared/icon-color";
 import { handPointer } from "../shared/mouse-pointer";
 import { useRepaintToken } from "../shared/repaint-store";
 import { palette } from "../shared/theme";
@@ -32,9 +34,7 @@ export function ResultFileRow({ file, background, open, onToggle }: ResultFileRo
         if (event.button === 0) onToggle();
       }}
     >
-      <text fg={palette.text} flexShrink={0} selectable={false}>
-        {open ? "▾" : "▸"}
-      </text>
+      <ButtonIcon name={open ? "open" : "closed"} color={palette.text} background={surface} isHot={hovered} />
       <image
         source={iconSourceForFile(file.name, 32, surface)}
         protocol="auto"
@@ -43,14 +43,14 @@ export function ResultFileRow({ file, background, open, onToggle }: ResultFileRo
         height={1}
         flexShrink={0}
       />
-      <text fg={palette.text} wrapMode="none" truncate minWidth={0} flexShrink={1} selectable={false}>
+      <text fg={iconColor(hovered, palette.text)} wrapMode="none" truncate minWidth={0} flexShrink={1} selectable={false}>
         {file.name}
       </text>
       {/* Gives up its space long before the name does. */}
       <text fg={palette.muted} wrapMode="none" truncate minWidth={0} flexGrow={1} flexShrink={1000} selectable={false}>
         {file.folder}
       </text>
-      <text fg={hovered ? palette.text : palette.textDim} flexShrink={0} selectable={false}>
+      <text fg={iconColor(hovered, palette.textDim)} flexShrink={0} selectable={false}>
         {String(file.matches.length)}
       </text>
     </box>

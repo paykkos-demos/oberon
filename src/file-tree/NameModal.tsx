@@ -1,6 +1,6 @@
 import path from "node:path";
 import { Modal } from "../shared/Modal";
-import { TextField } from "../shared/TextField";
+import { ModalTextField } from "../shared/ModalTextField";
 import { palette } from "../shared/theme";
 import { DetailRow } from "./DetailRow";
 import type { NameState } from "./name-store";
@@ -27,19 +27,18 @@ interface NameModalProps {
 /** Asks for the name of a file or folder. */
 export function NameModal({ label, details, fieldId, fieldLabel, state, problem, initialSelection, confirm }: NameModalProps) {
   return (
-    <Modal label={label} fieldId={fieldId} buttons={[confirm, { label: "Abort", onActivate: state.close }]}>
+    <Modal label={label} buttons={[{ ...confirm, isDefault: true }, { label: "Abort", isCancel: true, onActivate: state.close }]}>
       <box flexDirection="column" flexShrink={1} minHeight={0} overflow="hidden">
         {details.map(([name, text]) => (
           <DetailRow key={name} label={name} text={text} labelWidth={LABEL_WIDTH} />
         ))}
       </box>
       <box flexDirection="column" flexShrink={0}>
-        <TextField
+        <ModalTextField
           id={fieldId}
           name={fieldId}
           label={fieldLabel}
           value={state.name}
-          focused
           restored={state.restored}
           onEdit={state.setName}
           onHistoryStep={state.stepHistory}

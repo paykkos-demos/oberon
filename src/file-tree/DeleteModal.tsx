@@ -24,8 +24,9 @@ export function DeleteModal({ changedTabs, onDelete }: DeleteModalProps) {
     <Modal
       label="delete"
       buttons={[
-        { label: "Delete", disabled: !isListed || isDeleting, onActivate: onDelete },
-        { label: "Abort", disabled: isDeleting, onActivate: close },
+        // Preselected, because the trash keeps everything.
+        { label: "Delete", isDefault: true, disabled: !isListed || isDeleting, onActivate: onDelete },
+        { label: "Abort", isCancel: true, disabled: isDeleting, onActivate: close },
       ]}
     >
       <text fg={palette.textDim} wrapMode="word" flexShrink={0} selectable={false}>

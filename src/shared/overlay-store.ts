@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import type { BoxRenderable } from "@opentui/core";
 import { create } from "zustand";
 import { BACKDROP_BRIGHTNESS } from "./theme";
@@ -14,6 +14,15 @@ const brightnessOf = ({ overlays }: OverlayState) => (overlays.length > 0 ? BACK
 
 export const getBrightness = () => brightnessOf(useOverlayStore.getState());
 export const useBrightness = () => useOverlayStore(brightnessOf);
+
+/** Whether the modal around an element is covered by another one. Null outside of modals. */
+export const CoveredContext = createContext<boolean | null>(null);
+
+/** The brightness of a picture, which the filter over the app does not reach. In the top modal, it is not dimmed. */
+export function useOwnBrightness(): number {
+  const brightness = useBrightness();
+  return useContext(CoveredContext) === false ? 1 : brightness;
+}
 
 /** Dims the app for as long as the component is mounted, except for the box that gets the ref. That one is dimmed too while it `isCovered` by another. */
 export function useOverlay(isCovered = false) {

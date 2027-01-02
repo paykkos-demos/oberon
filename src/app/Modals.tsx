@@ -23,9 +23,12 @@ import { FileListModal } from "../editor/FileListModal";
 import { Modal } from "../shared/Modal";
 import { BranchPicker } from "../version-control/BranchPicker";
 import { DeleteBranchModal } from "../version-control/DeleteBranchModal";
+import { PushBranchModal } from "../version-control/PushBranchModal";
 import { useBranchPickerStore } from "../version-control/branch-picker-store";
 import { ConflictModal } from "./ConflictModal";
 import { closeBranchPicker, fetchIntoPicker, selectBranch, switchToSelected } from "./pick-branch";
+import { pullCurrent } from "./pull-current";
+import { abortPush, askToPush, confirmPush } from "./push-selected";
 import { abortDeletion, askToDelete, confirmDeletion } from "./remove-branch";
 import { submitDelete } from "./submit-delete";
 import { submitNewItem } from "./submit-new-item";
@@ -46,6 +49,8 @@ export function Modals() {
           onSelect={selectBranch}
           onDelete={(branch) => void askToDelete(branch)}
           onFetch={() => void fetchIntoPicker()}
+          onPush={askToPush}
+          onPull={() => void pullCurrent()}
           onSwitch={() => void switchToSelected()}
           onClose={closeBranchPicker}
         />
@@ -64,6 +69,7 @@ function useTopModal(): ReactNode {
   const deleted = useDeleteStore((state) => state.targets);
   const described = useInfoStore((state) => state.target);
   const isDeletingBranch = useBranchPickerStore((state) => state.deletion !== null);
+  const isPushAsked = useBranchPickerStore((state) => state.push !== null);
   const isLeaving = useUnsavedStore((state) => state.question !== null);
   const isConflict = useConflictStore((state) => state.paths.length > 0);
   const root = useTreeStore((state) => state.root);
@@ -94,11 +100,12 @@ function useTopModal(): ReactNode {
   if (isResetAsked) {
     return (
       <Modal
+        key="reset"
         label="reset session"
         text="Are you sure? The agent forgets the whole conversation. Files that it changed stay as they are."
         buttons={[
           { label: "Yes", onActivate: reset },
-          { label: "No", onActivate: () => askReset(false) },
+          { label: "No", isDefault: true, isCancel: true, onActivate: () => askReset(false) },
         ]}
       />
     );
@@ -106,10 +113,15 @@ function useTopModal(): ReactNode {
   // The key clears the checkbox for the next request.
   if (permission) return <PermissionModal key={permission.id} permission={permission} />;
   if (error) {
-    const buttons = [{ label: "OK", onActivate: closeError }];
-    return error.paths ? <FileListModal {...error} paths={error.paths} root={root} error={null} buttons={buttons} /> : <Modal {...error} buttons={buttons} />;
+    const buttons = [{ label: "OK", isDefault: true, isCancel: true, onActivate: closeError }];
+    return error.paths ? (
+      <FileListModal {...error} paths={error.paths} root={root} error={null} waitsForQuiet buttons={buttons} />
+    ) : (
+      <Modal key="error" {...error} waitsForQuiet buttons={buttons} />
+    );
   }
   if (isDeletingBranch) return <DeleteBranchModal onDelete={() => void confirmDeletion()} onClose={abortDeletion} />;
+  if (isPushAsked) return <PushBranchModal onPush={() => void confirmPush()} onClose={abortPush} />;
   if (isConflict) return <ConflictModal root={root} />;
   // The last ones, so they come back with their text after another modal.
   if (isRenaming) return <RenameModal onRename={submitRename} />;

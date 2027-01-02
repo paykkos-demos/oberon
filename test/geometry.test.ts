@@ -37,8 +37,8 @@ describe("tab rows", () => {
   const names = (rows: { name: string }[][]) => rows.map((row) => row.map((tab) => tab.name));
 
   it("starts a new row when a tab does not fit, and keeps the order", () => {
-    expect(names(intoRows(tabs("a", "b", "c"), 20))).toEqual([["a", "b"], ["c"]]);
-    expect(names(intoRows(tabs("a", "b", "c"), 30))).toEqual([["a", "b", "c"]]);
+    expect(names(intoRows(tabs("a", "b", "c"), 22))).toEqual([["a", "b"], ["c"]]);
+    expect(names(intoRows(tabs("a", "b", "c"), 33))).toEqual([["a", "b", "c"]]);
   });
 
   it("gives a tab wider than the panel its own row", () => {

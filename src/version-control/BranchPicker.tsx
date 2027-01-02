@@ -1,9 +1,11 @@
-import { IconButton } from "../shared/IconButton";
+import { useMemo } from "react";
 import { Modal } from "../shared/Modal";
 import { palette } from "../shared/theme";
 import { BranchList } from "./BranchList";
 import { useBranchPickerStore } from "./branch-picker-store";
 import { BRANCH_LEGEND, branchDetails } from "./branch-text";
+import { FetchButton } from "./FetchButton";
+import { pushTarget } from "./push-branch";
 import type { Branch } from "./read-branches";
 import { SwitchReason } from "./SwitchReason";
 
@@ -20,13 +22,16 @@ interface BranchPickerProps {
   onSelect: (ref: string) => void;
   onDelete: (branch: Branch) => void;
   onFetch: () => void;
+  onPush: (branch: Branch) => void;
+  /** Pulls the current branch. */
+  onPull: () => void;
   onSwitch: () => void;
   onClose: () => void;
 }
 
 /** Shows the local and the remote branches, and switches to the selected one. */
-export function BranchPicker({ root, isCovered, onSelect, onDelete, onFetch, onSwitch, onClose }: BranchPickerProps) {
-  const { branches, error, selected, problem, checked, work, isFetched } = useBranchPickerStore();
+export function BranchPicker({ root, isCovered, onSelect, onDelete, onFetch, onPush, onPull, onSwitch, onClose }: BranchPickerProps) {
+  const { branches, remotes, error, selected, problem, checked, work, done } = useBranchPickerStore();
   const chosen = branches?.find(({ ref }) => ref === selected);
   const [name, details] = chosen ? branchDetails(chosen) : ["No branch selected", ""];
   const emptyText = branches === null ? "reading…" : "no branches";
@@ -34,8 +39,12 @@ export function BranchPicker({ root, isCovered, onSelect, onDelete, onFetch, onS
   const remote = branches?.filter(({ isRemote }) => isRemote) ?? [];
   const canSwitch = chosen !== undefined && checked === selected && problem === null && work === null;
   const isSwitching = work === "switching";
-  const list = { emptyText, selected, onSelect, onDelete };
-  const note = work === "fetching" ? "Fetching…" : isFetched ? "Fetched" : "";
+  const pushable = useMemo(() => {
+    const all = branches ?? [];
+    return new Set(all.filter((branch) => pushTarget(branch, all, remotes) !== null).map(({ ref }) => ref));
+  }, [branches, remotes]);
+  const list = { pushable, emptyText, selected, onSelect, onDelete, onPush, onPull };
+  const note = work === "fetching" ? "Fetching…" : work === "pulling" ? "Pulling…" : done;
 
   return (
     <Modal
@@ -44,8 +53,8 @@ export function BranchPicker({ root, isCovered, onSelect, onDelete, onFetch, onS
       isCovered={isCovered}
       startsAtTop
       buttons={[
-        { label: isSwitching ? "Switching…" : "Switch", disabled: !canSwitch, onActivate: onSwitch },
-        { label: "Abort", disabled: isSwitching, onActivate: onClose },
+        { label: isSwitching ? "Switching…" : "Switch", isDefault: true, disabled: !canSwitch, onActivate: onSwitch },
+        { label: "Abort", isCancel: true, disabled: isSwitching, onActivate: onClose },
       ]}
     >
       {/* The tooltips of the lists reach over the details. */}
@@ -58,12 +67,12 @@ export function BranchPicker({ root, isCovered, onSelect, onDelete, onFetch, onS
           <text fg={palette.textDim} flexShrink={0} wrapMode="none" selectable={false}>
             {note}
           </text>
-          <IconButton icon="↻" label="Fetch from the remotes" hasTooltipToLeft active={false} onPress={onFetch} />
+          <FetchButton onFetch={onFetch} />
         </box>
         {/* Not as the `height`, which OpenTUI would not shrink. */}
         <box flexDirection="row" zIndex={1} flexBasis={LIST_HEIGHT} flexShrink={1} minHeight={MIN_LIST_HEIGHT} gap={1}>
-          <BranchList label={`local (${local.length})`} branches={local} {...list} />
-          <BranchList label={`remote (${remote.length})`} branches={remote} {...list} />
+          <BranchList name="local" startsFocused label={`local (${local.length})`} branches={local} {...list} />
+          <BranchList name="remote" label={`remote (${remote.length})`} branches={remote} {...list} />
         </box>
       </box>
       {error !== null ? (
