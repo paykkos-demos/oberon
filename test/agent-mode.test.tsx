@@ -40,7 +40,7 @@ describe("agent mode", () => {
   const lines = () => frame().split("\n");
   /** The rows of the tab's content, without frames and icons. */
   const tab = () => lines().slice(2, 28).map((line) => line.slice(9, DEFAULT_NAVIGATION_WIDTH - 1).trim());
-  const right = () => lines().map((line) => line.slice(DEFAULT_NAVIGATION_WIDTH + 1));
+  const right = () => lines().map((line) => line.slice(DEFAULT_NAVIGATION_WIDTH));
   const clickAt = async (x: number, y: number) => {
     await setup.mockMouse.click(x, y);
     await settle();
@@ -261,7 +261,7 @@ describe("agent mode", () => {
     expect(right()[inputTop() + 1]).toContain("hello");
   });
 
-  describe("the bar between output and input", () => {
+  describe("the borders between output and input", () => {
     const X = 70;
     const drag = async (from: number, ...to: number[]) => {
       await setup.mockMouse.pressDown(X, from);
@@ -274,30 +274,29 @@ describe("agent mode", () => {
       return rgbToHex(span.bg).toLowerCase();
     };
 
-    it("looks like the background until the pointer is on it", async () => {
+    it("have no gap between them, and light up under the pointer", async () => {
       await clickTab(3);
       const y = inputTop() - 1;
-      expect(barColor(y)).toBe(palette.background);
+      expect(lines()[y]).toContain("╰");
+      expect([barColor(y), barColor(y + 1)]).toEqual([palette.panel, palette.panel]);
       await setup.mockMouse.moveTo(X, y);
       await settle();
-      expect(barColor(y)).toBe(palette.surfaceHover);
-      expect(frame().match(/↕/g)).toHaveLength(1);
-      expect(lines()[y]).toContain("↕");
+      expect(barColor(y)).not.toBe(palette.panel);
+      expect(barColor(y + 1)).toBe(barColor(y));
       await setup.mockMouse.moveTo(X, y - 5);
       await settle();
-      expect(barColor(y)).toBe(palette.background);
-      expect(frame()).not.toContain("↕");
+      expect(barColor(y)).toBe(palette.panel);
     });
 
     it("follows the pointer up and down, keeps the focus, and stops while both panels are usable", async () => {
       await clickTab(3);
       await drag(inputTop() - 1, 20, 15);
       expect(inputTop()).toBe(16);
-      expect(barColor(15)).toBe(palette.surfaceHover);
+      expect(barColor(15)).not.toBe(palette.panel);
       await setup.mockMouse.emitMouseEvent("drag", X, 0);
       await settle();
       // The output keeps three lines and its frame.
-      expect(inputTop()).toBe(1 + 5 + 1);
+      expect(inputTop()).toBe(1 + 5);
       await setup.mockMouse.emitMouseEvent("drag", X, 31);
       await settle();
       // The input keeps four lines and its frame, above the status bar. The button still fits.
@@ -319,7 +318,7 @@ describe("agent mode", () => {
       expect(inputTop()).toBe(13);
       setup.resize(120, 18);
       await settle();
-      expect(inputTop()).toBe(1 + 5 + 1);
+      expect(inputTop()).toBe(1 + 5);
       expect(lines()[16]).toContain("╰");
       setup.resize(120, 32);
       await settle();
@@ -370,7 +369,7 @@ describe("agent mode", () => {
     const example = 'Ask anything… "What is the tech stack of this project?"';
     // It wraps like the text does.
     const text = () =>
-      right().slice(inputTop() + 1, inputTop() + 3).map((line) => line.slice(1, 56).trim()).join(" ").trim();
+      right().slice(inputTop() + 1, inputTop() + 3).map((line) => line.slice(1, 56).trim()).join(" ").trim().replace('? "', '?"');
     await clickTab(3);
     expect(text()).toBe(example);
     await clickAt(80, inputTop() + 2);

@@ -39,7 +39,7 @@ describe("Tabs with changes", () => {
   };
   const lines = () => setup.captureCharFrame().split("\n");
   /** The code panel, without its frame. */
-  const panel = () => lines().slice(2, -3).map((line) => line.slice(LIST_WIDTH + 3, -3).trimEnd()).join("\n");
+  const panel = () => lines().slice(2, -3).map((line) => line.slice(LIST_WIDTH + 2, -3).trimEnd()).join("\n");
   const waitFor = async (isReady: () => boolean) => {
     for (let i = 0; i < 60 && !isReady(); i++) {
       await Bun.sleep(50);

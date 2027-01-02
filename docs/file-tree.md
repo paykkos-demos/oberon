@@ -194,7 +194,7 @@ afterwards, so the names do not shift.
 ### Git changes
 
 Changed files have the color and the letter of the [list of changed files](version-control.md#the-list), as in VS Code. A folder has the color of the most important
-change in it and a •. Both come from [`changeFinder`](version-control.md#git-status), through the `changeOf` prop.
+change in it, and no sign, which would look like a second arrow. Colors and letters come from [`changeFinder`](version-control.md#git-status), through the `changeOf` prop.
 
 - git only knows the saved text, so unsaved changes show on the [tab](code-editor.md#marks-on-a-tab) alone.
 - The cursor's blue hides the color of the name, but not in a selected row: the active tab's file is always selected, and it is the one that is being changed.

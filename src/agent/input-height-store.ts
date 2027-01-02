@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { DIVIDER_SIZE } from "../shared/layout";
 
 /** Four lines and the frame. */
 export const MIN_INPUT_HEIGHT = 6;
@@ -19,5 +18,5 @@ export const useInputHeightStore = create<InputHeightStore>((set) => ({
 
 /** The height the input gets: the wanted one, as far as both panels keep their minimum. */
 export function fitInputHeight(wanted: number, available: number): number {
-  return Math.max(MIN_INPUT_HEIGHT, Math.min(wanted, available - DIVIDER_SIZE - MIN_OUTPUT_HEIGHT));
+  return Math.max(MIN_INPUT_HEIGHT, Math.min(wanted, available - MIN_OUTPUT_HEIGHT));
 }

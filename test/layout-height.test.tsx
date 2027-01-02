@@ -30,7 +30,7 @@ describe("height of the panels", () => {
     }
   };
   /** Whether the frames of both sides end right above the status bar, which is the last row. */
-  const expectFramesToEnd = async (panels = /^╰─+╯ ╰─+╯$/) => {
+  const expectFramesToEnd = async (panels = /^╰─+╯╰─+╯$/) => {
     await settle();
     const rows = setup.captureCharFrame().trimEnd().split("\n");
     expect(rows.at(-1)).not.toMatch(/[│╰╯█]\s*$/);
@@ -95,6 +95,6 @@ describe("height of the panels", () => {
     }
     setup.resize(118, 12);
     // The icons of the navigation panel need a higher window.
-    await expectFramesToEnd(/ ╰─+╯$/);
+    await expectFramesToEnd(/╯╰─+╯$/);
   });
 });

@@ -88,7 +88,7 @@ feature under `src/`: `agent`, `app`, `changes`, `editor`, `file-tree`, `highlig
 - A scrollbar's hovered thumb or arrow takes `palette.highlight`, in both focus states.
   Without hover, thumbs and arrows never share the track's color.
 - The mouse pointer follows one rule, set with the refs in `src/shared/mouse-pointer.ts`: a hand over
-  everything that can be clicked, a resize pointer over the bars between panels, a text pointer inside the code
+  everything that can be clicked, a resize pointer over the borders where two panels meet, a text pointer inside the code
   editor and text fields, and the regular arrow elsewhere, also over file and folder rows. New elements follow it too.
 - In the navigation panel, a button with a row of its own is centered in it.
 - Every scrolling panel uses `ScrollArea` from `src/shared/`, so all scrollbars look the same and

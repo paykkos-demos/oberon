@@ -15,7 +15,7 @@ src/index.tsx                renderer, signals, shutdown
         │   ├── app/SearchTab ── search/SearchView ── SearchForm, ResultHeader, SearchResults
         │   ├── version-control/ChangesView ── GroupRow, FileRow
         │   └── app/AgentTab ── agent/ConnectionView ── ModelField
-        ├── shared/PanelDivider  the draggable bar between the panels
+        ├── shared/PanelDivider  the borders between the panels, for dragging
         ├── app/EditorArea ── editor/CodeEditorPanel ── TabBar, LineNumbers, IndependentScrollEditor, SuggestionList, TabPicture ── pictures/PictureView, TabChanges ── changes/ChangeView
         ├── app/AgentArea ── agent/AgenticView ── Output, PanelDivider, PromptInput    instead of the editor in agent mode
         ├── app/StatusBar        the row below the panels
@@ -27,7 +27,7 @@ Code is grouped by feature. A folder holds its components, store, hooks and help
 | Folder | Contents |
 |---|---|
 | `src/agent/` | Agent mode: the connection to opencode, the models, the output and the input |
-| `src/app/` | The root, the main view, the bar between the panels, global keys, focus, the active view |
+| `src/app/` | The root, the main view, global keys, focus, the active view |
 | `src/changes/` | The [changes of a file](changes.md) in the tabs of the code editor |
 | `src/editor/` | The code editor panel, its tabs and their store |
 | `src/navigation/` | The navigation panel on the left, its tabs and their store |
@@ -105,7 +105,7 @@ Only the scene of the welcome screen covers it too.
 
 - Use `useAppArea` for the size of the app, not `useTerminalDimensions`, which includes the margin.
 - Mouse events and `screenX`/`screenY` count from the corner of the window. Subtract `margin` from them before placing something
-  inside the app, as the menus and the bar between the panels do.
+  inside the app, as the menus and the borders between the panels do.
 - `useAppArea` gets the margin from a React context. Without `App` around it, as in most tests, a view has no margin.
 - `Backdrop` is the layer below a menu that takes the clicks beside it. It covers the margin too.
 - Tests that mount `App` use `createAppRenderer` of `test/utils/app-renderer.ts`, whose positions start inside the margin.
@@ -123,21 +123,24 @@ first resize.
 
 ## Panel sizes
 
-`PanelDivider` (`src/shared/PanelDivider.tsx`) is the bar between two panels, one cell thick. The vertical one is
-between the navigation panel and the right side, the horizontal one between the [output and the input](agent-mode.md#output-and-input) of the agent. OpenTUI
-has no split view, so it is built by hand. At rest it has the color of the background. Under
-the pointer and during a drag it takes `surfaceHover` and shows `↔` or `↕`.
+The panels touch each other, without a gap. Where two of them meet, their borders are the place to drag. `PanelDivider` (`src/shared/PanelDivider.tsx`) lies over both borders, two cells
+thick, and takes no space in the layout. The vertical one is between the navigation panel and the right side, the horizontal one between the
+[output and the input](agent-mode.md#output-and-input) of the agent. OpenTUI has no split view, so it is built by hand. At rest it is invisible. Under the pointer and during a drag it
+has a see-through color, so the borders light up. The [pointer](#mouse-pointer) is that for resizing.
 
-- The navigation panel starts at the left edge of the app, so the pointer's column inside the margin is its new width during a drag.
-  `CodeTreeView` stores it in the navigation width store. OpenTUI keeps sending the drag to the bar
+- A drag can start on either border. `PanelDivider` remembers where, so the panels do not jump, and reports the first column or row of the second panel.
+- The navigation panel starts at the left edge of the app, so the column of the right side inside the margin is its new width during a drag.
+  `CodeTreeView` stores it in the navigation width store. OpenTUI keeps sending the drag to the divider
   when the pointer is elsewhere.
 - `fitNavigationWidth` in `src/shared/layout.ts` keeps both panels at a minimum width. It also runs
   on every render, so a small terminal narrows the navigation panel without changing the stored width, and
   a larger one brings it back.
 - `CodeEditorPanel` gets its width as a prop, like `AgenticView`, because the tabs need it to wrap.
-- The bar is not a panel: using it does not change focus. It also prevents the default of a
+- OpenTUI sends the end of a drag to the divider and also to what is below the pointer, which would focus that panel. During a drag, an invisible box over the
+  whole window takes it.
+- The divider is not a panel: using it, also with a click on these borders, does not change focus. It also prevents the default of a
   press, which would clear the text selection.
-- Selecting text or dragging a scrollbar across the bar sends it mouse events too. It only
+- Selecting text or dragging a scrollbar across the borders sends it mouse events too. It only
   reacts to a drag that started on it.
 
 ## Status bar
@@ -152,7 +155,7 @@ Until git has answered (`isRead`), the bar is empty, so that the text does not f
 | Pointer | Where |
 |---|---|
 | Hand (`handPointer`) | Everything that can be clicked: buttons, tabs, menus and their entries, ▸ and ▾, scrollbar thumbs and arrows |
-| Resize (`sidewaysResizePointer`, `upDownResizePointer`) | The bars between panels |
+| Resize (`sidewaysResizePointer`, `upDownResizePointer`) | The borders where two panels meet |
 | Text (`textPointer`) | The text and the line numbers of the code editor, and all other text fields |
 | Arrow | Everything else, also the rows of files and folders, and the track of a scrollbar |
 

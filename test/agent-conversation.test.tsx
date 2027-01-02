@@ -36,10 +36,10 @@ describe("conversation with the agent", () => {
   const inputTop = () => lines().findIndex((line) => line.includes(" input "));
   /** The texts of the output, without empty lines. */
   const output = () =>
-    lines().slice(2, inputTop() - 2)
-      .map((line) => line.slice(50, 119).replace(/[▲▼█]/g, "").trim())
+    lines().slice(2, inputTop() - 1)
+      .map((line) => line.slice(49, 119).replace(/[▲▼█]/g, "").trim())
       .filter((line) => line !== "");
-  const input = () => lines().slice(inputTop() + 1, inputTop() + 5).map((line) => line.slice(50, 119)).join("\n");
+  const input = () => lines().slice(inputTop() + 1, inputTop() + 5).map((line) => line.slice(49, 119)).join("\n");
   const waitFor = async (isReady: () => boolean) => {
     for (let i = 0; i < 60 && !isReady(); i++) await settle();
     expect(isReady(), `${output().join("\n")}\n${input()}`).toBe(true);

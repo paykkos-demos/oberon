@@ -63,49 +63,60 @@ describe("PanelDivider", () => {
   });
   afterAll(() => useTreeStore.getState().openFolder(process.cwd()));
 
-  it("looks like the background until the pointer is on it", async () => {
+  it("leaves no gap between the panels, and lights up both borders under the pointer", async () => {
     const x = DEFAULT_NAVIGATION_WIDTH;
-    expect(background(x, 5)).toEqual(color(palette.background));
-    expect(setup.captureCharFrame()).not.toContain("↔");
-    await mouse("move", x, 5);
-    expect(background(x, 5)).toEqual(color(palette.surfaceHover));
-    expect(lines().filter((line) => line[x] === "↔")).toHaveLength(1);
-    await mouse("move", x + 10, 5);
-    expect(background(x, 5)).toEqual(color(palette.background));
-    expect(setup.captureCharFrame()).not.toContain("↔");
+    const atRest = [color(palette.surfaceFocus), color(palette.panel)];
+    const borders = () => [background(x - 1, 5), background(x, 5)];
+    expect(lines()[5].slice(x - 1, x + 1)).toBe("││");
+    expect(borders()).toEqual(atRest);
+    for (const border of [x - 1, x]) {
+      await mouse("move", border, 5);
+      expect(borders()[0]).not.toEqual(atRest[0]);
+      expect(borders()[1]).not.toEqual(atRest[1]);
+      expect(lines()[5].slice(x - 1, x + 1)).toBe("││");
+      await mouse("move", x + 10, 5);
+      expect(borders()).toEqual(atRest);
+    }
   });
 
   it("follows the pointer in both directions and keeps the focus", async () => {
     await mouse("move", 48);
     await mouse("down", 48);
     await mouse("drag", 50);
-    expect(editorLeft()).toBe(51);
-    expect(background(50, 5)).toEqual(color(palette.surfaceHover));
+    expect(editorLeft()).toBe(50);
+    expect(background(50, 5)).not.toEqual(color(palette.panel));
     await mouse("drag", 30);
-    expect(editorLeft()).toBe(31);
+    expect(editorLeft()).toBe(30);
     await mouse("up", 30);
     await mouse("move", 60);
-    expect(editorLeft()).toBe(31);
-    expect(background(30, 5)).toEqual(color(palette.background));
+    expect(editorLeft()).toBe(30);
+    expect(background(30, 5)).toEqual(color(palette.panel));
     expect(useFocusStore.getState().focused).toBe("navigation");
   });
 
-  it("can be dragged by its arrow", async () => {
-    await mouse("move", 48);
-    const y = lines().findIndex((line) => line[48] === "↔");
-    await mouse("down", 48, y);
-    await mouse("drag", 55, y);
-    await mouse("up", 55, y);
+  it("can be dragged by both borders, without a jump at the start", async () => {
+    await mouse("down", 47);
+    await mouse("drag", 47);
+    expect(editorLeft()).toBe(48);
+    await mouse("drag", 55);
+    await mouse("up", 55);
     expect(editorLeft()).toBe(56);
+    await mouse("down", 56);
+    await mouse("drag", 50);
+    await mouse("up", 50);
+    expect(editorLeft()).toBe(50);
+    expect(useFocusStore.getState().focused).toBe("navigation");
   });
 
   it("stops while both panels are still usable", async () => {
     await mouse("down", 48);
     await mouse("drag", 0);
-    expect(editorLeft()).toBe(MIN_NAVIGATION_WIDTH + 1);
+    expect(editorLeft()).toBe(MIN_NAVIGATION_WIDTH);
     await mouse("drag", WIDTH - 1);
     expect(editorLeft()).toBe(WIDTH - MIN_EDITOR_WIDTH);
+    // Far away from the borders, over the editor.
     await mouse("up", WIDTH - 1);
+    expect(useFocusStore.getState().focused).toBe("navigation");
   });
 
   it("makes room in a small terminal and returns to the chosen width", async () => {
@@ -115,7 +126,7 @@ describe("PanelDivider", () => {
     expect(editorLeft()).toBe(70 - MIN_EDITOR_WIDTH);
     setup.resize(WIDTH, 24);
     await settle();
-    expect(editorLeft()).toBe(61);
+    expect(editorLeft()).toBe(60);
     expect(fitNavigationWidth(60, 10)).toBe(MIN_NAVIGATION_WIDTH);
   });
 
@@ -138,7 +149,7 @@ describe("PanelDivider", () => {
     await mouse("down", x + 5, y);
     await mouse("drag", x, y);
     await mouse("drag", 48, y);
-    expect(editorLeft()).toBe(49);
+    expect(editorLeft()).toBe(48);
     await mouse("drag", x, y);
     await mouse("up", x, y);
     const selected = () => setup.renderer.getSelection()?.getSelectedText();
@@ -146,7 +157,7 @@ describe("PanelDivider", () => {
     await mouse("down", 48);
     await mouse("drag", 55);
     await mouse("up", 55);
-    expect(editorLeft()).toBe(56);
+    expect(editorLeft()).toBe(55);
     expect(selected()).toBe("const ");
   });
 });
